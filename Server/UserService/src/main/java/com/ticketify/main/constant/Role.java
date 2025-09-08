@@ -1,6 +1,6 @@
-package realestate.securityservice.constant;
+package com.ticketify.main.constant;
 
 public enum Role {
-    ADMIN, AGENT, BUYER, RENTER
+ADMIN, USER
 }
 

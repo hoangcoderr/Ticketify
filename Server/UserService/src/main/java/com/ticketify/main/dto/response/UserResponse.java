@@ -1,4 +1,4 @@
-package com.ticketify.main.dto.respone;
+package com.ticketify.main.dto.response;
 
-public class UserRespone {
+public class UserResponse {
 }

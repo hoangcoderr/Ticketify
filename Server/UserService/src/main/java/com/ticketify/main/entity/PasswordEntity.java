@@ -1,4 +1,4 @@
-package realestate.securityservice.entity;
+package com.ticketify.main.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

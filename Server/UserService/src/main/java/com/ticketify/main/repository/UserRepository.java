@@ -1,4 +1,7 @@
 package com.ticketify.main.repository;
 
-public interface UserRepository {
+import com.ticketify.main.entity.UserEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface UserRepository extends JpaRepository<UserEntity, String> {
 }

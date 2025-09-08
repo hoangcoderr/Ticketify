@@ -1,4 +1,4 @@
-package com.ticketify.main.service.Impl;
+package com.ticketify.main.service;
 
 public interface UserService {
 }
