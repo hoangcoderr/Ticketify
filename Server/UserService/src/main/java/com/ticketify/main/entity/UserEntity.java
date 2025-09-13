@@ -25,6 +25,9 @@ public class UserEntity {
     @Column(nullable = false, unique = true)
     private String username;
 
+    @Column(nullable = false)
+    private String password;
+
     @Column(nullable = false, unique = true)
 //  @Email(message = "Email format is invalid")
     private String email;
