@@ -1,5 +1,8 @@
 package com.ticketify.main.mapper;
 
+import com.ticketify.main.dto.request.UserCreationRequest;
+import com.ticketify.main.dto.response.UserResponse;
+import com.ticketify.main.entity.UserEntity;
 import com.ticketify.main.repository.UserRepository;
 import org.apache.catalina.mapper.Mapper;
 import org.modelmapper.ModelMapper;
@@ -14,5 +17,13 @@ public class UserMapper {
     public UserMapper(UserRepository userRepository, ModelMapper mapper) {
         this.userRepository = userRepository;
         this.mapper = mapper;
+    }
+    public UserEntity convertToUserEntity(UserCreationRequest userCreationRequest) {
+        return mapper.map(userCreationRequest, UserEntity.class);
+    }
+    public UserResponse convertToUserResponse(UserEntity userEntity) {
+        UserResponse userResponse = mapper.map(userEntity, UserResponse.class);
+        userResponse.setUserId(userEntity.getUserId());
+        return userResponse;
     }
 }

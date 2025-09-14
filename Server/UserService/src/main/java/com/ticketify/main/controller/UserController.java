@@ -1,5 +1,6 @@
 package com.ticketify.main.controller;
 
+import com.ticketify.main.dto.request.UserCreationRequest;
 import com.ticketify.main.dto.request.UserRequest;
 import com.ticketify.main.dto.response.BaseResponse;
 import com.ticketify.main.dto.response.ResponseFactory;
@@ -22,8 +23,8 @@ public class UserController {
         this.userService = userService;
     }
     @PostMapping("/signup")
-    public ResponseEntity<UserResponse> signup(@RequestBody UserRequest userRequest){
-        return ResponseEntity.ok(userService.createUser(userRequest));
+    public ResponseEntity<UserResponse> signup(@RequestBody UserCreationRequest userCreationRequest){
+        return ResponseEntity.ok(userService.createUser(userCreationRequest));
     }
     @GetMapping("/getUserById/{userId}")
     public ResponseEntity<UserResponse> getUserById(@PathVariable String userId){
