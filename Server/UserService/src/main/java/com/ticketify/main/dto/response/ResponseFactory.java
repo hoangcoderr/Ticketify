@@ -14,4 +14,10 @@ public class ResponseFactory {
         response.setDescription("success");
         return ResponseEntity.ok(response);
     }
+    public static <T> BaseResponse<T> error(String status, String description) {
+        BaseResponse<T> response = new BaseResponse<>();
+        response.setStatus(status);
+        response.setDescription(description);
+        return response;
+    }
 }

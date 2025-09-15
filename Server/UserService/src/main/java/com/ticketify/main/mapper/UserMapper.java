@@ -1,6 +1,8 @@
 package com.ticketify.main.mapper;
 
 import com.ticketify.main.dto.request.UserCreationRequest;
+import com.ticketify.main.dto.request.UserRequest;
+import com.ticketify.main.dto.request.UserUpdateRequest;
 import com.ticketify.main.dto.response.UserResponse;
 import com.ticketify.main.entity.UserEntity;
 import com.ticketify.main.repository.UserRepository;
@@ -25,5 +27,13 @@ public class UserMapper {
         UserResponse userResponse = mapper.map(userEntity, UserResponse.class);
         userResponse.setUserId(userEntity.getUserId());
         return userResponse;
+    }
+    public void updateUserFromRequest(UserUpdateRequest request, UserEntity entity) {
+        if (request.getFullName() != null) {
+            entity.setFullName(request.getFullName());
+        }
+        if (request.getPhone() != null) {
+            entity.setPhone(request.getPhone());
+        }
     }
 }
