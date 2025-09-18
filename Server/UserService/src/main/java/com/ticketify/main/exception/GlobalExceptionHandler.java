@@ -23,6 +23,12 @@ public class GlobalExceptionHandler {
         BaseResponse<Object> response = ResponseFactory.error("USER_NOT_FOUND", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
+    @ExceptionHandler(EmailNotFoundException.class)
+    public ResponseEntity<BaseResponse<Object>> handleEmailNotFoundException(EmailNotFoundException ex) {
+        log.error("Email not found: {}", ex.getMessage());
+        BaseResponse<Object> response = ResponseFactory.error("EMAIL_NOT_FOUND", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
 
     @ExceptionHandler(EmailAlreadyExistsException.class)
     public ResponseEntity<BaseResponse<Object>> handleEmailAlreadyExistsException(EmailAlreadyExistsException ex) {
@@ -51,6 +57,14 @@ public class GlobalExceptionHandler {
         BaseResponse<Object> response = ResponseFactory.error("VALIDATION_ERROR", errors.get("field"));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<BaseResponse<Object>> handleIllegalArgumentException(IllegalArgumentException ex) {
+        log.error("Illegal argument: {}", ex.getMessage());
+        BaseResponse<Object> response = ResponseFactory.error("ILLEGAL_ARGUMENT", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<BaseResponse<Object>> handleGeneralException(Exception ex) {

@@ -30,23 +30,23 @@ public class UserController {
     }
 
     @PostMapping("/signup")
-    public ResponseEntity<UserResponse> signup(@RequestBody UserCreationRequest userCreationRequest){
-        return ResponseEntity.ok(userService.createUser(userCreationRequest));
+    public ResponseEntity<BaseResponse<UserResponse>> signup(@RequestBody UserCreationRequest userCreationRequest){
+        return ResponseFactory.ok(userService.createUser(userCreationRequest));
     }
 
     @GetMapping("/getUserById/{userId}")
-    public ResponseEntity<UserResponse> getUserById(@PathVariable String userId){
-        return ResponseEntity.ok(userService.getUserById(userId));
+    public ResponseEntity<BaseResponse<UserResponse>> getUserById(@PathVariable String userId){
+        return ResponseFactory.ok(userService.getUserById(userId));
     }
 
     @GetMapping("/getUserByEmail/{email}")
-    public ResponseEntity<UserResponse> getUserByEmail(@PathVariable String email){
-        return ResponseEntity.ok(userService.getUserByEmail(email));
+    public ResponseEntity<BaseResponse<UserResponse>> getUserByEmail(@PathVariable String email){
+        return ResponseFactory.ok(userService.getUserByEmail(email));
     }
 
     @GetMapping("/getUserByPhone/{phone}")
-    public ResponseEntity<UserResponse> getUserByPhone(@PathVariable String phone){
-        return ResponseEntity.ok(userService.getUserByPhone(phone));
+    public ResponseEntity<BaseResponse<UserResponse>> getUserByPhone(@PathVariable String phone){
+        return ResponseFactory.ok(userService.getUserByPhone(phone));
     }
 
     @GetMapping("/getUsers")
