@@ -11,11 +11,12 @@ USE event_service;
 -- CATEGORIES TABLE
 -- =============================================
 CREATE TABLE categories (
-    id VARCHAR(255) AUTO_INCREMENT PRIMARY KEY,
+    -- Using string IDs (UUID) here so AUTO_INCREMENT is not valid for VARCHAR.
+    id VARCHAR(255) NOT NULL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
 -- =============================================
@@ -36,6 +37,8 @@ CREATE TABLE venues (
     -- Tọa độ GPS
     latitude DECIMAL(10, 8),
     longitude DECIMAL(11, 8),
+
+    is_active BOOLEAN DEFAULT TRUE,
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -65,7 +68,7 @@ CREATE TABLE organizers (
     bank_branch VARCHAR(255), -- Chi nhánh
     
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
 -- =============================================
@@ -95,8 +98,7 @@ CREATE TABLE events (
     
     FOREIGN KEY (category_id) REFERENCES categories(id),
     FOREIGN KEY (venue_id) REFERENCES venues(id),
-    FOREIGN KEY (organizer_id) REFERENCES organizers(id),
-    
+    FOREIGN KEY (organizer_id) REFERENCES organizers(id)
 );
 
 -- =============================================
@@ -108,7 +110,7 @@ CREATE TABLE event_images (
     image_url VARCHAR(500) NOT NULL,
     uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     
-    FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+    FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
 );
 
 -- =============================================
@@ -120,12 +122,13 @@ CREATE TABLE event_sessions (
     session_name VARCHAR(255) NOT NULL, -- Tên suất diễn
     
     -- Thời gian suất diễn
-    start_datetime TIMESTAMP NOT NULL, -- Thời gian bắt đầu
-    end_datetime TIMESTAMP NOT NULL, -- Thời gian kết thúc
+    -- Use DATETIME instead of TIMESTAMP to avoid strict-mode default value issues on some MariaDB/MySQL versions
+    start_datetime DATETIME NOT NULL, -- Thời gian bắt đầu
+    end_datetime DATETIME NOT NULL, -- Thời gian kết thúc
     
     -- Thời gian bán vé cho suất diễn này
-    sale_start_datetime TIMESTAMP NOT NULL, -- Thời gian bắt đầu bán vé
-    sale_end_datetime TIMESTAMP NOT NULL, -- Thời gian kết thúc bán vé
+    sale_start_datetime DATETIME NOT NULL, -- Thời gian bắt đầu bán vé
+    sale_end_datetime DATETIME NOT NULL, -- Thời gian kết thúc bán vé
     
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
