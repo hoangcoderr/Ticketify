@@ -1,0 +1,36 @@
+.Subnavbar {
+   background-color: #1f2937; 
+  padding: 15px 20px;
+  display: flex;
+  gap: 30px;
+  perspective: 1000px;
+}
+
+.Subnavbar a {
+  color: white;
+  text-decoration: none;
+  font-size: 14px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  transform-style: preserve-3d;
+  position: relative;
+  background: linear-gradient(145deg, #374151, #1f2937);
+  box-shadow: 
+    5px 5px 10px rgba(0, 0, 0, 0.2),
+    -5px -5px 10px rgba(255, 255, 255, 0.05);
+}
+
+
+
+.Subnavbar a:hover {
+  color: #52c41a;
+  transform: 
+    rotateX(-10deg) 
+    rotateY(10deg) 
+    translateY(-5px) 
+    scale(1.05);
+  box-shadow: 
+    0 15px 30px rgba(82, 196, 26, 0.3),
+    0 0 0 1px rgba(82, 196, 26, 0.1);
+}
