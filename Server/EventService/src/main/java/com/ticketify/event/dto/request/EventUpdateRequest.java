@@ -1,21 +1,22 @@
 package com.ticketify.event.dto.request;
 
+import com.ticketify.event.entity.EventEntity;
 import lombok.AllArgsConstructor;
-import lombok.Getter;
+import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
-@AllArgsConstructor
+@Data
 @NoArgsConstructor
-@Getter
-@Setter
+@AllArgsConstructor
 public class EventUpdateRequest {
-    private String id;
+
     private String title;
     private String description;
     private String categoryId;
     private String venueId;
     private String organizerId;
     private String mainImageUrl;
-    private String status;
+    private String confirmationMessage;
+    private EventEntity.EventStatus status;
+    private String cancellationReason;
 }

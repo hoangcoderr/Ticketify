@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 public class EventEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(length = 255)
     private String id;
 
     @Column(nullable = false)
@@ -24,26 +24,45 @@ public class EventEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "category_id", nullable = false)
     private String categoryId;
+
+    @Column(name = "venue_id", nullable = false)
     private String venueId;
+
+    @Column(name = "organizer_id", nullable = false)
     private String organizerId;
 
+    @Column(name = "main_image_url")
     private String mainImageUrl;
 
-    @Column(nullable = false)
-    private String status;
+    @Column(name = "confirmation_message", columnDefinition = "TEXT")
+    private String confirmationMessage;
 
-    @Column(nullable = false, updatable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EventStatus status;
+
+    @Column(name = "cancellation_reason")
+    private String cancellationReason;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    @Column(name = "published_at")
     private LocalDateTime publishedAt;
+
+    public enum EventStatus {
+        DRAFT, PUBLISHED, CANCELLED, COMPLETED, POSTPONED
+    }
 
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
-        if (status == null) status = "DRAFT";
+        if (status == null) status = EventStatus.DRAFT;
     }
 
     @PreUpdate

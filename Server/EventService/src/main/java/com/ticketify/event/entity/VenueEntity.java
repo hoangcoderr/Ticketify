@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -15,7 +16,7 @@ import java.time.LocalDateTime;
 public class VenueEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(length = 255)
     private String id;
 
     @Column(nullable = false)
@@ -24,30 +25,54 @@ public class VenueEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "venue_name", nullable = false)
     private String venueName;
+
+    @Column(nullable = false, length = 100)
     private String province;
+
+    @Column(nullable = false, length = 100)
     private String district;
+
+    @Column(nullable = false, length = 100)
     private String ward;
+
+    @Column(name = "street_address", nullable = false)
     private String streetAddress;
+
+    @Column(name = "full_address", columnDefinition = "TEXT")
     private String fullAddress;
 
-    private Double latitude;
-    private Double longitude;
+    @Column(precision = 10, scale = 8)
+    private BigDecimal latitude;
 
+    @Column(precision = 11, scale = 8)
+    private BigDecimal longitude;
+
+    @Column(name = "is_active")
     private Boolean isActive = true;
 
-    @Column(nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
-        fullAddress = String.join(", ", streetAddress, ward, district, province);
+        updateFullAddress();
     }
 
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
+        updateFullAddress();
+    }
+
+    private void updateFullAddress() {
+        if (streetAddress != null && ward != null && district != null && province != null) {
+            this.fullAddress = String.join(", ", streetAddress, ward, district, province);
+        }
     }
 }
