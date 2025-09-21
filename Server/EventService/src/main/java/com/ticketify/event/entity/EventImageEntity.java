@@ -15,13 +15,16 @@ import java.time.LocalDateTime;
 public class EventImageEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(length = 255)
     private String id;
 
+    @Column(name = "event_id", nullable = false)
     private String eventId;
+
+    @Column(name = "image_url", nullable = false)
     private String imageUrl;
 
-    @Column(nullable = false)
+    @Column(name = "uploaded_at", nullable = false, updatable = false)
     private LocalDateTime uploadedAt;
 
     @PrePersist

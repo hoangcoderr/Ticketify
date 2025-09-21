@@ -1,0 +1,45 @@
+package com.ticketify.event.controller;
+
+import com.ticketify.event.dto.request.EventCancelRequest;
+import com.ticketify.event.dto.response.BaseResponse;
+import com.ticketify.event.dto.response.EventStatusResponse;
+import com.ticketify.event.dto.response.ResponseFactory;
+import com.ticketify.event.service.EventService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/events")
+@RequiredArgsConstructor
+public class EventStatusController {
+
+    private final EventService eventService;
+
+    @PutMapping("/{eventId}/publish")
+    public ResponseEntity<BaseResponse<EventStatusResponse>> publishEvent(@PathVariable String eventId) {
+        EventStatusResponse response = eventService.publishEvent(eventId);
+        return ResponseFactory.ok(response);
+    }
+
+    @PutMapping("/{eventId}/cancel")
+    public ResponseEntity<BaseResponse<EventStatusResponse>> cancelEvent(
+            @PathVariable String eventId,
+            @Valid @RequestBody EventCancelRequest request) {
+        EventStatusResponse response = eventService.cancelEvent(eventId, request);
+        return ResponseFactory.ok(response);
+    }
+
+    @PutMapping("/{eventId}/postpone")
+    public ResponseEntity<BaseResponse<EventStatusResponse>> postponeEvent(@PathVariable String eventId) {
+        EventStatusResponse response = eventService.postponeEvent(eventId);
+        return ResponseFactory.ok(response);
+    }
+
+    @PutMapping("/{eventId}/complete")
+    public ResponseEntity<BaseResponse<EventStatusResponse>> completeEvent(@PathVariable String eventId) {
+        EventStatusResponse response = eventService.completeEvent(eventId);
+        return ResponseFactory.ok(response);
+    }
+}

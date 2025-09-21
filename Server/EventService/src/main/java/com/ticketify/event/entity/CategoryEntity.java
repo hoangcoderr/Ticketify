@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 public class CategoryEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(length = 255)
     private String id;
 
     @Column(nullable = false)

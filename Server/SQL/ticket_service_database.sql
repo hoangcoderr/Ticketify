@@ -13,7 +13,7 @@ USE ticket_service;
 CREATE TABLE ticket_types (
     id VARCHAR(255) AUTO_INCREMENT PRIMARY KEY,
     event_id VARCHAR(255) NOT NULL, -- Reference to event_service.events
-    session_id VARCHAR(255) NOT NULL, -- Reference to event_service.event_sessions
+    session_id VARCHAR(255) NOT NULL, -- Reference to event_service.event_sessions (stores event_sessions.id)
     
     -- Thông tin vé
     ticket_name VARCHAR(255) NOT NULL, -- Tên vé
@@ -53,7 +53,7 @@ CREATE TABLE tickets (
     id VARCHAR(255) AUTO_INCREMENT PRIMARY KEY,
     ticket_code VARCHAR(50) NOT NULL UNIQUE, -- QR code data
     event_id VARCHAR(255) NOT NULL, -- Reference to event_service.events
-    session_id VARCHAR(255) NOT NULL, -- Reference to event_service.event_sessions
+    session_id VARCHAR(255) NOT NULL, -- Reference to event_service.event_sessions (stores event_sessions.id)
     ticket_type_id VARCHAR(255) NOT NULL,
     order_id VARCHAR(255), -- Reference to order_service.orders (NULL if not purchased yet)
     
