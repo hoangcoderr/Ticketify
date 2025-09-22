@@ -11,11 +11,23 @@
  Target Server Version : 100432 (10.4.32-MariaDB)
  File Encoding         : 65001
 
- Date: 21/09/2025 14:56:14
-*/
-
-SET NAMES utf8mb4;
-SET FOREIGN_KEY_CHECKS = 0;
+-- =============================================
+-- VENUES TABLE
+-- =============================================
+CREATE TABLE venues (
+    id VARCHAR(255) NOT NULL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    -- Địa chỉ chi tiết theo yêu cầu ban tổ chức
+    venue_name VARCHAR(255) NOT NULL, -- Tên địa điểm
+    province VARCHAR(100) NOT NULL, -- Tỉnh/thành
+    district VARCHAR(100) NOT NULL, -- Quận/huyện
+    ward VARCHAR(100) NOT NULL, -- Phường/xã
+    street_address VARCHAR(255) NOT NULL, -- Số nhà/đường
+    full_address TEXT GENERATED ALWAYS AS (CONCAT(street_address, ', ', ward, ', ', district, ', ', province)) STORED,
+    
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
 -- ----------------------------
 -- Table structure for categories
