@@ -33,10 +33,6 @@ CREATE TABLE venues (
     street_address VARCHAR(255) NOT NULL, -- Số nhà/đường
     full_address TEXT GENERATED ALWAYS AS (CONCAT(street_address, ', ', ward, ', ', district, ', ', province)) STORED,
     
-    -- Tọa độ GPS
-    latitude DECIMAL(10, 8),
-    longitude DECIMAL(11, 8),
-
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
