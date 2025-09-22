@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Service API Documentation</title>
+    <style>
+        @page {
+            margin: 0.8in;
+            size: A4;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.5;
+            color: #333;
+            max-width: 210mm;
+            margin: 0 auto;
+            background: white;
+            font-size: 13px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #27ae60;
+        }
+        
+        h1 {
+            color: #27ae60;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        h2 {
+            color: #229954;
+            font-size: 1.3rem;
+            margin-top: 1.8rem;
+            margin-bottom: 0.8rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid #a9dfbf;
+        }
+        
+        h3 {
+            color: #196f3d;
+            font-size: 1.1rem;
+            margin-top: 1.2rem;
+            margin-bottom: 0.6rem;
+        }
+        
+        .endpoint {
+            background: #f8fcf9;
+            padding: 0.6rem 0.8rem;
+            margin: 0.8rem 0;
+            border-left: 4px solid #27ae60;
+            border-radius: 4px;
+        }
+        
+        .method {
+            font-weight: bold;
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 3px;
+            font-size: 0.8rem;
+            margin-right: 0.4rem;
+        }
+        
+        .method.post { background: #27ae60; }
+        .method.get { background: #3498db; }
+        .method.put { background: #f39c12; }
+        .method.delete { background: #e74c3c; }
+        
+        .path {
+            font-family: 'Courier New', monospace;
+            background: #ecf0f1;
+            padding: 0.2rem 0.3rem;
+            border-radius: 3px;
+            font-size: 0.85rem;
+        }
+        
+        pre {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 0.8rem;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-size: 0.75rem;
+            line-height: 1.3;
+            margin: 0.6rem 0;
+        }
+        
+        .json-block {
+            margin: 0.6rem 0;
+        }
+        
+        .comment {
+            color: #95a5a6;
+            font-style: italic;
+            margin-bottom: 0.3rem;
+            font-size: 0.9rem;
+        }
+        
+        .section {
+            margin-bottom: 2rem;
+            page-break-inside: avoid;
+        }
+        
+        .query-params {
+            background: #eafaf1;
+            padding: 0.6rem;
+            border-radius: 4px;
+            margin: 0.4rem 0;
+            border-left: 3px solid #27ae60;
+            font-size: 0.85rem;
+        }
+        
+        .error-codes {
+            background: #fdf2f2;
+            padding: 1rem;
+            border-radius: 5px;
+            border-left: 4px solid #e74c3c;
+            margin: 1rem 0;
+        }
+        
+        .headers-section {
+            background: #f0f8ff;
+            padding: 1rem;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+            margin: 1rem 0;
+        }
+        
+        .print-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .print-btn:hover {
+            background: #229954;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .toc {
+            background: #f8fcf9;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 2rem;
+            border-left: 4px solid #27ae60;
+        }
+        
+        .toc ul {
+            list-style-type: none;
+            padding-left: 1rem;
+        }
+        
+        .toc li {
+            margin: 0.3rem 0;
+        }
+        
+        .toc a {
+            color: #27ae60;
+            text-decoration: none;
+        }
+        
+        @media print {
+            .print-btn { display: none; }
+            body { font-size: 11pt; }
+            pre { font-size: 9pt; }
+            .section { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <button class="print-btn" onclick="window.print()">📄 Print/Save as PDF</button>
+    
+    <div class="header">
+        <h1>Event Service API</h1>
+        <p>API Documentation for Event Management System - Ticketify Platform</p>
+    </div>
+
+    <div class="toc">
+        <h3>Mục lục</h3>
+        <ul>
+            <li><a href="#categories">1. Categories Management</a></li>
+            <li><a href="#venues">2. Venues Management</a></li>
+            <li><a href="#organizers">3. Organizers Management</a></li>
+            <li><a href="#events">4. Events Management</a></li>
+            <li><a href="#status">5. Event Status Management</a></li>
+            <li><a href="#images">6. Event Images Management</a></li>
+            <li><a href="#sessions">7. Event Sessions Management</a></li>
+            <li><a href="#search">8. Search and Filter</a></li>
+            <li><a href="#locations">9. Location Helpers</a></li>
+            <li><a href="#errors">10. Error Codes</a></li>
+        </ul>
+    </div>
+
+        <div class="section" id="categories">
+                <h2>1. Categories Management</h2>
+
+                <div class="comment">Note: All endpoints return a standard wrapper: <code>BaseResponse&lt;T&gt;</code> with fields <code>status</code>, <code>description</code> and <code>data</code>. For list endpoints the <code>data</code> object contains a <code>categories</code> array.</div>
+                <div class="comment">IDs for newly created categories are generated by the service in the format <strong>CATExxx</strong> (e.g. <code>CATE001</code>, zero-padded to 3 digits).</div>
+
+                <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="path">/api/events/categories</span>
+                </div>
+                <div class="query-params">
+                        <strong>Query Parameters:</strong> <code>isActive</code> (optional, boolean) — filters categories by active state.
+                </div>
+                <div class="headers-section">
+                        <strong>Response wrapper:</strong>
+                        <pre>{
+    "status": "OK",
+    "description": "",
+    "data": {
+        "categories": [ /* array of CategoryResponse */ ]
+    }
+}</pre>
+                </div>
+                <div class="json-block">
+                        <div class="comment">// Example data inside <code>data.categories</code></div>
+                        <pre>{
+    "categories": [
+        {
+            "id": "CATE001",
+            "name": "Music",
+            "isActive": true,
+            "createdAt": "2025-09-21T12:34:56",
+            "updatedAt": "2025-09-21T12:34:56"
+        }
+    ]
+}</pre>
+                </div>
+
+                <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="path">/api/events/categories</span>
+                </div>
+                <div class="headers-section">
+                        <strong>Headers:</strong>
+                        <pre>Content-Type: application/json</pre>
+                </div>
+                <div class="json-block">
+                        <div class="comment">// Request</div>
+                        <pre>{
+    "name": "string",
+    "isActive": true
+}</pre>
+                </div>
+                <div class="json-block">
+                        <div class="comment">// Response (BaseResponse&lt;CategoryResponse&gt;)</div>
+                        <pre>{
+    "status": "OK",
+    "description": "",
+    "data": {
+        "id": "CATE001",
+        "name": "string",
+        "isActive": true,
+        "createdAt": "2025-09-21T12:34:56"
+    }
+}</pre>
+                </div>
+
+                <div class="endpoint">
+                        <span class="method put">PUT</span>
+                        <span class="path">/api/events/categories/{categoryId}</span>
+                </div>
+                <div class="headers-section">
+                        <strong>Headers:</strong>
+                        <pre>Content-Type: application/json</pre>
+                </div>
+                <div class="json-block">
+                        <div class="comment">// Request (partial update allowed — include only fields to change)</div>
+                        <pre>{
+    "name": "Updated name",
+    "isActive": false
+}</pre>
+                </div>
+                <div class="json-block">
+                        <div class="comment">// Response (BaseResponse&lt;CategoryResponse&gt;)</div>
+                        <pre>{
+    "status": "OK",
+    "description": "",
+    "data": {
+        "id": "CATE001",
+        "name": "Updated name",
+        "isActive": false,
+        "createdAt": "2025-09-21T12:34:56",
+        "updatedAt": "2025-09-21T12:58:00"
+    }
+}</pre>
+                </div>
+
+                <div class="endpoint">
+                        <span class="method delete">DELETE</span>
+                        <span class="path">/api/events/categories/{categoryId}</span>
+                </div>
+                <div class="json-block">
+                        <div class="comment">// Response (BaseResponse&lt;Void&gt;)</div>
+                        <pre>{
+    "status": "OK",
+    "description": "",
+    "data": null
+}</pre>
+                </div>
+
+                <div class="error-codes">
+                        <strong>Error examples</strong>
+                        <pre>{
+    "status": "BAD_REQUEST",
+    "description": "Malformed JSON request",
+    "data": "Required request body is missing: ..."
+}
+
+{
+    "status": "BAD_REQUEST",
+    "description": "Validation failed",
+    "data": {
+        "fieldErrors": [
+            { "field": "name", "message": "must not be blank" }
+        ]
+    }
+}
+
+{
+    "status": "NOT_FOUND",
+    "description": "Category not found",
+    "data": null
+}
+}</pre>
+                </div>
+        </div>
+
+    <div class="section" id="venues">
+        <h2>2. Venues Management</h2>
+                <div class="comment">All venue endpoints return the standard <code>BaseResponse&lt;T&gt;</code> wrapper with <code>status</code>, <code>description</code> and <code>data</code>. For list endpoints the <code>data</code> contains <code>venues</code> and <code>pagination</code>.</div>
+
+                <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="path">/api/events/venues</span>
+                </div>
+                <div class="query-params">
+                        <strong>Query Parameters:</strong> <code>province</code>, <code>district</code>, <code>ward</code>, <code>page</code> (1-based), <code>limit</code>
+                </div>
+                <div class="headers-section">
+                        <strong>Response wrapper:</strong>
+                        <pre>{
+    "status": "OK",
+    "description": "",
+    "data": {
+        "venues": [ /* array of VenueResponse */ ],
+        "pagination": { /* pagination object */ }
+    }
+}</pre>
+                </div>
+                <div class="json-block">
+                        <div class="comment">// Example data inside <code>data</code></div>
+                        <pre>{
+    "venues": [
+        {
+            "id": "VENU001",
+            "name": "Awesome Hall",
+            "description": "Large indoor hall",
+            "venueName": "Awesome Hall",
+            "province": "Ho Chi Minh",
+            "district": "District 1",
+            "ward": "Ben Nghe",
+            "streetAddress": "123 Nguyen Hue",
+            "fullAddress": "123 Nguyen Hue, Ben Nghe, District 1, Ho Chi Minh",
+            "latitude": 10.7769,
+            "longitude": 106.7009,
+            "isActive": true,
+            "createdAt": "2025-09-21T12:34:56",
+            "updatedAt": "2025-09-21T12:34:56"
+        }
+    ],
+    "pagination": {
+        "currentPage": 1,
+        "totalPages": 1,
+        "totalItems": 1
+    }
+}</pre>
+                </div>
+
+                <div class="endpoint">
+                        <span class="method post">POST</span>
+                        <span class="path">/api/events/venues</span>
+                </div>
+                <div class="headers-section">
+                        <strong>Headers:</strong>
+                        <pre>Content-Type: application/json</pre>
+                </div>
+                <div class="json-block">
+                        <div class="comment">// Request (create)</div>
+                        <pre>{
+    "name": "string",
+    "description": "string",
+    "venueName": "string",
+    "province": "string",
+    "district": "string",
+    "ward": "string",
+    "streetAddress": "string",
+    "latitude": 10.12345678,    
+    "longitude": 106.12345678,
+    "isActive": true
+}</pre>
+                </div>
+                <div class="json-block">
+                        <div class="comment">// Response (BaseResponse&lt;VenueResponse&gt;)</div>
+                        <pre>{
+    "status": "OK",
+    "description": "",
+    "data": {
+        "id": "VENU001",
+        "name": "string",
+        "venueName": "string",
+        "province": "string",
+        "district": "string",
+        "ward": "string",
+        "streetAddress": "string",
+        "fullAddress": "string",
+        "latitude": 10.12345678,
+        "longitude": 106.12345678,
+        "isActive": true,
+        "createdAt": "2025-09-21T12:34:56"
+    }
+}</pre>
+                </div>
+
+                <div class="endpoint">
+                        <span class="method get">GET</span>
+                        <span class="path">/api/events/venues/{venueId}</span>
+                </div>
+                <div class="json-block">
+                        <div class="comment">// Response (BaseResponse&lt;VenueResponse&gt;)</div>
+                        <pre>{
+    "status": "OK",
+    "description": "",
+    "data": { /* VenueResponse object as above */ }
+}</pre>
+                </div>
+
+                <div class="endpoint">
+                        <span class="method put">PUT</span>
+                        <span class="path">/api/events/venues/{venueId}</span>
+                </div>
+                <div class="headers-section">
+                        <strong>Headers:</strong>
+                        <pre>Content-Type: application/json</pre>
+                </div>
+                <div class="json-block">
+                        <div class="comment">// Request (partial update — include only fields you want to change)</div>
+                        <pre>{
+    "name": "Updated venue name",
+    "description": "Updated description",
+    "venueName": "Updated display name",
+    "province": "Ho Chi Minh",
+    "district": "District 3",
+    "ward": "Ward X",
+    "streetAddress": "New street 45",
+    "latitude": 10.70000000,
+    "longitude": 106.68000000,
+    "isActive": false
+}</pre>
+                        <div class="comment">If the request body is missing or not valid JSON the API will respond with <code>BAD_REQUEST</code> and message like <em>"Required request body is missing"</em> — make sure to send a JSON body and <code>Content-Type: application/json</code>.</div>
+                </div>
+                <div class="json-block">
+                        <div class="comment">// Response (BaseResponse&lt;VenueResponse&gt;)</div>
+                        <pre>{
+    "status": "OK",
+    "description": "",
+    "data": { /* Updated VenueResponse */ }
+}</pre>
+                </div>
+
+                <div class="endpoint">
+                        <span class="method delete">DELETE</span>
+                        <span class="path">/api/events/venues/{venueId}</span>
+                </div>
+                <div class="json-block">
+                        <div class="comment">// Response (BaseResponse&lt;Void&gt;)</div>
+                        <pre>{
+    "status": "OK",
+    "description": "",
+    "data": null
+}</pre>
+                </div>
+    </div>
+
+    <div class="section" id="organizers">
+        <h2>3. Organizers Management</h2>
+        
+        <div class="comment">All organizer endpoints return the standard <code>BaseResponse&lt;T&gt;</code> wrapper. For list endpoints the <code>data</code> contains <code>organizers</code> and <code>pagination</code>.</div>
+        <div class="comment">IDs for newly created organizers are generated by the service in the format <strong>ORGAxxx</strong> (e.g. <code>ORGA001</code>, zero-padded to 3 digits).</div>
+
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/organizers</span>
+        </div>
+        <div class="query-params">
+            <strong>Query Parameters:</strong> <code>userId</code> (optional, filters by user), <code>page</code> (1-based), <code>limit</code>
+        </div>
+        <div class="headers-section">
+            <strong>Response wrapper:</strong>
+            <pre>{
+  "status": "OK",
+  "description": "",
+  "data": {
+    "organizers": [ /* array of OrganizerResponse */ ],
+    "pagination": { /* pagination object */ }
+  }
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Example data inside <code>data</code></div>
+            <pre>{
+  "organizers": [
+    {
+      "id": "ORGA001",
+      "userId": "USER123",
+      "organizerName": "Amazing Events Co",
+      "organizerDescription": "Professional event organizer",
+      "organizerLogoUrl": "https://example.com/logo.png",
+      "contactEmail": "contact@amazing-events.com",
+      "contactPhone": "+84901234567",
+      "bankAccountHolder": "Amazing Events Co Ltd",
+      "bankAccountNumber": "1234567890",
+      "bankName": "Vietcombank",
+      "bankBranch": "Ben Thanh Branch",
+      "createdAt": "2025-09-21T12:34:56",
+      "updatedAt": "2025-09-21T12:34:56"
+    }
+  ],
+  "pagination": {
+    "currentPage": 1,
+    "totalPages": 1,
+    "totalItems": 1
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method post">POST</span>
+            <span class="path">/api/events/organizers</span>
+        </div>
+        <div class="headers-section">
+            <strong>Headers:</strong>
+            <pre>Content-Type: application/json</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request (create)</div>
+            <pre>{
+  "userId": "USER123",
+  "organizerName": "Amazing Events Co",
+  "organizerDescription": "Professional event organizer",
+  "organizerLogoUrl": "https://example.com/logo.png",
+  "contactEmail": "contact@amazing-events.com",
+  "contactPhone": "+84901234567",
+  "bankAccountHolder": "Amazing Events Co Ltd",
+  "bankAccountNumber": "1234567890",
+  "bankName": "Vietcombank",
+  "bankBranch": "Ben Thanh Branch"
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response (BaseResponse&lt;OrganizerResponse&gt;)</div>
+            <pre>{
+  "status": "OK",
+  "description": "",
+  "data": {
+    "id": "ORGA001",
+    "userId": "USER123",
+    "organizerName": "Amazing Events Co",
+    "organizerDescription": "Professional event organizer",
+    "organizerLogoUrl": "https://example.com/logo.png",
+    "contactEmail": "contact@amazing-events.com",
+    "contactPhone": "+84901234567",
+    "bankAccountHolder": "Amazing Events Co Ltd",
+    "bankAccountNumber": "1234567890",
+    "bankName": "Vietcombank",
+    "bankBranch": "Ben Thanh Branch",
+    "createdAt": "2025-09-21T12:34:56"
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/organizers/{organizerId}</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response (BaseResponse&lt;OrganizerResponse&gt;)</div>
+            <pre>{
+  "status": "OK",
+  "description": "",
+  "data": { /* OrganizerResponse object as above */ }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method put">PUT</span>
+            <span class="path">/api/events/organizers/{organizerId}</span>
+        </div>
+        <div class="headers-section">
+            <strong>Headers:</strong>
+            <pre>Content-Type: application/json</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request (partial update — include only fields you want to change)</div>
+            <pre>{
+  "userId": "USER456",
+  "organizerName": "Updated Company Name",
+  "organizerDescription": "Updated description",
+  "organizerLogoUrl": "https://example.com/new-logo.png",
+  "contactEmail": "new-contact@amazing-events.com",
+  "contactPhone": "+84912345678",
+  "bankAccountHolder": "New Account Holder",
+  "bankAccountNumber": "9876543210",
+  "bankName": "BIDV",
+  "bankBranch": "District 1 Branch"
+}</pre>
+            <div class="comment">If the request body is missing or not valid JSON the API will respond with <code>BAD_REQUEST</code> and message like <em>"Required request body is missing"</em> — make sure to send a JSON body and <code>Content-Type: application/json</code>.</div>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response (BaseResponse&lt;OrganizerResponse&gt;)</div>
+            <pre>{
+  "status": "OK",
+  "description": "",
+  "data": { /* Updated OrganizerResponse */ }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/organizers/user/{userId}</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response (BaseResponse&lt;List&lt;OrganizerResponse&gt;&gt;) — returns all organizers for specific user (no pagination)</div>
+            <pre>{
+  "status": "OK",
+  "description": "",
+  "data": [
+    { /* OrganizerResponse object */ },
+    { /* OrganizerResponse object */ }
+  ]
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method delete">DELETE</span>
+            <span class="path">/api/events/organizers/{organizerId}</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response (BaseResponse&lt;Void&gt;)</div>
+            <pre>{
+  "status": "OK",
+  "description": "",
+  "data": null
+}</pre>
+        </div>
+    </div>
+            <span class="path">/api/events/organizers/user/{userId}</span>
+        </div>
+    </div>
+
+    <div class="section" id="events">
+        <h2>4. Events Management</h2>
+        
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events</span>
+        </div>
+        <div class="query-params">
+            <strong>Query Parameters:</strong> categoryId, venueId, organizerId, status, province, district, page, limit<br>
+            <strong>Headers:</strong> Content-Type: application/json
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response wrapped in BaseResponse</div>
+            <pre>{
+  "status": "success",
+  "description": "Events retrieved successfully",
+  "data": {
+    "events": [
+      {
+        "id": "EVEN001",
+        "title": "Hòa nhạc thính phòng mùa xuân 2025",
+        "description": "Buổi hòa nhạc thính phòng đặc biệt với các tác phẩm kinh điển...",
+        "categoryId": "CATE001",
+        "categoryName": "Âm nhạc",
+        "venueId": "VENU001",
+        "venue": {
+          "name": "Nhà hát Lớn Hà Nội",
+          "fullAddress": "1 Tràng Tiền, Hoàn Kiếm, Hà Nội",
+          "province": "Hà Nội",
+          "district": "Hoàn Kiếm"
+        },
+        "organizerId": "ORGA001",
+        "organizer": {
+          "organizerName": "Symphony Orchestra Vietnam",
+          "organizerLogoUrl": "https://example.com/logos/symphony.jpg"
+        },
+        "mainImageUrl": "https://example.com/images/concert-spring.jpg",
+        "confirmationMessage": "Cảm ơn quý khách đã đặt vé. Vui lòng đến sớm 30 phút trước giờ diễn.",
+        "status": "PUBLISHED",
+        "cancellationReason": null,
+        "createdAt": "2025-09-15T10:30:00Z",
+        "updatedAt": "2025-09-16T09:15:00Z",
+        "publishedAt": "2025-09-16T09:15:00Z",
+        "sessionsCount": 2,
+        "upcomingSessions": [
+          {
+            "id": "SESS001",
+            "sessionName": "Buổi tối chủ nhật",
+            "startDatetime": "2025-10-15T19:30:00Z",
+            "endDatetime": "2025-10-15T21:30:00Z"
+          }
+        ]
+      }
+    ],
+    "pagination": {
+      "currentPage": 1,
+      "totalPages": 5,
+      "totalItems": 47
+    }
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method post">POST</span>
+            <span class="path">/api/events</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request - All fields are required except mainImageUrl and confirmationMessage</div>
+            <pre>{
+  "title": "Hòa nhạc thính phòng mùa xuân 2025",
+  "description": "Buổi hòa nhạc thính phòng đặc biệt với các tác phẩm kinh điển của Mozart, Beethoven...",
+  "categoryId": "CATE001",
+  "venueId": "VENU001", 
+  "organizerId": "ORGA001",
+  "mainImageUrl": "https://example.com/images/concert-spring.jpg",
+  "confirmationMessage": "Cảm ơn quý khách đã đặt vé. Vui lòng đến sớm 30 phút trước giờ diễn.",
+  "status": "DRAFT"
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response - Event created with EVEN### ID format</div>
+            <pre>{
+  "status": "success",
+  "description": "Event created successfully",
+  "data": {
+    "id": "EVEN001",
+    "title": "Hòa nhạc thính phòng mùa xuân 2025",
+    "status": "DRAFT",
+    "createdAt": "2025-09-21T13:45:00Z"
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/{eventId}</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response - Event Detail with full nested objects</div>
+            <pre>{
+  "status": "success",
+  "description": "Event retrieved successfully",
+  "data": {
+    "id": "EVEN001",
+    "title": "Hòa nhạc thính phòng mùa xuân 2025",
+    "description": "Buổi hòa nhạc thính phòng đặc biệt với các tác phẩm kinh điển của Mozart, Beethoven và Chopin. Được thể hiện bởi dàn nhạc Symphony Orchestra Vietnam với sự tham gia của các nghệ sĩ quốc tế.",
+    "category": {
+      "id": "CATE001",
+      "name": "Âm nhạc"
+    },
+    "venue": {
+      "id": "VENU001",
+      "name": "Nhà hát Lớn Hà Nội",
+      "venueName": "Nhà hát Lớn Hà Nội",
+      "fullAddress": "1 Tràng Tiền, Hoàn Kiếm, Hà Nội",
+      "province": "Hà Nội",
+      "district": "Hoàn Kiếm",
+      "ward": "Tràng Tiền",
+      "streetAddress": "1 Tràng Tiền"
+    },
+    "organizer": {
+      "id": "ORGA001",
+      "organizerName": "Symphony Orchestra Vietnam",
+      "organizerDescription": "Dàn nhạc giao hưởng hàng đầu Việt Nam với hơn 20 năm kinh nghiệm...",
+      "organizerLogoUrl": "https://example.com/logos/symphony.jpg",
+      "contactEmail": "info@symphonyorchestra.vn",
+      "contactPhone": "024.3936.0000"
+    },
+    "mainImageUrl": "https://example.com/images/concert-spring.jpg",
+    "confirmationMessage": "Cảm ơn quý khách đã đặt vé. Vui lòng đến sớm 30 phút trước giờ diễn.",
+    "status": "PUBLISHED",
+    "cancellationReason": null,
+    "createdAt": "2025-09-15T10:30:00Z",
+    "updatedAt": "2025-09-16T09:15:00Z",
+    "publishedAt": "2025-09-16T09:15:00Z",
+    "images": [
+      {
+        "id": "IMG001",
+        "imageUrl": "https://example.com/images/concert-hall.jpg",
+        "uploadedAt": "2025-09-15T11:00:00Z"
+      }
+    ],
+    "sessions": [
+      {
+        "id": "SESS001",
+        "sessionName": "Buổi tối chủ nhật",
+        "startDatetime": "2025-10-15T19:30:00Z",
+        "endDatetime": "2025-10-15T21:30:00Z",
+        "saleStartDatetime": "2025-09-20T00:00:00Z",
+        "saleEndDatetime": "2025-10-15T18:00:00Z",
+        "createdAt": "2025-09-15T10:35:00Z",
+        "updatedAt": "2025-09-16T08:20:00Z"
+      }
+    ]
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method put">PUT</span>
+            <span class="path">/api/events/{eventId}</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request - Partial update, all fields optional</div>
+            <pre>{
+  "title": "Hòa nhạc thính phòng mùa xuân 2025 - Đã cập nhật",
+  "status": "PUBLISHED",
+  "confirmationMessage": "Cảm ơn quý khách. Vui lòng đến sớm 45 phút để làm thủ tục."
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response - Returns full event detail after update</div>
+            <pre>{
+  "status": "success", 
+  "description": "Event updated successfully",
+  "data": {
+    "id": "EVEN001",
+    "title": "Hòa nhạc thính phòng mùa xuân 2025 - Đã cập nhật",
+    "description": "Buổi hòa nhạc thính phòng đặc biệt...",
+    "category": { ... },
+    "venue": { ... },
+    "organizer": { ... },
+    "status": "PUBLISHED",
+    "publishedAt": "2025-09-21T13:50:00Z",
+    ...
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method delete">DELETE</span>
+            <span class="path">/api/events/{eventId}</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response - Confirms deletion</div>
+            <pre>{
+  "status": "success",
+  "description": "Event deleted successfully",
+  "data": null
+}</pre>
+        </div>
+
+        <div class="notes">
+            <h3>Notes for Events API:</h3>
+            <ul>
+                <li><strong>ID Format:</strong> EVEN### (e.g., EVEN001, EVEN002, ...)</li>
+                <li><strong>Status Values:</strong> DRAFT, PUBLISHED, CANCELLED, COMPLETED, POSTPONED</li>
+                <li><strong>Validation:</strong> categoryId, venueId, organizerId must exist</li>
+                <li><strong>Auto-timestamps:</strong> publishedAt set automatically when status changes to PUBLISHED</li>
+                <li><strong>Filtering:</strong> All query parameters are optional, supports pagination (default page=1, limit=10, max=100)</li>
+                <li><strong>Search:</strong> Use province/district to filter by venue location</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="section" id="status">
+        <h2>5. Event Status Management</h2>
+        
+        <div class="endpoint">
+            <span class="method put">PUT</span>
+            <span class="path">/api/events/{eventId}/publish</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response - Publishes event and sets publishedAt timestamp</div>
+            <pre>{
+  "status": "success",
+  "description": "Event published successfully",
+  "data": {
+    "id": "EVEN001",
+    "status": "PUBLISHED",
+    "publishedAt": "2025-09-21T14:30:00Z",
+    "cancellationReason": null,
+    "updatedAt": "2025-09-21T14:30:00Z"
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method put">PUT</span>
+            <span class="path">/api/events/{eventId}/cancel</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request - Cancellation reason is required</div>
+            <pre>{
+  "cancellationReason": "Sự kiện bị hủy do thời tiết xấu và không thể đảm bảo an toàn cho khán giả"
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response - Cancels event and stores reason</div>
+            <pre>{
+  "status": "success",
+  "description": "Event cancelled successfully",
+  "data": {
+    "id": "EVEN001",
+    "status": "CANCELLED",
+    "publishedAt": null,
+    "cancellationReason": "Sự kiện bị hủy do thời tiết xấu và không thể đảm bảo an toàn cho khán giả",
+    "updatedAt": "2025-09-21T14:35:00Z"
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method put">PUT</span>
+            <span class="path">/api/events/{eventId}/postpone</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response - Postpones event without additional data</div>
+            <pre>{
+  "status": "success",
+  "description": "Event postponed successfully",
+  "data": {
+    "id": "EVEN001",
+    "status": "POSTPONED",
+    "publishedAt": null,
+    "cancellationReason": null,
+    "updatedAt": "2025-09-21T14:40:00Z"
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method put">PUT</span>
+            <span class="path">/api/events/{eventId}/complete</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response - Marks event as completed</div>
+            <pre>{
+  "status": "success",
+  "description": "Event completed successfully",
+  "data": {
+    "id": "EVEN001",
+    "status": "COMPLETED",
+    "publishedAt": null,
+    "cancellationReason": null,
+    "updatedAt": "2025-09-21T14:45:00Z"
+  }
+}</pre>
+        </div>
+
+        <div class="notes">
+            <h3>Notes for Event Status Management:</h3>
+            <ul>
+                <li><strong>Status Transitions:</strong> DRAFT → PUBLISHED, any status → CANCELLED/POSTPONED/COMPLETED</li>
+                <li><strong>Validation:</strong> Cannot change to same status (throws IllegalArgumentException)</li>
+                <li><strong>Timestamps:</strong> publishedAt set automatically on PUBLISHED, updatedAt set on all status changes</li>
+                <li><strong>Cancel Operation:</strong> Requires cancellationReason in request body</li>
+                <li><strong>Other Operations:</strong> Publish, postpone, and complete require no request body</li>
+                <li><strong>Headers:</strong> Content-Type: application/json for cancel operation</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="section" id="images">
+        <h2>6. Event Images Management</h2>
+        
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/{eventId}/images</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Event images retrieved successfully",
+  "data": {
+    "images": [
+      {
+        "id": "IMG001",
+        "eventId": "EVEN001",
+        "imageUrl": "https://images.ticketify.com/events/concert-vn-poster.jpg",
+        "uploadedAt": "2024-01-15T14:30:00Z"
+      },
+      {
+        "id": "IMG002", 
+        "eventId": "EVEN001",
+        "imageUrl": "https://images.ticketify.com/events/concert-vn-stage.jpg",
+        "uploadedAt": "2024-01-15T14:25:00Z"
+      }
+    ]
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method post">POST</span>
+            <span class="path">/api/events/{eventId}/images</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request</div>
+            <pre>{
+  "imageUrl": "https://images.ticketify.com/events/festival-hcm-banner.jpg"
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Event image added successfully",
+  "data": {
+    "id": "IMG003",
+    "eventId": "EVEN002",
+    "imageUrl": "https://images.ticketify.com/events/festival-hcm-banner.jpg",
+    "uploadedAt": "2024-01-15T15:20:00Z"
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method delete">DELETE</span>
+            <span class="path">/api/events/images/{imageId}</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Event image deleted successfully",
+  "data": null
+}</pre>
+        </div>
+    </div>
+
+    <div class="section" id="sessions">
+        <h2>7. Event Sessions Management</h2>
+        
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/{eventId}/sessions</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Event sessions retrieved successfully",
+  "data": {
+    "sessions": [
+      {
+        "id": "SESS001",
+        "eventId": "EVEN001",
+        "sessionName": "Buổi Diễn Đêm Khai Mạc",
+        "startDatetime": "2024-02-15T19:00:00Z",
+        "endDatetime": "2024-02-15T22:00:00Z",
+        "saleStartDatetime": "2024-01-01T10:00:00Z",
+        "saleEndDatetime": "2024-02-15T18:00:00Z",
+        "createdAt": "2024-01-01T10:30:00Z",
+        "updatedAt": "2024-01-10T14:20:00Z"
+      },
+      {
+        "id": "SESS002",
+        "eventId": "EVEN001", 
+        "sessionName": "Buổi Diễn Đêm Bế Mạc",
+        "startDatetime": "2024-02-16T19:30:00Z",
+        "endDatetime": "2024-02-16T23:00:00Z",
+        "saleStartDatetime": "2024-01-01T10:00:00Z",
+        "saleEndDatetime": "2024-02-16T18:30:00Z",
+        "createdAt": "2024-01-01T10:35:00Z",
+        "updatedAt": "2024-01-12T09:15:00Z"
+      }
+    ]
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method post">POST</span>
+            <span class="path">/api/events/{eventId}/sessions</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request</div>
+            <pre>{
+  "sessionName": "Buổi Diễn Matinee Cuối Tuần",
+  "startDatetime": "2024-02-17T14:00:00Z",
+  "endDatetime": "2024-02-17T17:00:00Z",
+  "saleStartDatetime": "2024-01-15T09:00:00Z",
+  "saleEndDatetime": "2024-02-17T13:00:00Z"
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Event session created successfully",
+  "data": {
+    "id": "SESS003",
+    "eventId": "EVEN001",
+    "sessionName": "Buổi Diễn Matinee Cuối Tuần",
+    "startDatetime": "2024-02-17T14:00:00Z",
+    "endDatetime": "2024-02-17T17:00:00Z",
+    "saleStartDatetime": "2024-01-15T09:00:00Z",
+    "saleEndDatetime": "2024-02-17T13:00:00Z",
+    "createdAt": "2024-01-15T09:30:00Z",
+    "updatedAt": "2024-01-15T09:30:00Z"
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/sessions/{sessionId}</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Session retrieved successfully",
+  "data": {
+    "id": "SESS001",
+    "eventId": "EVEN001",
+    "sessionName": "Buổi Diễn Đêm Khai Mạc",
+    "startDatetime": "2024-02-15T19:00:00Z",
+    "endDatetime": "2024-02-15T22:00:00Z",
+    "saleStartDatetime": "2024-01-01T10:00:00Z",
+    "saleEndDatetime": "2024-02-15T18:00:00Z",
+    "createdAt": "2024-01-01T10:30:00Z",
+    "updatedAt": "2024-01-10T14:20:00Z"
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method put">PUT</span>
+            <span class="path">/api/events/sessions/{sessionId}</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request</div>
+            <pre>{
+  "sessionName": "Buổi Diễn Đêm Khai Mạc - Cập Nhật",
+  "startDatetime": "2024-02-15T19:30:00Z",
+  "endDatetime": "2024-02-15T22:30:00Z",
+  "saleStartDatetime": "2024-01-01T10:00:00Z",
+  "saleEndDatetime": "2024-02-15T18:30:00Z"
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Session updated successfully",
+  "data": {
+    "id": "SESS001",
+    "eventId": "EVEN001",
+    "sessionName": "Buổi Diễn Đêm Khai Mạc - Cập Nhật",
+    "startDatetime": "2024-02-15T19:30:00Z",
+    "endDatetime": "2024-02-15T22:30:00Z",
+    "saleStartDatetime": "2024-01-01T10:00:00Z",
+    "saleEndDatetime": "2024-02-15T18:30:00Z",
+    "createdAt": "2024-01-01T10:30:00Z",
+    "updatedAt": "2024-01-20T11:45:00Z"
+  }
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method delete">DELETE</span>
+            <span class="path">/api/events/sessions/{sessionId}</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Session deleted successfully",
+  "data": null
+}</pre>
+        </div>
+    </div>
+
+    <div class="section" id="search">
+        <h2>8. Search and Filter</h2>
+        
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/search</span>
+        </div>
+        <div class="query-params">
+            <strong>Query Parameters:</strong> q, categoryId, province, district, status, startDate, endDate, page, limit<br>
+            <strong>Response:</strong> Same format as GET /api/events
+        </div>
+
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/by-location</span>
+        </div>
+        <div class="query-params">
+            <strong>Query Parameters:</strong> province, district, ward, page, limit<br>
+            <strong>Response:</strong> Same format as GET /api/events
+        </div>
+
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/by-organizer/{organizerId}</span>
+        </div>
+
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/by-category/{categoryId}</span>
+        </div>
+    </div>
+
+    <div class="section" id="locations">
+        <h2>9. Location Helpers</h2>
+        
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/locations/provinces</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "provinces": [
+    {
+      "name": "string",
+      "eventsCount": "number"
+    }
+  ]
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/locations/districts</span>
+        </div>
+        <div class="query-params">
+            <strong>Query Parameters:</strong> province
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "districts": [
+    {
+      "name": "string",
+      "province": "string",
+      "eventsCount": "number"
+    }
+  ]
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/events/locations/wards</span>
+        </div>
+        <div class="query-params">
+            <strong>Query Parameters:</strong> province, district
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "wards": [
+    {
+      "name": "string",
+      "district": "string",
+      "province": "string",
+      "venuesCount": "number"
+    }
+  ]
+}</pre>
+        </div>
+    </div>
+
+    <div class="section" id="errors">
+        <h2>10. Error Codes</h2>
+        
+        <div class="error-codes">
+            <h3>400 Bad Request - Validation Errors</h3>
+            <pre>{
+  "error": "VALIDATION_ERROR",
+  "message": "Invalid input data",
+  "details": {
+    "field": "error message"
+  }
+}</pre>
+
+            <h3>404 Not Found - Specific Resources</h3>
+            <pre>{
+  "error": "EVENT_NOT_FOUND",
+  "message": "Event with id {eventId} not found"
+}
+
+{
+  "error": "VENUE_NOT_FOUND",
+  "message": "Venue with id {venueId} not found"
+}
+
+{
+  "error": "ORGANIZER_NOT_FOUND",
+  "message": "Organizer with id {organizerId} not found"
+}</pre>
+
+            <h3>409 Conflict - Business Logic Errors</h3>
+            <pre>{
+  "error": "EVENT_ALREADY_PUBLISHED",
+  "message": "Event is already published and cannot be modified"
+}
+
+{
+  "error": "SESSION_TIME_CONFLICT",
+  "message": "Session time conflicts with existing session"
+}</pre>
+
+            <h3>422 Unprocessable Entity - Business Rules</h3>
+            <pre>{
+  "error": "INVALID_SESSION_TIME",
+  "message": "Session end time must be after start time"
+}
+
+{
+  "error": "INVALID_SALE_PERIOD",
+  "message": "Sale end time must be after sale start time and before session start time"
+}</pre>
+        </div>
+
+        </div>
+
+    </div>
+</body>
+</html>

@@ -1,137 +1,142 @@
--- =============================================
--- EVENT SERVICE DATABASE SCHEMA
--- =============================================
--- Database for Event Management Microservice
--- Handles event creation, venue management, and event categorization
+/*
+ Navicat Premium Dump SQL
 
-CREATE DATABASE IF NOT EXISTS event_service;
-USE event_service;
+ Source Server         : LocalDB
+ Source Server Type    : MySQL
+ Source Server Version : 100432 (10.4.32-MariaDB)
+ Source Host           : localhost:3306
+ Source Schema         : event_service
 
--- =============================================
--- CATEGORIES TABLE
--- =============================================
-CREATE TABLE categories (
-    id VARCHAR(255) AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    is_active BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-);
+ Target Server Type    : MySQL
+ Target Server Version : 100432 (10.4.32-MariaDB)
+ File Encoding         : 65001
 
--- =============================================
--- VENUES TABLE
--- =============================================
-CREATE TABLE venues (
-    id VARCHAR(255) NOT NULL PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    description TEXT,
-    -- Địa chỉ chi tiết theo yêu cầu ban tổ chức
-    venue_name VARCHAR(255) NOT NULL, -- Tên địa điểm
-    province VARCHAR(100) NOT NULL, -- Tỉnh/thành
-    district VARCHAR(100) NOT NULL, -- Quận/huyện
-    ward VARCHAR(100) NOT NULL, -- Phường/xã
-    street_address VARCHAR(255) NOT NULL, -- Số nhà/đường
-    full_address TEXT GENERATED ALWAYS AS (CONCAT(street_address, ', ', ward, ', ', district, ', ', province)) STORED,
-    
-    -- Tọa độ GPS
-    latitude DECIMAL(10, 8),
-    longitude DECIMAL(11, 8),
+ Date: 21/09/2025 14:56:14
+*/
 
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
 
-    INDEX idx_province (province),
-    INDEX idx_district (district),
-    INDEX idx_active (is_active),
-    INDEX idx_location (latitude, longitude)
-);
+-- ----------------------------
+-- Table structure for categories
+-- ----------------------------
+DROP TABLE IF EXISTS `categories`;
+CREATE TABLE `categories`  (
+  `id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `is_active` tinyint(1) NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Dynamic;
 
--- =============================================
--- ORGANIZERS TABLE (Ban tổ chức)
--- =============================================
-CREATE TABLE organizers (
-    id VARCHAR(255) NOT NULL PRIMARY KEY,
-    user_id VARCHAR(255) NOT NULL, -- Reference to user_service.users
-    organizer_name VARCHAR(255) NOT NULL, -- Tên ban tổ chức
-    organizer_description TEXT, -- Thông tin ban tổ chức
-    organizer_logo_url VARCHAR(500), -- Logo ban tổ chức
-    contact_email VARCHAR(255) NOT NULL,
-    contact_phone VARCHAR(20),
-    
-    -- Thông tin thanh toán
-    bank_account_holder VARCHAR(255), -- Chủ tài khoản
-    bank_account_number VARCHAR(50), -- Số tài khoản
-    bank_name VARCHAR(255), -- Tên ngân hàng
-    bank_branch VARCHAR(255), -- Chi nhánh
-    
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-);
+-- ----------------------------
+-- Table structure for event_images
+-- ----------------------------
+DROP TABLE IF EXISTS `event_images`;
+CREATE TABLE `event_images`  (
+  `id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `event_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `image_url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL,
+  `uploaded_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `event_id`(`event_id` ASC) USING BTREE,
+  CONSTRAINT `event_images_ibfk_1` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Dynamic;
 
--- =============================================
--- EVENTS TABLE
--- =============================================
-CREATE TABLE events (
-    id VARCHAR(255) PRIMARY KEY,
-    title VARCHAR(255) NOT NULL, -- Tên sự kiện
-    description TEXT, -- Thông tin sự kiện
-    category_id VARCHAR(255) NOT NULL, -- Thể loại sự kiện
-    venue_id VARCHAR(255) NOT NULL,
-    organizer_id VARCHAR(255) NOT NULL, -- Reference to organizers table
-    
-    -- Ảnh sự kiện
-    main_image_url VARCHAR(500), -- Ảnh chính
-    
-    -- Tin nhắn xác nhận
-    confirmation_message TEXT, -- Tin nhắn xác nhận cho người tham gia
-    
-    -- Event status
-    status ENUM('DRAFT', 'PUBLISHED', 'CANCELLED', 'COMPLETED', 'POSTPONED') DEFAULT 'DRAFT',
-    cancellation_reason TEXT,
-    
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    published_at TIMESTAMP NULL,
-    
-    FOREIGN KEY (category_id) REFERENCES categories(id),
-    FOREIGN KEY (venue_id) REFERENCES venues(id),
-    FOREIGN KEY (organizer_id) REFERENCES organizers(id),
-    
-);
+-- ----------------------------
+-- Table structure for event_sessions
+-- ----------------------------
+DROP TABLE IF EXISTS `event_sessions`;
+CREATE TABLE `event_sessions`  (
+  `id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `event_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `session_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `start_datetime` datetime NOT NULL,
+  `end_datetime` datetime NOT NULL,
+  `sale_start_datetime` datetime NOT NULL,
+  `sale_end_datetime` datetime NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_event_id`(`event_id` ASC) USING BTREE,
+  INDEX `idx_start_datetime`(`start_datetime` ASC) USING BTREE,
+  INDEX `idx_sale_period`(`sale_start_datetime` ASC, `sale_end_datetime` ASC) USING BTREE,
+  CONSTRAINT `event_sessions_ibfk_1` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Dynamic;
 
--- =============================================
--- EVENT_IMAGES TABLE (Các ảnh phụ)
--- =============================================
-CREATE TABLE event_images (
-    id VARCHAR(255) PRIMARY KEY,
-    event_id VARCHAR(255) NOT NULL,
-    image_url VARCHAR(500) NOT NULL,
-    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    
-    FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
-);
+-- ----------------------------
+-- Table structure for events
+-- ----------------------------
+DROP TABLE IF EXISTS `events`;
+CREATE TABLE `events`  (
+  `id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL,
+  `category_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `venue_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `organizer_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `main_image_url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL,
+  `confirmation_message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL,
+  `status` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `cancellation_reason` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE CURRENT_TIMESTAMP,
+  `published_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `category_id`(`category_id` ASC) USING BTREE,
+  INDEX `venue_id`(`venue_id` ASC) USING BTREE,
+  INDEX `organizer_id`(`organizer_id` ASC) USING BTREE,
+  CONSTRAINT `events_ibfk_1` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `events_ibfk_2` FOREIGN KEY (`venue_id`) REFERENCES `venues` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `events_ibfk_3` FOREIGN KEY (`organizer_id`) REFERENCES `organizers` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Dynamic;
 
--- =============================================
--- EVENT_SESSIONS TABLE (Các suất diễn)
--- =============================================
-CREATE TABLE event_sessions (
-    id VARCHAR(255) PRIMARY KEY,
-    event_id VARCHAR(255) NOT NULL,
-    session_name VARCHAR(255) NOT NULL, -- Tên suất diễn
-    
-    -- Thời gian suất diễn
-    start_datetime TIMESTAMP NOT NULL, -- Thời gian bắt đầu
-    end_datetime TIMESTAMP NOT NULL, -- Thời gian kết thúc
-    
-    -- Thời gian bán vé cho suất diễn này
-    sale_start_datetime TIMESTAMP NOT NULL, -- Thời gian bắt đầu bán vé
-    sale_end_datetime TIMESTAMP NOT NULL, -- Thời gian kết thúc bán vé
-    
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    
-    FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
-    INDEX idx_event_id (event_id),
-    INDEX idx_start_datetime (start_datetime),
-    INDEX idx_sale_period (sale_start_datetime, sale_end_datetime)
-);
+-- ----------------------------
+-- Table structure for organizers
+-- ----------------------------
+DROP TABLE IF EXISTS `organizers`;
+CREATE TABLE `organizers`  (
+  `id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `user_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `organizer_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `organizer_description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL,
+  `organizer_logo_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL,
+  `contact_email` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `contact_phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL,
+  `bank_account_holder` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL,
+  `bank_account_number` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL,
+  `bank_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL,
+  `bank_branch` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Table structure for venues
+-- ----------------------------
+DROP TABLE IF EXISTS `venues`;
+CREATE TABLE `venues`  (
+  `id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL,
+  `venue_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `province` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `district` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `ward` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `street_address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `full_address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL,
+  `latitude` decimal(10, 8) NULL DEFAULT NULL,
+  `longitude` decimal(11, 8) NULL DEFAULT NULL,
+  `is_active` tinyint(1) NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_province`(`province` ASC) USING BTREE,
+  INDEX `idx_district`(`district` ASC) USING BTREE,
+  INDEX `idx_active`(`is_active` ASC) USING BTREE,
+  INDEX `idx_location`(`latitude` ASC, `longitude` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Dynamic;
+
+SET FOREIGN_KEY_CHECKS = 1;
