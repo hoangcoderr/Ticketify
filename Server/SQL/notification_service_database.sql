@@ -1,105 +1,302 @@
 -- =============================================
--- NOTIFICATION SERVICE DATABASE SCHEMA
+-- NOTIFICATION SERVICE DATABASE SCHEMA (Email Only)
 -- =============================================
--- Database for Notification Management Microservice
--- Simplified version for basic notification needs
+-- Database for Email Notification Management
+-- Optimized for email-only notifications with template system
 
 CREATE DATABASE IF NOT EXISTS notification_service;
 USE notification_service;
 
 -- =============================================
--- NOTIFICATION_TEMPLATES TABLE -- Mẫu thông báo
+-- EMAIL_TEMPLATES TABLE
 -- =============================================
-CREATE TABLE notification_templates (
-    id VARCHAR(255) AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
+CREATE TABLE email_templates (
+    id VARCHAR(255) PRIMARY KEY,
+    template_code VARCHAR(100) NOT NULL UNIQUE,
+    template_name VARCHAR(255) NOT NULL,
     
-    template_type ENUM('ORDER_CONFIRMATION', 'PAYMENT_SUCCESS', 'EVENT_REMINDER', 'WELCOME') NOT NULL,
-    --ORDER_CONFIRMATION: Xác nhận đặt vé thành công
-    --PAYMENT_SUCCESS: Thông báo thanh toán thành công
-    --EVENT_REMINDER: Nhắc nhở sự kiện sắp diễn ra
-    --WELCOME: Thông báo chào mừng người dùng mới
-
-    -- Template content
-    subject VARCHAR(500), -- For email
-    message TEXT NOT NULL, -- Main content
+    -- Template type
+    template_type ENUM(
+        'ORDER_CONFIRMATION',     -- Xác nhận đặt vé
+        'PAYMENT_SUCCESS',        -- Thanh toán thành công + QR code
+        'EVENT_REMINDER',         -- Nhắc nhở sự kiện
+        'WELCOME',               -- Chào mừng user mới
+        'REFUND_SUCCESS',        -- Hoàn tiền thành công
+        'EVENT_CANCELLED',       -- Sự kiện bị hủy
+        'EVENT_UPDATED'          -- Thay đổi thông tin sự kiện
+    ) NOT NULL,
+    
+    -- Email content
+    subject_template VARCHAR(500) NOT NULL COMMENT 'Subject với variables: {{customerName}}, {{eventTitle}}',
+    html_template TEXT NOT NULL COMMENT 'HTML email template với variables',
+    text_template TEXT COMMENT 'Plain text fallback',
+    
+    -- Template variables (JSON format)
+    available_variables JSON COMMENT 'List of available variables for this template',
     
     -- Status
     is_active BOOLEAN DEFAULT TRUE,
+    is_default BOOLEAN DEFAULT FALSE COMMENT 'Default template cho template_type',
     
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     
     INDEX idx_template_code (template_code),
     INDEX idx_template_type (template_type),
-    INDEX idx_channel (channel)
+    INDEX idx_is_active (is_active)
 );
 
 -- =============================================
--- NOTIFICATIONS TABLE Thông báo đã gửi
+-- EMAIL_NOTIFICATIONS TABLE
 -- =============================================
-CREATE TABLE notifications (
-    id VARCHAR(255) AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE email_notifications (
+    id VARCHAR(255) PRIMARY KEY,
     
     -- Template reference
-    template_code VARCHAR(100), -- Reference to notification_templates
-    
-    notification_type ENUM('ORDER_CONFIRMATION', 'PAYMENT_SUCCESS', 'EVENT_REMINDER', 'WELCOME') NOT NULL,
+    template_id VARCHAR(255) NOT NULL,
+    template_code VARCHAR(100) NOT NULL,
     
     -- Recipient information
-    recipient_email VARCHAR(255),
-    recipient_phone VARCHAR(20),
+    recipient_email VARCHAR(255) NOT NULL,
     recipient_name VARCHAR(255),
     
-    -- Related entities
-    event_id VARCHAR(255), -- Reference to event_service.events
-    order_id VARCHAR(255), -- Reference to order_service.orders
-    user_id VARCHAR(255), -- Reference to user_service.users
+    -- Related entities (for tracking)
+    user_id VARCHAR(255) COMMENT 'Reference to user_service.users',
+    order_id VARCHAR(255) COMMENT 'Reference to order_service.orders',
+    event_id VARCHAR(255) COMMENT 'Reference to event_service.events',
+    payment_id VARCHAR(255) COMMENT 'Reference to payment_service.payments',
     
-    -- Content
-    subject VARCHAR(500),
-    message TEXT NOT NULL,
+    -- Email content (rendered)
+    email_subject VARCHAR(500) NOT NULL,
+    email_html_body TEXT NOT NULL,
+    email_text_body TEXT,
+    
+    -- Template variables used (for debugging)
+    template_variables JSON COMMENT 'Variables used to render template',
+    
+    -- Attachments
+    has_attachments BOOLEAN DEFAULT FALSE,
+    attachment_info JSON COMMENT 'Attachment details (QR codes, PDFs)',
     
     -- Status tracking
-    status ENUM('PENDING', 'SENT', 'DELIVERED', 'FAILED') DEFAULT 'PENDING',
+    status ENUM('PENDING', 'SENT', 'DELIVERED', 'FAILED', 'BOUNCED') DEFAULT 'PENDING',
     
-    -- Timing
+    -- Delivery tracking
     sent_at TIMESTAMP NULL,
     delivered_at TIMESTAMP NULL,
     failed_at TIMESTAMP NULL,
     
     -- Error information
+    error_code VARCHAR(50),
     error_message TEXT,
+    retry_count INT DEFAULT 0,
+    max_retry_attempts INT DEFAULT 3,
+    next_retry_at TIMESTAMP NULL,
+    
+    -- Email provider info (if using external service)
+    provider_message_id VARCHAR(255) COMMENT 'SendGrid/AWS SES message ID',
     
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (template_id) REFERENCES email_templates(id),
     
     INDEX idx_recipient_email (recipient_email),
-    INDEX idx_recipient_phone (recipient_phone),
-    INDEX idx_channel (channel),
     INDEX idx_status (status),
-    INDEX idx_event_id (event_id),
+    INDEX idx_template_code (template_code),
+    INDEX idx_user_id (user_id),
     INDEX idx_order_id (order_id),
-    INDEX idx_user_id (user_id)
+    INDEX idx_event_id (event_id),
+    INDEX idx_payment_id (payment_id),
+    INDEX idx_sent_at (sent_at),
+    INDEX idx_next_retry_at (next_retry_at),
+    INDEX idx_created_at (created_at)
 );
 
 -- =============================================
--- USER_NOTIFICATION_PREFERENCES TABLE (Simplified)
+-- USER_EMAIL_PREFERENCES TABLE
 -- =============================================
-CREATE TABLE user_notification_preferences (
-    id VARCHAR(255) AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE user_email_preferences (
+    id VARCHAR(255) PRIMARY KEY,
     user_id VARCHAR(255) NOT NULL UNIQUE, -- Reference to user_service.users
     
-    -- Simple preferences
+    -- Global email settings
     email_enabled BOOLEAN DEFAULT TRUE,
-    sms_enabled BOOLEAN DEFAULT TRUE,
     
-    -- Notification types
-    order_notifications BOOLEAN DEFAULT TRUE,
-    event_reminders BOOLEAN DEFAULT TRUE,
-    marketing_emails BOOLEAN DEFAULT FALSE,
+    -- Specific notification types
+    order_confirmation_enabled BOOLEAN DEFAULT TRUE,
+    payment_success_enabled BOOLEAN DEFAULT TRUE,
+    event_reminder_enabled BOOLEAN DEFAULT TRUE,
+    marketing_emails_enabled BOOLEAN DEFAULT FALSE,
+    refund_notifications_enabled BOOLEAN DEFAULT TRUE,
+    event_updates_enabled BOOLEAN DEFAULT TRUE,
+    
+    -- Email frequency for reminders
+    reminder_24h_enabled BOOLEAN DEFAULT TRUE,
+    reminder_1h_enabled BOOLEAN DEFAULT TRUE,
     
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     
     INDEX idx_user_id (user_id)
 );
+
+-- =============================================
+-- EMAIL_DELIVERY_LOGS TABLE (for detailed tracking)
+-- =============================================
+CREATE TABLE email_delivery_logs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    notification_id VARCHAR(255) NOT NULL,
+    
+    -- Event tracking
+    event_type ENUM('SENT', 'DELIVERED', 'OPENED', 'CLICKED', 'BOUNCED', 'COMPLAINED') NOT NULL,
+    event_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    -- Provider specific data
+    provider_event_id VARCHAR(255),
+    provider_data JSON COMMENT 'Raw data from email provider webhook',
+    
+    -- User agent info (for opens/clicks)
+    user_agent TEXT,
+    ip_address VARCHAR(45),
+    
+    -- URLs clicked (for click tracking)
+    clicked_url VARCHAR(500),
+    
+    FOREIGN KEY (notification_id) REFERENCES email_notifications(id) ON DELETE CASCADE,
+    
+    INDEX idx_notification_id (notification_id),
+    INDEX idx_event_type (event_type),
+    INDEX idx_event_timestamp (event_timestamp)
+);
+
+-- =============================================
+-- EMAIL_ANALYTICS TABLE (daily aggregation)
+-- =============================================
+CREATE TABLE email_analytics (
+    id VARCHAR(255) PRIMARY KEY,
+    date DATE NOT NULL,
+    template_type VARCHAR(50) NOT NULL,
+    
+    -- Send statistics
+    emails_sent INT DEFAULT 0,
+    emails_delivered INT DEFAULT 0,
+    emails_failed INT DEFAULT 0,
+    emails_bounced INT DEFAULT 0,
+    
+    -- Engagement statistics
+    emails_opened INT DEFAULT 0,
+    emails_clicked INT DEFAULT 0,
+    
+    -- Calculated rates
+    delivery_rate DECIMAL(5, 2) DEFAULT 0 COMMENT 'Percentage',
+    open_rate DECIMAL(5, 2) DEFAULT 0 COMMENT 'Percentage',
+    click_rate DECIMAL(5, 2) DEFAULT 0 COMMENT 'Percentage',
+    bounce_rate DECIMAL(5, 2) DEFAULT 0 COMMENT 'Percentage',
+    
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    UNIQUE KEY unique_date_template (date, template_type),
+    INDEX idx_date (date),
+    INDEX idx_template_type (template_type)
+);
+
+-- =============================================
+-- INSERT INITIAL TEMPLATES
+-- =============================================
+
+-- Order Confirmation Template
+INSERT INTO email_templates (id, template_code, template_name, template_type, subject_template, html_template, available_variables, is_default) VALUES
+('TEMPLATE_001', 'ORDER_CONFIRMATION', 'Xác nhận đặt vé', 'ORDER_CONFIRMATION', 
+'Xác nhận đặt vé thành công - {{orderNumber}}',
+'<!DOCTYPE html>
+<html>
+<head><title>Xác nhận đặt vé</title></head>
+<body>
+    <h2>Xin chào {{customerName}},</h2>
+    <p>Cảm ơn bạn đã đặt vé cho sự kiện <strong>{{eventTitle}}</strong></p>
+    <div>
+        <h3>Thông tin đơn hàng:</h3>
+        <p>Mã đơn hàng: {{orderNumber}}</p>
+        <p>Ngày đặt: {{orderDate}}</p>
+        <p>Tổng tiền: {{totalAmount}} VND</p>
+    </div>
+    <p>Vé sẽ được gửi sau khi thanh toán thành công.</p>
+</body>
+</html>',
+'["customerName", "eventTitle", "orderNumber", "orderDate", "totalAmount", "eventDate", "venue"]',
+TRUE);
+
+-- Payment Success Template
+INSERT INTO email_templates (id, template_code, template_name, template_type, subject_template, html_template, available_variables, is_default) VALUES
+('TEMPLATE_002', 'PAYMENT_SUCCESS', 'Vé điện tử của bạn', 'PAYMENT_SUCCESS',
+'Vé điện tử - {{eventTitle}}',
+'<!DOCTYPE html>
+<html>
+<head><title>Vé điện tử</title></head>
+<body>
+    <h2>Xin chào {{customerName}},</h2>
+    <p>Thanh toán thành công! Đây là vé điện tử của bạn:</p>
+    <div style="border: 2px solid #007bff; padding: 20px; margin: 20px 0;">
+        <h3>{{eventTitle}}</h3>
+        <p>Thời gian: {{eventDateTime}}</p>
+        <p>Địa điểm: {{venue}}</p>
+        <p>Loại vé: {{ticketTypeName}}</p>
+        <p>Số lượng: {{ticketQuantity}} vé</p>
+        <div style="text-align: center; margin: 20px 0;">
+            <img src="{{qrCodeUrl}}" alt="QR Code" style="width: 200px; height: 200px;"/>
+            <p>Vui lòng mang QR code này đến sự kiện</p>
+        </div>
+    </div>
+    <p><strong>Lưu ý:</strong> Vui lòng đến sớm 30 phút để check-in.</p>
+</body>
+</html>',
+'["customerName", "eventTitle", "eventDateTime", "venue", "ticketTypeName", "ticketQuantity", "qrCodeUrl", "orderNumber"]',
+TRUE);
+
+-- Event Reminder Template
+INSERT INTO email_templates (id, template_code, template_name, template_type, subject_template, html_template, available_variables, is_default) VALUES
+('TEMPLATE_003', 'EVENT_REMINDER', 'Nhắc nhở sự kiện sắp diễn ra', 'EVENT_REMINDER',
+'Sự kiện {{eventTitle}} sắp diễn ra trong {{timeUntilEvent}}',
+'<!DOCTYPE html>
+<html>
+<head><title>Nhắc nhở sự kiện</title></head>
+<body>
+    <h2>Xin chào {{customerName}},</h2>
+    <p>Sự kiện <strong>{{eventTitle}}</strong> sẽ diễn ra trong {{timeUntilEvent}}!</p>
+    <div>
+        <h3>Thông tin sự kiện:</h3>
+        <p>Thời gian: {{eventDateTime}}</p>
+        <p>Địa điểm: {{venue}}</p>
+        <p>Địa chỉ: {{venueAddress}}</p>
+    </div>
+    <p>Đừng quên mang theo vé điện tử hoặc QR code của bạn!</p>
+    <p>Chúng tôi mong được gặp bạn tại sự kiện.</p>
+</body>
+</html>',
+'["customerName", "eventTitle", "eventDateTime", "venue", "venueAddress", "timeUntilEvent"]',
+TRUE);
+
+-- Welcome Template
+INSERT INTO email_templates (id, template_code, template_name, template_type, subject_template, html_template, available_variables, is_default) VALUES
+('TEMPLATE_004', 'WELCOME', 'Chào mừng đến với Ticketify', 'WELCOME',
+'Chào mừng {{customerName}} đến với Ticketify!',
+'<!DOCTYPE html>
+<html>
+<head><title>Chào mừng</title></head>
+<body>
+    <h2>Xin chào {{customerName}},</h2>
+    <p>Chào mừng bạn đến với <strong>Ticketify</strong> - Nền tảng đặt vé sự kiện hàng đầu!</p>
+    <p>Với Ticketify, bạn có thể:</p>
+    <ul>
+        <li>Dễ dàng tìm kiếm và đặt vé các sự kiện yêu thích</li>
+        <li>Nhận vé điện tử ngay lập tức</li>
+        <li>Theo dõi đơn hàng và lịch sử mua vé</li>
+    </ul>
+    <p>Hãy khám phá những sự kiện thú vị đang chờ bạn!</p>
+    <a href="{{websiteUrl}}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none;">Khám phá ngay</a>
+</body>
+</html>',
+'["customerName", "websiteUrl"]',
+TRUE);
