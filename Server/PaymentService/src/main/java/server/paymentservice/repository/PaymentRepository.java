@@ -1,0 +1,20 @@
+package server.paymentservice.repository;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import server.paymentservice.entity.PaymentEntity;
+
+import java.util.Optional;
+
+public interface PaymentRepository extends JpaRepository<PaymentEntity, Long> {
+    Optional<PaymentEntity> findByPaymentReference(String paymentReference);
+
+    Page<PaymentEntity> findByOrderId(String orderId, Pageable pageable);
+
+    Optional<PaymentEntity> findBySepayTransactionId(Long sepayTransactionId);
+
+    Optional<PaymentEntity> findBySepayReferenceCode(String sepayReferenceCode);
+}
+
+
