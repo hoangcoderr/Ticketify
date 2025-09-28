@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import server.paymentservice.entity.PaymentEntity;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 public interface PaymentRepository extends JpaRepository<PaymentEntity, Long> {
@@ -15,6 +16,14 @@ public interface PaymentRepository extends JpaRepository<PaymentEntity, Long> {
     Optional<PaymentEntity> findBySepayTransactionId(Long sepayTransactionId);
 
     Optional<PaymentEntity> findBySepayReferenceCode(String sepayReferenceCode);
+
+    Optional<PaymentEntity> findByNormalizedOrderNumber(String normalizedOrderNumber);
+
+    Optional<PaymentEntity> findByNormalizedOrderNumberAndAmount(String normalizedOrderNumber, BigDecimal amount);
+
+    Optional<PaymentEntity> findByOrderNumber(String orderNumber);
+
+    Optional<PaymentEntity> findByOrderNumberAndAmount(String orderNumber, BigDecimal amount);
 }
 
 

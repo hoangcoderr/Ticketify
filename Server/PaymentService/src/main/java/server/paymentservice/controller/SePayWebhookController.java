@@ -1,5 +1,7 @@
 package server.paymentservice.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,12 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 import server.paymentservice.config.SePayProperties;
 import server.paymentservice.dto.request.SePayWebhookRequest;
 import server.paymentservice.dto.response.BaseResponse;
+import server.paymentservice.service.SePayWebhookResult;
 import server.paymentservice.service.SePayWebhookService;
 import server.paymentservice.util.RequestDigestUtil;
-
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/payments/sepay")
@@ -31,23 +30,23 @@ public class SePayWebhookController {
 
     private final SePayWebhookService sePayWebhookService;
     private final SePayProperties sePayProperties;
+    private final ObjectMapper objectMapper;
 
     @PostMapping("/webhook")
-    public ResponseEntity<BaseResponse<WebhookAck>> handleWebhook(@RequestBody SePayWebhookRequest request,
-                                                                  HttpServletRequest httpServletRequest) throws IOException {
+    public ResponseEntity<BaseResponse<WebhookAck>> handleWebhook(@RequestBody String rawBody,
+                                                                  HttpServletRequest httpServletRequest) {
 
         validateApiKey(httpServletRequest);
 
-        String rawBody = extractRawBody(httpServletRequest);
         log.debug("SePay webhook raw body hash={}", RequestDigestUtil.sha256(rawBody));
 
-        sePayWebhookService.handleWebhook(request, rawBody);
+        SePayWebhookRequest request = parsePayload(rawBody);
 
-        BaseResponse<WebhookAck> response = new BaseResponse<>();
-        response.setStatus("100");
-        response.setDescription("success");
-        response.setData(new WebhookAck(true));
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        SePayWebhookResult result = sePayWebhookService.handleWebhook(request, rawBody);
+        HttpStatus status = (result == SePayWebhookResult.PROCESSED || result == SePayWebhookResult.DUPLICATE)
+                ? HttpStatus.CREATED
+                : HttpStatus.OK;
+        return ResponseEntity.status(status).body(successResponse(result));
     }
 
     private void validateApiKey(HttpServletRequest request) {
@@ -71,19 +70,23 @@ public class SePayWebhookController {
         }
     }
 
-    private String extractRawBody(HttpServletRequest request) throws IOException {
-        String cached = (String) request.getAttribute("CACHED_BODY");
-        if (cached != null) {
-            return cached;
-        }
-        try (BufferedReader reader = request.getReader()) {
-            String body = reader.lines().collect(Collectors.joining());
-            request.setAttribute("CACHED_BODY", body);
-            return body;
+    private BaseResponse<WebhookAck> successResponse(SePayWebhookResult result) {
+        BaseResponse<WebhookAck> response = new BaseResponse<>();
+        response.setStatus("100");
+        response.setDescription("success");
+        response.setData(new WebhookAck(true, result.name()));
+        return response;
+    }
+
+    private SePayWebhookRequest parsePayload(String rawBody) {
+        try {
+            return objectMapper.readValue(rawBody, SePayWebhookRequest.class);
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException("Invalid webhook payload", e);
         }
     }
 
-    private record WebhookAck(boolean success) {}
+    private record WebhookAck(boolean success, String result) {}
 }
 
 

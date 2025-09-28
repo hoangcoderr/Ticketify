@@ -1,244 +1,243 @@
 -- =============================================
--- PAYMENT SERVICE DATABASE SCHEMA (VNPay Only)
+-- PAYMENT SERVICE DATABASE SCHEMA (SePay Integration)
 -- =============================================
 -- Database for Payment Processing Microservice
--- Handles payment processing with VNPay integration only
-
-CREATE DATABASE IF NOT EXISTS payment_service;
-USE payment_service;
+-- Handles payment processing with SePay VA integration
+DROP DATABASE IF EXISTS payment_service_db;
+CREATE DATABASE IF NOT EXISTS payment_service_db;
+USE payment_service_db;
 
 -- =============================================
 -- PAYMENTS TABLE
 -- =============================================
 CREATE TABLE payments (
-    id VARCHAR(255) NOT NULL PRIMARY KEY,
-    payment_reference VARCHAR(100) NOT NULL UNIQUE,
-    
+                          id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                          payment_reference VARCHAR(64) NOT NULL UNIQUE,
+
     -- Order reference
-    order_id VARCHAR(255) NOT NULL, -- Reference to order_service.orders
-    order_number VARCHAR(50) NOT NULL,
-    
+                          order_id VARCHAR(64) NOT NULL, -- Reference to order_service.orders
+                          order_number VARCHAR(64) NOT NULL,
+
     -- Customer information
-    customer_user_id VARCHAR(255), -- Reference to user_service.users
-    customer_email VARCHAR(255) NOT NULL,
-    customer_name VARCHAR(255) NOT NULL,
-    customer_phone VARCHAR(20),
-    
+                          customer_user_id VARCHAR(64), -- Reference to user_service.users
+                          customer_email VARCHAR(128) NOT NULL,
+                          customer_name VARCHAR(128) NOT NULL,
+                          customer_phone VARCHAR(32),
+
     -- Amount information
-    amount DECIMAL(15, 2) NOT NULL,
-    currency VARCHAR(3) NOT NULL DEFAULT 'VND',
-    
-    -- VNPay specific fields
-    vnpay_txn_ref VARCHAR(100) NULL COMMENT 'VNPay TxnRef - unique payment reference',
-    vnpay_transaction_no VARCHAR(50) NULL COMMENT 'VNPay transaction number từ response',
-    vnpay_bank_code VARCHAR(20) NULL COMMENT 'Ngân hàng thanh toán',
-    vnpay_card_type VARCHAR(20) NULL COMMENT 'Loại thẻ (ATM, QRCODE)',
-    vnpay_payment_url TEXT NULL COMMENT 'VNPay payment URL để redirect user',
-    vnpay_order_info TEXT NULL COMMENT 'Thông tin đơn hàng gửi VNPay',
-    
-    -- VNPay response
-    vnpay_response_code VARCHAR(10) NULL COMMENT 'VNPay response code (00 = success)',
-    vnpay_response_message TEXT NULL COMMENT 'VNPay response message',
-    
+                          amount DECIMAL(19, 2) NOT NULL,
+                          currency VARCHAR(8) NOT NULL DEFAULT 'VND',
+
+    -- Payment method and status
+                          payment_method ENUM('COD', 'BANK_TRANSFER', 'CARD', 'SEPAY_VA') DEFAULT 'SEPAY_VA',
+                          status ENUM('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED', 'REFUNDED') DEFAULT 'PENDING',
+
+    -- SePay VA fields
+                          sepay_order_code VARCHAR(64) NULL COMMENT 'SePay order code',
+                          sepay_va_account VARCHAR(64) NULL COMMENT 'SePay Virtual Account number',
+                          sepay_bank_code VARCHAR(16) NULL COMMENT 'Bank code from SePay',
+                          sepay_qr_content TEXT NULL COMMENT 'QR code content for VietQR',
+
+    -- SePay transaction fields
+                          sepay_transaction_id BIGINT NULL COMMENT 'SePay transaction ID',
+                          sepay_reference_code VARCHAR(64) NULL COMMENT 'SePay reference code',
+                          sepay_code VARCHAR(64) NULL COMMENT 'SePay payment code',
+                          sepay_gateway VARCHAR(64) NULL COMMENT 'Bank gateway name',
+                          sepay_transfer_type VARCHAR(16) NULL COMMENT 'Transfer type (in/out)',
+                          sepay_transfer_amount DECIMAL(19, 2) NULL COMMENT 'Actual transfer amount',
+                          sepay_account_number VARCHAR(64) NULL COMMENT 'Bank account number',
+                          sepay_sub_account VARCHAR(64) NULL COMMENT 'Sub account',
+                          sepay_accumulated DECIMAL(19, 2) NULL COMMENT 'Account balance',
+                          sepay_status VARCHAR(16) NULL COMMENT 'SePay status',
+                          sepay_content TEXT NULL COMMENT 'Transaction content',
+                          sepay_description TEXT NULL COMMENT 'Transaction description',
+                          sepay_transaction_date TIMESTAMP NULL COMMENT 'Transaction date from bank',
+                          sepay_raw_payload TEXT NULL COMMENT 'Raw webhook payload from SePay',
+
     -- URLs
-    return_url VARCHAR(500) NULL COMMENT 'URL sau khi thanh toán',
-    cancel_url VARCHAR(500) NULL COMMENT 'URL khi hủy thanh toán',
-    
-    -- Status tracking
-    status ENUM('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED', 'REFUNDED') DEFAULT 'PENDING',
-    
+                          return_url VARCHAR(512) NULL COMMENT 'URL sau khi thanh toán',
+                          cancel_url VARCHAR(512) NULL COMMENT 'URL khi hủy thanh toán',
+                          order_info TEXT NULL COMMENT 'Order information',
+
     -- Timing
-    expires_at TIMESTAMP NULL COMMENT 'Thời gian hết hạn payment (15 phút)',
-    completed_at TIMESTAMP NULL,
-    failed_at TIMESTAMP NULL,
-    cancelled_at TIMESTAMP NULL,
-    
+                          expires_at TIMESTAMP NULL COMMENT 'Thời gian hết hạn payment (15 phút)',
+                          completed_at TIMESTAMP NULL,
+                          failed_at TIMESTAMP NULL,
+                          cancelled_at TIMESTAMP NULL,
+
     -- Failure information
-    failure_code VARCHAR(20),
-    failure_message TEXT,
-    
+                          failure_code VARCHAR(20),
+                          failure_message TEXT,
+
     -- Additional info
-    notes TEXT,
-    
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    
-    INDEX idx_payment_reference (payment_reference),
-    INDEX idx_order_id (order_id),
-    INDEX idx_order_number (order_number),
-    INDEX idx_customer_user_id (customer_user_id),
-    INDEX idx_status (status),
-    INDEX idx_vnpay_txn_ref (vnpay_txn_ref),
-    INDEX idx_vnpay_transaction_no (vnpay_transaction_no),
-    INDEX idx_expires_at (expires_at),
-    INDEX idx_created_at (created_at)
+                          notes TEXT,
+
+                          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+                          INDEX idx_payment_reference (payment_reference),
+                          INDEX idx_order_id (order_id),
+                          INDEX idx_order_number (order_number),
+                          INDEX idx_customer_user_id (customer_user_id),
+                          INDEX idx_status (status),
+                          INDEX idx_payment_method (payment_method),
+                          INDEX idx_sepay_order_code (sepay_order_code),
+                          INDEX idx_sepay_va_account (sepay_va_account),
+                          INDEX idx_sepay_transaction_id (sepay_transaction_id),
+                          INDEX idx_sepay_reference_code (sepay_reference_code),
+                          INDEX idx_expires_at (expires_at),
+                          INDEX idx_created_at (created_at)
 );
 
 -- =============================================
--- VNPAY_IPN_LOGS TABLE
+-- SEPAY_WEBHOOK_LOGS TABLE
 -- =============================================
-CREATE TABLE vnpay_ipn_logs (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    
+CREATE TABLE sepay_webhook_logs (
+                                    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+
     -- Transaction reference
-    vnp_txn_ref VARCHAR(100),
-    payment_id VARCHAR(255),
-    
-    -- Raw IPN data từ VNPay
-    raw_parameters JSON NOT NULL COMMENT 'Tất cả parameters từ VNPay IPN',
-    
-    -- Key IPN fields
-    vnp_response_code VARCHAR(10),
-    vnp_transaction_status VARCHAR(10),
-    vnp_transaction_no VARCHAR(50),
-    vnp_amount BIGINT,
-    vnp_bank_code VARCHAR(20),
-    vnp_pay_date VARCHAR(14),
-    
+                                    sepay_order_code VARCHAR(64),
+                                    payment_id BIGINT,
+
+    -- Raw webhook data từ SePay
+                                    raw_payload JSON NOT NULL COMMENT 'Tất cả data từ SePay webhook',
+
+    -- Key webhook fields
+                                    sepay_transaction_id BIGINT,
+                                    sepay_status VARCHAR(16),
+                                    sepay_amount DECIMAL(19, 2),
+                                    sepay_bank_code VARCHAR(16),
+                                    sepay_gateway VARCHAR(64),
+                                    sepay_transfer_type VARCHAR(16),
+                                    sepay_account_number VARCHAR(64),
+                                    sepay_reference_code VARCHAR(64),
+                                    sepay_content TEXT,
+
     -- Verification
-    vnp_secure_hash VARCHAR(255),
-    hash_verified BOOLEAN DEFAULT FALSE COMMENT 'Đã verify hash chưa',
-    
+                                    signature_verified BOOLEAN DEFAULT FALSE COMMENT 'Đã verify signature chưa',
+
     -- Processing status
-    processing_status ENUM('RECEIVED', 'PROCESSING', 'PROCESSED', 'FAILED') DEFAULT 'RECEIVED',
-    processing_result VARCHAR(10) COMMENT 'Response code gửi về VNPay (00=success)',
-    processing_message TEXT,
-    error_details TEXT,
-    
+                                    processing_status ENUM('RECEIVED', 'PROCESSING', 'PROCESSED', 'FAILED') DEFAULT 'RECEIVED',
+                                    processing_result VARCHAR(10) COMMENT 'Response code gửi về SePay',
+                                    processing_message TEXT,
+                                    error_details TEXT,
+
     -- Request info
-    client_ip VARCHAR(45),
-    user_agent TEXT,
-    
+                                    client_ip VARCHAR(45),
+                                    user_agent TEXT,
+
     -- Timing
-    received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    processed_at TIMESTAMP NULL,
-    
-    INDEX idx_vnp_txn_ref (vnp_txn_ref),
-    INDEX idx_payment_id (payment_id),
-    INDEX idx_vnp_transaction_no (vnp_transaction_no),
-    INDEX idx_processing_status (processing_status),
-    INDEX idx_received_at (received_at),
-    INDEX idx_hash_verified (hash_verified)
+                                    received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                                    processed_at TIMESTAMP NULL,
+
+                                    INDEX idx_sepay_order_code (sepay_order_code),
+                                    INDEX idx_payment_id (payment_id),
+                                    INDEX idx_sepay_transaction_id (sepay_transaction_id),
+                                    INDEX idx_processing_status (processing_status),
+                                    INDEX idx_received_at (received_at),
+                                    INDEX idx_signature_verified (signature_verified)
 );
 
 -- =============================================
 -- REFUNDS TABLE
 -- =============================================
 CREATE TABLE refunds (
-    id VARCHAR(255) NOT NULL PRIMARY KEY,
-    refund_reference VARCHAR(100) NOT NULL UNIQUE,
-    
-    payment_id VARCHAR(255) NOT NULL,
-    order_id VARCHAR(255) NOT NULL, -- Reference to order_service.orders
-    
-    refund_amount DECIMAL(15, 2) NOT NULL,
-    currency VARCHAR(3) NOT NULL DEFAULT 'VND',
-    
-    refund_reason VARCHAR(255),
-    refund_type ENUM('FULL', 'PARTIAL') DEFAULT 'FULL',
-    
-    status ENUM('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED') DEFAULT 'PENDING',
-    
-    -- VNPay refund specific
-    vnpay_request_id VARCHAR(100) NULL COMMENT 'VNPay refund request ID',
-    vnpay_response_code VARCHAR(10) NULL COMMENT 'VNPay refund response code',
-    vnpay_response_message TEXT NULL COMMENT 'VNPay refund response message',
-    vnpay_trans_no VARCHAR(50) NULL COMMENT 'VNPay refund transaction number',
-    
+                         id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                         refund_reference VARCHAR(64) NOT NULL UNIQUE,
+
+                         payment_id BIGINT NOT NULL,
+                         order_id VARCHAR(64) NOT NULL, -- Reference to order_service.orders
+
+                         refund_amount DECIMAL(19, 2) NOT NULL,
+                         currency VARCHAR(8) NOT NULL DEFAULT 'VND',
+
+                         refund_reason VARCHAR(255),
+                         refund_type ENUM('FULL', 'PARTIAL') DEFAULT 'FULL',
+
+                         status ENUM('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED') DEFAULT 'PENDING',
+
+    -- SePay refund specific (nếu có hỗ trợ)
+                         sepay_request_id VARCHAR(100) NULL COMMENT 'SePay refund request ID',
+                         sepay_response_code VARCHAR(10) NULL COMMENT 'SePay refund response code',
+                         sepay_response_message TEXT NULL COMMENT 'SePay refund response message',
+                         sepay_trans_no VARCHAR(50) NULL COMMENT 'SePay refund transaction number',
+
     -- Requester info
-    requested_by VARCHAR(255) COMMENT 'User ID who requested refund',
-    approved_by VARCHAR(255) COMMENT 'Admin who approved refund',
-    
-    completed_at TIMESTAMP NULL,
-    failed_at TIMESTAMP NULL,
-    
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    
-    FOREIGN KEY (payment_id) REFERENCES payments(id),
-    
-    INDEX idx_refund_reference (refund_reference),
-    INDEX idx_payment_id (payment_id),
-    INDEX idx_order_id (order_id),
-    INDEX idx_status (status),
-    INDEX idx_refund_type (refund_type),
-    INDEX idx_vnpay_request_id (vnpay_request_id),
-    INDEX idx_created_at (created_at)
+                         requested_by VARCHAR(64) COMMENT 'User ID who requested refund',
+                         approved_by VARCHAR(64) COMMENT 'Admin who approved refund',
+
+                         completed_at TIMESTAMP NULL,
+                         failed_at TIMESTAMP NULL,
+
+                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+                         FOREIGN KEY (payment_id) REFERENCES payments(id),
+
+                         INDEX idx_refund_reference (refund_reference),
+                         INDEX idx_payment_id (payment_id),
+                         INDEX idx_order_id (order_id),
+                         INDEX idx_status (status),
+                         INDEX idx_refund_type (refund_type),
+                         INDEX idx_sepay_request_id (sepay_request_id),
+                         INDEX idx_created_at (created_at)
 );
 
 -- =============================================
--- VNPAY_CONFIG TABLE
+-- SEPAY_CONFIG TABLE (Optional - có thể xóa nếu không dùng)
 -- =============================================
-CREATE TABLE vnpay_config (
-    id VARCHAR(255) NOT NULL PRIMARY KEY,
-    config_key VARCHAR(100) NOT NULL,
-    config_value TEXT NOT NULL,
-    description TEXT,
-    is_encrypted BOOLEAN DEFAULT FALSE COMMENT 'Có mã hóa không (cho secret key)',
-    environment ENUM('SANDBOX', 'PRODUCTION') DEFAULT 'SANDBOX',
-    
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    
-    UNIQUE KEY unique_config_env (config_key, environment),
-    INDEX idx_config_key (config_key),
-    INDEX idx_environment (environment)
+-- Bảng này có thể được xóa nếu chỉ dùng application.properties
+-- Giữ lại để có thể migrate sang DB config sau này nếu cần
+CREATE TABLE sepay_config (
+                              id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                              config_key VARCHAR(100) NOT NULL,
+                              config_value TEXT NOT NULL,
+                              description TEXT,
+                              is_encrypted BOOLEAN DEFAULT FALSE COMMENT 'Có mã hóa không (cho secret key)',
+                              environment ENUM('SANDBOX', 'PRODUCTION') DEFAULT 'SANDBOX',
+
+                              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                              updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+                              UNIQUE KEY unique_config_env (config_key, environment),
+                              INDEX idx_config_key (config_key),
+                              INDEX idx_environment (environment)
 );
 
 -- =============================================
 -- PAYMENT_ANALYTICS TABLE
 -- =============================================
 CREATE TABLE payment_analytics (
-    id VARCHAR(255) NOT NULL PRIMARY KEY,
-    date DATE NOT NULL,
-    
+                                   id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                   date DATE NOT NULL,
+
     -- Transaction counts
-    total_payments INT DEFAULT 0,
-    successful_payments INT DEFAULT 0,
-    failed_payments INT DEFAULT 0,
-    cancelled_payments INT DEFAULT 0,
-    
+                                   total_payments INT DEFAULT 0,
+                                   successful_payments INT DEFAULT 0,
+                                   failed_payments INT DEFAULT 0,
+                                   cancelled_payments INT DEFAULT 0,
+
     -- Amount analytics
-    total_amount DECIMAL(15, 2) DEFAULT 0,
-    successful_amount DECIMAL(15, 2) DEFAULT 0,
-    
+                                   total_amount DECIMAL(19, 2) DEFAULT 0,
+                                   successful_amount DECIMAL(19, 2) DEFAULT 0,
+
     -- Refund analytics
-    total_refunds INT DEFAULT 0,
-    refund_amount DECIMAL(15, 2) DEFAULT 0,
-    
+                                   total_refunds INT DEFAULT 0,
+                                   refund_amount DECIMAL(19, 2) DEFAULT 0,
+
     -- Performance metrics
-    average_processing_time INT DEFAULT 0 COMMENT 'Average time in seconds',
-    success_rate DECIMAL(5, 2) DEFAULT 0 COMMENT 'Success rate percentage',
-    
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    
-    UNIQUE KEY unique_date (date),
-    INDEX idx_date (date)
+                                   average_processing_time INT DEFAULT 0 COMMENT 'Average time in seconds',
+                                   success_rate DECIMAL(5, 2) DEFAULT 0 COMMENT 'Success rate percentage',
+
+    -- SePay specific metrics
+                                   sepay_va_created INT DEFAULT 0 COMMENT 'Number of VA accounts created',
+                                   sepay_webhooks_received INT DEFAULT 0 COMMENT 'Number of webhooks received',
+                                   sepay_webhooks_processed INT DEFAULT 0 COMMENT 'Number of webhooks processed successfully',
+
+                                   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                                   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+                                   UNIQUE KEY unique_date (date),
+                                   INDEX idx_date (date)
 );
 
--- =============================================
--- INSERT INITIAL DATA
--- =============================================
-
--- VNPay Configuration (Sandbox)
-INSERT INTO vnpay_config (id, config_key, config_value, description, is_encrypted, environment) VALUES
-('VNP_001', 'merchant_id', 'YOUR_MERCHANT_ID', 'VNPay Merchant ID', FALSE, 'SANDBOX'),
-('VNP_002', 'secret_key', 'YOUR_SECRET_KEY', 'VNPay Secret Key', TRUE, 'SANDBOX'),
-('VNP_003', 'payment_url', 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html', 'VNPay Payment URL', FALSE, 'SANDBOX'),
-('VNP_004', 'api_url', 'https://sandbox.vnpayment.vn/merchant_webapi/api/transaction', 'VNPay API URL for refund', FALSE, 'SANDBOX'),
-('VNP_005', 'return_url', 'http://localhost:3000/payment/return', 'Return URL sau thanh toán', FALSE, 'SANDBOX'),
-('VNP_006', 'notify_url', 'http://localhost:8080/api/payments/vnpay/ipn', 'IPN URL', FALSE, 'SANDBOX'),
-('VNP_007', 'timeout_minutes', '15', 'Thời gian timeout payment (phút)', FALSE, 'SANDBOX'),
-('VNP_008', 'currency_code', 'VND', 'Đơn vị tiền tệ', FALSE, 'SANDBOX'),
-('VNP_009', 'version', '2.1.0', 'VNPay API version', FALSE, 'SANDBOX'),
-('VNP_010', 'locale', 'vn', 'Ngôn ngữ giao diện VNPay', FALSE, 'SANDBOX');
-
--- VNPay Configuration (Production) - Để trống, sẽ config sau
-INSERT INTO vnpay_config (id, config_key, config_value, description, is_encrypted, environment) VALUES
-('VNP_PROD_001', 'merchant_id', '', 'VNPay Merchant ID Production', FALSE, 'PRODUCTION'),
-('VNP_PROD_002', 'secret_key', '', 'VNPay Secret Key Production', TRUE, 'PRODUCTION'),
-('VNP_PROD_003', 'payment_url', 'https://vnpayment.vn/paymentv2/vpcpay.html', 'VNPay Payment URL Production', FALSE, 'PRODUCTION'),
-('VNP_PROD_004', 'api_url', 'https://vnpayment.vn/merchant_webapi/api/transaction', 'VNPay API URL Production', FALSE, 'PRODUCTION'),
-('VNP_PROD_005', 'return_url', 'https://yourdomain.com/payment/return', 'Return URL Production', FALSE, 'PRODUCTION'),
-('VNP_PROD_006', 'notify_url', 'https://yourdomain.com/api/payments/vnpay/ipn', 'IPN URL Production', FALSE, 'PRODUCTION');

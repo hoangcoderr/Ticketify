@@ -4,7 +4,7 @@ import server.paymentservice.dto.request.SePayWebhookRequest;
 
 public interface SePayWebhookService {
 
-    void handleWebhook(SePayWebhookRequest request, String rawPayload);
+    SePayWebhookResult handleWebhook(SePayWebhookRequest request, String rawPayload);
 }
 
 

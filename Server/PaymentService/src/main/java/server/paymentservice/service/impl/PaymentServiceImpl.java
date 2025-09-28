@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import server.paymentservice.dto.request.PaymentCreateRequest;
 import server.paymentservice.entity.PaymentEntity;
 import server.paymentservice.entity.PaymentMethod;
@@ -12,6 +13,7 @@ import server.paymentservice.entity.PaymentStatus;
 import server.paymentservice.repository.PaymentRepository;
 import server.paymentservice.service.PaymentService;
 
+import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,16 +27,24 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public PaymentEntity create(PaymentCreateRequest request) {
+        String orderNumberRaw = StringUtils.hasText(request.getOrderNumber()) ? request.getOrderNumber().trim() : null;
+        if (!StringUtils.hasText(orderNumberRaw)) {
+            orderNumberRaw = defaultOrderNumber();
+        }
+        String normalizedOrderNumber = sanitizeReference(orderNumberRaw);
+
         PaymentEntity payment = PaymentEntity.builder()
                 .paymentReference(generateReference())
                 .orderId(request.getOrderId())
-                .orderNumber(request.getOrderNumber())
+                .orderNumber(orderNumberRaw)
+                .normalizedOrderNumber(normalizedOrderNumber)
                 .customerName(request.getCustomerName())
                 .customerEmail(request.getCustomerEmail())
                 .customerPhone(request.getCustomerPhone())
                 .amount(request.getAmount())
                 .currency(request.getCurrency())
                 .status(PaymentStatus.PENDING)
+                .orderId(request.getOrderId())
                 .paymentMethod(parseMethod(request.getPaymentMethod()))
                 .expiresAt(LocalDateTime.now().plusMinutes(15))
                 .build();
@@ -85,7 +95,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     private String generateReference() {
-        return UUID.randomUUID().toString().replace("-", "");
+        return UUID.randomUUID().toString().replace("-", "").toUpperCase();
     }
 
     private PaymentMethod parseMethod(String method) {
@@ -94,6 +104,20 @@ public class PaymentServiceImpl implements PaymentService {
         } catch (IllegalArgumentException ex) {
             return PaymentMethod.BANK_TRANSFER;
         }
+    }
+
+    private String sanitizeReference(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        String normalized = Normalizer.normalize(value, Normalizer.Form.NFD);
+        String sanitized = normalized.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
+        return StringUtils.hasText(sanitized) ? sanitized : null;
+    }
+
+    private String defaultOrderNumber() {
+        String reference = generateReference();
+        return reference.substring(0, Math.min(12, reference.length()));
     }
 }
 
