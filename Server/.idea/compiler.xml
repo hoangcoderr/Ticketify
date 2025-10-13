@@ -18,7 +18,6 @@
         <processorPath useClasspath="false">
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.38/lombok-1.18.38.jar" />
         </processorPath>
-        <module name="NotificationService" />
         <module name="TicketService" />
         <module name="ReportService" />
         <module name="OrderService" />
@@ -33,6 +32,7 @@
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.38/lombok-1.18.38.jar" />
         </processorPath>
         <module name="main" />
+        <module name="NotificationService" />
       </profile>
     </annotationProcessing>
   </component>

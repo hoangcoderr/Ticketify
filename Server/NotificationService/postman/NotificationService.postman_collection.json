@@ -1,0 +1,187 @@
+{
+  "info": {
+    "name": "Ticketify - NotificationService APIs",
+    "_postman_id": "b7a9b5a2-8f5b-4a24-9b70-6d7d2a37d2a1",
+    "description": "Postman collection to test NotificationService endpoints for Ticketify.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8004", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Welcome Email",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "url": {
+          "raw": "{{base_url}}/api/notifications/emails/welcome",
+          "host": ["{{base_url}}"],
+          "path": ["api", "notifications", "emails", "welcome"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"USER123\",\n  \"recipientEmail\": \"user@example.com\",\n  \"variables\": {\n    \"customerName\": \"Nguyễn Văn A\"\n  }\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+              "var json = pm.response.json();",
+              "pm.test(\"API status is 100\", function () { pm.expect(json.status).to.eql('100'); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order Confirmation Email",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "url": {
+          "raw": "{{base_url}}/api/notifications/emails/order-confirmation",
+          "host": ["{{base_url}}"],
+          "path": ["api", "notifications", "emails", "order-confirmation"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"USER123\",\n  \"recipientEmail\": \"user@example.com\",\n  \"orderId\": \"ORD123456\",\n  \"eventId\": \"EVEN001\",\n  \"variables\": {\n    \"customerName\": \"Nguyễn Văn A\",\n    \"eventTitle\": \"Hòa nhạc thính phòng mùa xuân 2025\",\n    \"orderNumber\": \"ORD123456\",\n    \"orderDate\": \"2025-10-12T10:00:00Z\",\n    \"totalAmount\": \"500000\",\n    \"eventDate\": \"2025-11-15T19:00:00Z\",\n    \"venue\": \"Nhà hát Lớn Hà Nội\"\n  }\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+              "var json = pm.response.json();",
+              "pm.test(\"API status is 100\", function () { pm.expect(json.status).to.eql('100'); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payment Success Email (E-ticket with QR)",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "url": {
+          "raw": "{{base_url}}/api/notifications/emails/payment-success",
+          "host": ["{{base_url}}"],
+          "path": ["api", "notifications", "emails", "payment-success"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"USER123\",\n  \"eventId\": \"EVEN001\",\n  \"paymentId\": \"PAY789\",\n  \"recipientEmail\": \"user@example.com\",\n  \"variables\": {\n    \"customerName\": \"Nguyễn Văn A\",\n    \"eventTitle\": \"Hòa nhạc thính phòng mùa xuân 2025\",\n    \"eventDateTime\": \"2025-11-15T19:00:00Z\",\n    \"venue\": \"Nhà hát Lớn Hà Nội\",\n    \"ticketTypeName\": \"VIP\",\n    \"ticketQuantity\": \"2\",\n    \"qrCodeUrl\": \"https://api.ticketify.com/tickets/qr/TICKET001.png\",\n    \"orderNumber\": \"ORD123456\"\n  },\n  \"attachments\": [\n    {\n      \"type\": \"QR_CODE\",\n      \"url\": \"https://api.ticketify.com/tickets/qr/TICKET001.png\",\n      \"filename\": \"ticket-qr-TICKET001.png\"\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+              "var json = pm.response.json();",
+              "pm.test(\"API status is 100\", function () { pm.expect(json.status).to.eql('100'); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Event Reminder Email (24H / 1H)",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "url": {
+          "raw": "{{base_url}}/api/notifications/emails/event-reminder",
+          "host": ["{{base_url}}"],
+          "path": ["api", "notifications", "emails", "event-reminder"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"USER123\",\n  \"recipientEmail\": \"user@example.com\",\n  \"recipientName\": \"Nguyễn Văn A\",\n  \"eventId\": \"EVEN001\",\n  \"reminderType\": \"24H\",\n  \"variables\": {\n    \"customerName\": \"Nguyễn Văn A\",\n    \"eventTitle\": \"Hòa nhạc thính phòng mùa xuân 2025\",\n    \"eventDateTime\": \"2025-11-15T19:00:00Z\",\n    \"venue\": \"Nhà hát Lớn Hà Nội\",\n    \"venueAddress\": \"1 Tràng Tiền, Hoàn Kiếm, Hà Nội\",\n    \"timeUntilEvent\": \"24 giờ\"\n  }\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+              "var json = pm.response.json();",
+              "pm.test(\"API status is 100\", function () { pm.expect(json.status).to.eql('100'); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Event Cancelled Email",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "url": {
+          "raw": "{{base_url}}/api/notifications/emails/event-cancelled",
+          "host": ["{{base_url}}"],
+          "path": ["api", "notifications", "emails", "event-cancelled"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"USER123\",\n  \"recipientEmail\": \"user@example.com\",\n  \"recipientName\": \"Nguyễn Văn A\",\n  \"eventId\": \"EVEN001\",\n  \"orderId\": \"ORD123456\",\n  \"variables\": {\n    \"customerName\": \"Nguyễn Văn A\",\n    \"eventTitle\": \"Hòa nhạc thính phòng mùa xuân 2025\",\n    \"cancellationReason\": \"Sự kiện bị hủy do thời tiết xấu và không thể đảm bảo an toàn cho khán giả\",\n    \"refundAmount\": \"500000\",\n    \"refundProcessingDays\": \"7-10\",\n    \"orderNumber\": \"ORD123456\"\n  }\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+              "var json = pm.response.json();",
+              "pm.test(\"API status is 100\", function () { pm.expect(json.status).to.eql('100'); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Event Cancelled Batch",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "url": {
+          "raw": "{{base_url}}/api/notifications/emails/event-cancelled/batch",
+          "host": ["{{base_url}}"],
+          "path": ["api", "notifications", "emails", "event-cancelled", "batch"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"EVEN001\",\n  \"cancellationReason\": \"Sự kiện bị hủy do thời tiết xấu...\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+              "var json = pm.response.json();",
+              "pm.test(\"API status is 100\", function () { pm.expect(json.status).to.eql('100'); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    }
+  ]
+}
