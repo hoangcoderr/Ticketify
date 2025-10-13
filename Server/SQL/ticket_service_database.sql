@@ -20,14 +20,13 @@ CREATE TABLE ticket_types (
     ticket_description TEXT, -- Thông tin vé
     price DECIMAL(15, 2) NOT NULL, -- Giá vé
     currency VARCHAR(3) DEFAULT 'VND',
-    
-    -- Hình ảnh vé
-    ticket_image_url VARCHAR(500), -- Hình ảnh vé
-    
+
     -- Inventory management
     total_quantity INT NOT NULL, -- Tổng số lượng vé
     available_quantity INT NOT NULL,
+
     reserved_quantity INT DEFAULT 0, -- Temporarily reserved during checkout
+
     sold_quantity INT DEFAULT 0,
  
     -- Sales period (inherited from session but can be overridden)
@@ -43,7 +42,7 @@ CREATE TABLE ticket_types (
     INDEX idx_event_id (event_id),
     INDEX idx_session_id (session_id),
     INDEX idx_sale_period (sale_start_datetime, sale_end_datetime),
-    INDEX idx_active (is_active),
+    INDEX idx_active (is_active)
 );
 
 -- =============================================
@@ -62,13 +61,6 @@ CREATE TABLE tickets (
     owner_name VARCHAR(255),
     owner_email VARCHAR(255),
     owner_phone VARCHAR(20),
-    
-    --optional
-    -- Ticket details
-    seat_number VARCHAR(50),
-    section VARCHAR(100),
-    row_number VARCHAR(10),
-    gate VARCHAR(50),
 
     -- Status tracking
     status ENUM('RESERVED', 'SOLD', 'USED', 'CANCELLED', 'REFUNDED', 'TRANSFERRED') DEFAULT 'RESERVED',
@@ -89,6 +81,24 @@ CREATE TABLE tickets (
     INDEX idx_reservation_expires (reservation_expires_at),
     INDEX idx_owner_email (owner_email)
 );
+
+CREATE TABLE reservation_groups (
+id              VARCHAR(255) PRIMARY KEY,
+event_id        VARCHAR(255) NOT NULL,
+session_id      VARCHAR(255) NOT NULL,
+user_id         VARCHAR(255) NULL,
+status ENUM('ACTIVE','EXPIRED','CANCELLED','CONVERTED','PARTIAL_FAIL') NOT NULL DEFAULT 'ACTIVE',
+total_quantity  INT NOT NULL DEFAULT 0,
+reserved_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+expires_at      TIMESTAMP NOT NULL,
+order_id        VARCHAR(255) NULL,
+created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+INDEX idx_group_user_status (user_id, status),
+INDEX idx_group_expires (expires_at)
+);
+
+
 
 -- =============================================
 -- TICKET_RESERVATIONS TABLE Giữ chỗ tạm thời
@@ -175,7 +185,7 @@ CREATE TABLE ticket_qr_codes (
 
 --Làm sau 
 -- =============================================
--- TICKET_ANALYTICS TABLE  Phân tích dữ liệu
+-- TICKET_QR_CODES TABLE (Quản lý QR Code)
 -- =============================================
 CREATE TABLE ticket_analytics (
     id VARCHAR(255) PRIMARY KEY,
@@ -191,10 +201,43 @@ CREATE TABLE ticket_analytics (
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     
-    FOREIGN KEY (ticket_type_id) REFERENCES ticket_types(id),
+    -- Security
+    secret_key VARCHAR(255) NOT NULL, -- Key để mã hóa/giải mã
+    expires_at TIMESTAMP, -- Thời gian hết hạn QR (optional)
     
-    UNIQUE KEY unique_analytics (event_id, ticket_type_id, date),
-    INDEX idx_event_id (event_id),
-    INDEX idx_ticket_type_id (ticket_type_id),
-    INDEX idx_date (date)
+    -- Status
+    is_active BOOLEAN DEFAULT TRUE,
+    generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE,
+    
+    INDEX idx_ticket_id (ticket_id),
+    INDEX idx_qr_hash (qr_code_hash),
+    INDEX idx_expires_at (expires_at)
 );
+
+-- Làm sau
+-- =============================================
+-- TICKET_ANALYTICS TABLE  Phân tích dữ liệu
+-- =============================================
+-- CREATE TABLE ticket_analytics (
+--     id VARCHAR(255) PRIMARY KEY,
+--     event_id VARCHAR(255) NOT NULL,
+--     ticket_type_id VARCHAR(255),
+--     date DATE NOT NULL,
+--
+--     tickets_sold INT DEFAULT 0, --Số vé bán trong ngày
+--     revenue DECIMAL(15, 2) DEFAULT 0, -- Doanh thu trong ngày
+--     tickets_refunded INT DEFAULT 0,
+--     refund_amount DECIMAL(15, 2) DEFAULT 0,
+--
+--
+--     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+--
+--     FOREIGN KEY (ticket_type_id) REFERENCES ticket_types(id),
+--
+--     UNIQUE KEY unique_analytics (event_id, ticket_type_id, date),
+--     INDEX idx_event_id (event_id),
+--     INDEX idx_ticket_type_id (ticket_type_id),
+--     INDEX idx_date (date)
+-- );
