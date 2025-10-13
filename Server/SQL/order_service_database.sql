@@ -56,7 +56,7 @@ CREATE TABLE orders (
     notes TEXT, -- Special requests, delivery notes, etc.
     
     -- Timing
-    expires_at TIMESTAMP, -- Payment expiry time
+    expires_at TIMESTAMP NULL, -- Payment expiry time
     paid_at TIMESTAMP NULL,
     
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -93,6 +93,5 @@ CREATE TABLE order_refunds (
     FOREIGN KEY (order_id) REFERENCES orders(id),
     
     INDEX idx_order_id (order_id),
-    INDEX idx_refund_number (refund_number),
     INDEX idx_status (status)
 );
