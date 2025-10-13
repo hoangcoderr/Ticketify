@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Ticketify | Tạo đơn &amp; Test Webhook SePay</title>
+    <style>
+        :root {
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            color: #1f2937;
+            background-color: #f9fafb;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            width: min(960px, 95vw);
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
+            padding: 32px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 24px;
+        }
+
+        h1 {
+            grid-column: 1 / -1;
+            margin: 0 0 8px;
+            font-size: 26px;
+            color: #111827;
+        }
+
+        p.subtitle {
+            grid-column: 1 / -1;
+            margin: 0 0 24px;
+            color: #4b5563;
+        }
+
+        form, .instructions {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #111827;
+        }
+
+        input, select, textarea {
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+            outline: none;
+        }
+
+        button {
+            padding: 12px;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 30px rgba(37, 99, 235, 0.22);
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .instructions {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .instructions h2 {
+            margin: 0 0 12px;
+            font-size: 20px;
+            color: #1e3a8a;
+        }
+
+        .instructions ol {
+            margin: 0;
+            padding-left: 20px;
+            display: grid;
+            gap: 12px;
+        }
+
+        .instructions li strong {
+            color: #1f2937;
+        }
+
+        .response-card {
+            grid-column: 1 / -1;
+            background: #ecfdf5;
+            border: 1px solid #34d399;
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: none;
+        }
+
+        .response-card.visible {
+            display: block;
+        }
+
+        .response-card pre {
+            margin: 8px 0 0;
+            background: rgba(16, 185, 129, 0.1);
+            border-radius: 8px;
+            padding: 12px;
+            overflow-x: auto;
+            font-size: 14px;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Ticketify Payment Sandbox</h1>
+    <p class="subtitle">Tạo nhanh đơn thanh toán và kích hoạt Webhook SePay bằng chuyển khoản thật.</p>
+
+    <form id="payment-form">
+        <div class="field">
+            <label for="customerName">Tên khách hàng</label>
+            <input id="customerName" name="customerName" placeholder="Nguyễn Văn A" required>
+        </div>
+        <div class="field">
+            <label for="customerEmail">Email</label>
+            <input id="customerEmail" name="customerEmail" type="email" placeholder="khachhang@example.com" required>
+        </div>
+        <div class="field">
+            <label for="customerPhone">Số điện thoại</label>
+            <input id="customerPhone" name="customerPhone" placeholder="0901234567">
+        </div>
+
+        <div class="field">
+            <label for="orderNumber">Mã đơn hàng</label>
+            <input id="orderNumber" name="orderNumber" placeholder="ORD-{{timestamp}}" required>
+        </div>
+        <div class="field">
+            <label for="orderId">Order ID</label>
+            <input id="orderId" name="orderId" placeholder="UUID tự sinh" required>
+        </div>
+
+        <div class="field">
+            <label for="amount">Số tiền (VND)</label>
+            <input id="amount" name="amount" type="number" step="1000" min="1000" placeholder="2277000" required>
+        </div>
+        <div class="field">
+            <label for="description">Nội dung chuyển khoản gợi ý</label>
+            <textarea id="description" name="orderInfo" placeholder="VD: TICKETIFY ORD-123456" pattern="[A-Za-z0-9 ]+" title="Chỉ nhập chữ (không dấu), số và khoảng trắng"></textarea>
+            <small>Chỉ nhập chữ in không dấu, số và dấu cách. Hệ thống sẽ tự loại bỏ ký tự đặc biệt.</small>
+        </div>
+
+        <button type="submit">Tạo payment</button>
+    </form>
+
+    <div class="instructions">
+        <h2>Checklist test Webhook</h2>
+        <ol>
+            <li><strong>B1:</strong> Điền thông tin khách + số tiền → bấm <strong>Tạo payment</strong>.</li>
+            <li><strong>B2:</strong> Hệ thống trả về mã tham chiếu; nội dung gợi ý sẽ hiển thị trong phần kết quả.</li>
+            <li><strong>B3:</strong> Thực hiện chuyển khoản thật tới tài khoản SePay với số tiền khớp.</li>
+            <li><strong>B4:</strong> Kiểm tra log server / bảng `payments` xem trạng thái chuyển sang <code>COMPLETED</code>.</li>
+            <li><strong>B5:</strong> Có thể gọi lại Webhook thủ công trên dashboard SePay nếu cần.</li>
+        </ol>
+    </div>
+
+    <div id="response-card" class="response-card">
+        <strong>Kết quả:</strong>
+        <pre id="response-json"></pre>
+    </div>
+</div>
+
+<script>
+    const form = document.getElementById('payment-form');
+    const responseCard = document.getElementById('response-card');
+    const responseJson = document.getElementById('response-json');
+
+    function randomId() {
+        return 'ORD-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+    }
+
+    function buildPayload(formData) {
+        const generatedOrderId = randomId();
+        const sanitizedContent = (formData.get('orderInfo') || '').toUpperCase().normalize('NFD').replace(/[^A-Z0-9 ]/g, '').trim();
+
+        const payload = {
+            orderId: formData.get('orderId') || generatedOrderId,
+            orderNumber: formData.get('orderNumber') || generatedOrderId,
+            customerName: formData.get('customerName') || 'Guest',
+            customerEmail: formData.get('customerEmail') || 'guest@example.com',
+            customerPhone: formData.get('customerPhone') || '',
+            amount: parseFloat(formData.get('amount')),
+            currency: 'VND',
+            returnUrl: window.location.origin,
+            cancelUrl: window.location.origin,
+            paymentMethod: 'BANK_TRANSFER',
+            orderInfo: sanitizedContent || generatedOrderId
+        };
+
+        return payload;
+    }
+
+    async function submitPayment(payload) {
+        const response = await fetch('/api/payments/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(errorText || 'Không thể tạo payment');
+        }
+
+        return response.json();
+    }
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        responseCard.classList.remove('visible');
+
+        const formData = new FormData(form);
+        const payload = buildPayload(formData);
+
+        try {
+            const result = await submitPayment(payload);
+            const display = {
+                paymentReference: result?.paymentReference,
+                amount: result?.amount,
+                currency: result?.currency,
+                status: result?.status,
+                suggestedTransferContent: payload.orderInfo,
+                sepayWebhookUrl: `${window.location.origin}/api/payments/sepay/webhook`
+            };
+
+            responseJson.textContent = JSON.stringify(display, null, 2);
+            responseCard.classList.add('visible');
+        } catch (error) {
+            responseJson.textContent = error.message;
+            responseCard.classList.add('visible');
+            responseCard.style.backgroundColor = '#fef2f2';
+            responseCard.style.borderColor = '#fca5a5';
+        }
+    });
+
+    // Prefill defaults for quick testing
+    const defaultOrder = randomId();
+    document.getElementById('orderId').value = defaultOrder;
+    document.getElementById('orderNumber').value = defaultOrder;
+    document.getElementById('description').value = 'Ticketify ' + defaultOrder;
+</script>
+</body>
+</html>
+
