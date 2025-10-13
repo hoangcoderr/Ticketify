@@ -1,0 +1,13 @@
+# Ignore local environment files
+.env
+.env
+
+# IDE and build outputs
+/target/
+/.idea/
+/.vscode/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
