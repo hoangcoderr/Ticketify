@@ -6,7 +6,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
+import java.math.BigDecimal;
+import java.time.Instant;
 @Setter
 @Getter
 @AllArgsConstructor
@@ -23,9 +24,9 @@ public class PaymentSucceededEvent {
     private String transactionId;
 
     @NotNull
-    private java.time.Instant paidAt; // Thời điểm thanh toán thành công
+    private Instant paidAt; // Thời điểm thanh toán thành công
 
     @NotNull
-    private java.math.BigDecimal amountPaid; // Số tiền đã trả (để đối soát)
+    private BigDecimal amountPaid; // Số tiền đã trả (để đối soát)
 
 }

@@ -6,10 +6,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import java.time.Instant;
 
-/**
- * Event DTO được gửi từ PaymentService khi thanh toán thất bại.
- */
 @Setter@Getter@AllArgsConstructor@NoArgsConstructor
 public class PaymentFailedEvent {
 
@@ -20,6 +18,6 @@ public class PaymentFailedEvent {
     private String reason;
 
     @NotNull
-    private java.time.Instant failedAt;
+    private Instant failedAt;
 
 }
