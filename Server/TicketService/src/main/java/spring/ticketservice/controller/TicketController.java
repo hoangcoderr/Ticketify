@@ -28,8 +28,6 @@ public class TicketController {
     public ResponseEntity<BaseResponse<TicketResponse>> get(@PathVariable String ticketId) {
         return ResponseFactory.ok(ticketService.getTicket(ticketId));
     }
-
-
     @GetMapping("/users/{userId}")
     public ResponseEntity<BaseResponse<Page<TicketResponse>>> getByUser(
             @PathVariable String userId,

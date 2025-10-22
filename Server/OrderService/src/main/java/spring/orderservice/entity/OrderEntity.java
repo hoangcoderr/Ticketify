@@ -63,6 +63,9 @@ public class OrderEntity {
     @Column(name = "session_id", length = 255)
     private String sessionId;
 
+    @Column(name = "reservation_group_id", length = 255)
+    private String reservationGroupId;
+
     // Pricing
     @Column(name = "subtotal", nullable = false, precision = 15, scale = 2)
     private BigDecimal subtotal;

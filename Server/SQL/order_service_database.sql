@@ -1,4 +1,4 @@
-
+    
 -- ORDER SERVICE SCHEMA (Single session, no FKs)
 -- =============================================
 CREATE DATABASE IF NOT EXISTS order_service;
@@ -33,7 +33,7 @@ CREATE TABLE orders (
 
     status              ENUM('PENDING', 'COMPLETED', 'CANCELLED', 'FAILED', 'EXPIRED', 'REFUNDED')
                         NOT NULL DEFAULT 'PENDING',
-    PENDING: Mới tạo, đang chờ thanh toán (đang giữ vé).
+--    PENDING: Mới tạo, đang chờ thanh toán (đang giữ vé).
 
 -- COMPLETED: Đã nhận được thanh toán thành công. Đây là trạng thái thành công duy nhất. (Bạn có thể gọi TicketService để sinh vé và NotificationService để gửi mail khi vào trạng thái này).
 --
@@ -49,6 +49,8 @@ CREATE TABLE orders (
 
     expires_at          TIMESTAMP,
     paid_at             TIMESTAMP NULL,
+
+    reservation_group_id VARCHAR(255),  -- nhóm giữ chỗ
 
     version             INT NOT NULL DEFAULT 0,
 

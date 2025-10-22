@@ -19,6 +19,11 @@ public class EventController {
 
     private final EventService eventService;
 
+    @GetMapping   ("/getById/{eventId}")
+    public ResponseEntity<BaseResponse<EventInfoResponse>> getById(@PathVariable String eventId) {
+        return ResponseFactory.ok(eventService.getEventInfoById(eventId));
+    }
+
     @GetMapping
     public ResponseEntity<BaseResponse<EventsListResponse>> getEvents(
             @RequestParam(required = false) String categoryId,

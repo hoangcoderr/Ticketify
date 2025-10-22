@@ -18,11 +18,6 @@ import org.springframework.web.bind.annotation.*;
 public class EventSessionController {
 
     private final EventService eventService;
-
-    /**
-     * Get all sessions for a specific event
-     * GET /api/events/{eventId}/sessions
-     */
     @GetMapping("/{eventId}/sessions")
     public ResponseEntity<BaseResponse<EventSessionsListResponse>> getEventSessions(
             @PathVariable String eventId) {
@@ -32,11 +27,6 @@ public class EventSessionController {
                 ResponseFactory.success("Event sessions retrieved successfully", response)
         );
     }
-
-    /**
-     * Create a new session for an event
-     * POST /api/events/{eventId}/sessions
-     */
     @PostMapping("/{eventId}/sessions")
     public ResponseEntity<BaseResponse<EventSessionResponse>> createEventSession(
             @PathVariable String eventId,
@@ -47,11 +37,6 @@ public class EventSessionController {
                 ResponseFactory.success("Event session created successfully", response)
         );
     }
-
-    /**
-     * Get session by ID
-     * GET /api/events/sessions/{sessionId}
-     */
     @GetMapping("/sessions/{sessionId}")
     public ResponseEntity<BaseResponse<EventSessionResponse>> getSessionById(
             @PathVariable String sessionId) {
@@ -61,11 +46,6 @@ public class EventSessionController {
                 ResponseFactory.success("Session retrieved successfully", response)
         );
     }
-
-    /**
-     * Update session by ID
-     * PUT /api/events/sessions/{sessionId}
-     */
     @PutMapping("/sessions/{sessionId}")
     public ResponseEntity<BaseResponse<EventSessionResponse>> updateSession(
             @PathVariable String sessionId,
@@ -76,11 +56,6 @@ public class EventSessionController {
                 ResponseFactory.success("Session updated successfully", response)
         );
     }
-
-    /**
-     * Delete session by ID
-     * DELETE /api/events/sessions/{sessionId}
-     */
     @DeleteMapping("/sessions/{sessionId}")
     public ResponseEntity<BaseResponse<Void>> deleteSession(
             @PathVariable String sessionId) {

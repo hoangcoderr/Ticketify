@@ -17,7 +17,7 @@ public interface EventService {
                                  EventEntity.EventStatus status, String province, String district,
                                  Pageable pageable);
     void deleteEvent(String id);
-    
+    EventInfoResponse getEventInfoById(String id);
     // Status management methods
     EventStatusResponse publishEvent(String id);
     EventStatusResponse cancelEvent(String id, EventCancelRequest request);

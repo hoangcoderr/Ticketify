@@ -4,7 +4,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import spring.ticketservice.contanst.ReservationGroupStatus;
-import spring.ticketservice.dto.response.TicketReservationResponse;
 
 import java.time.LocalDateTime;
 import java.util.List;
