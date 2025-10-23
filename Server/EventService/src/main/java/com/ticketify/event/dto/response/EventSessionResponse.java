@@ -13,6 +13,7 @@ public class EventSessionResponse {
     
     private String id;
     private String eventId;
+    private String eventName;
     private String sessionName;
     private LocalDateTime startDatetime;
     private LocalDateTime endDatetime;

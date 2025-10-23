@@ -156,6 +156,13 @@ public class EventServiceImpl implements EventService {
         eventRepository.deleteById(id);
     }
 
+    @Override
+    public EventInfoResponse getEventInfoById(String id) {
+        EventEntity eventEntity = eventRepository.findById(id)
+                .orElseThrow(() -> new EventNotFoundException(id));
+        return new EventInfoResponse(eventEntity.getId(), eventEntity.getTitle());
+    }
+
     private String generateEventId() {
         String lastId = eventRepository.findLastEventId();
         if (lastId == null) {
@@ -451,16 +458,13 @@ public class EventServiceImpl implements EventService {
     // Session management methods
     @Override
     public EventSessionsListResponse getEventSessions(String eventId) {
-        // Validate event exists
-        if (!eventRepository.existsById(eventId)) {
-            throw new EventNotFoundException(eventId);
-        }
-
+       EventEntity eventEntity = eventRepository.findById(eventId).orElseThrow(() -> new EventNotFoundException(eventId));
+       String eventTitle = eventEntity.getTitle();
     List<EventSessionEntity> sessions = eventSessionRepository.findByEventIdOrderByStartDatetimeAsc(eventId);
     List<EventSessionResponse> sessionResponses = sessions.stream()
         .map(session -> new EventSessionResponse(
             session.getId(),
-            session.getEventId(),
+            session.getEventId(), eventTitle,
             session.getSessionName(),
             session.getStartDatetime(),
             session.getEndDatetime(),

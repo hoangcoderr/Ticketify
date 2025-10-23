@@ -8,6 +8,7 @@
         <outputRelativeToContentRoot value="true" />
         <processorPath useClasspath="false">
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.26/lombok-1.18.26.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.26/lombok-1.18.26.jar" />
         </processorPath>
         <module name="EventService" />
       </profile>
@@ -16,6 +17,7 @@
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.38/lombok-1.18.38.jar" />
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.38/lombok-1.18.38.jar" />
         </processorPath>
         <module name="TicketService" />
@@ -34,6 +36,15 @@
         <module name="main" />
         <module name="NotificationService" />
       </profile>
+      <profile name="Annotation profile for common-events" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.40/lombok-1.18.40.jar" />
+        </processorPath>
+        <module name="common-events" />
+      </profile>
     </annotationProcessing>
   </component>
   <component name="JavacSettings">
@@ -44,6 +55,7 @@
       <module name="PaymentService" options="-parameters" />
       <module name="ReportService" options="-parameters" />
       <module name="TicketService" options="-parameters" />
+      <module name="common-events" options="-parameters" />
       <module name="main" options="-parameters" />
     </option>
   </component>
