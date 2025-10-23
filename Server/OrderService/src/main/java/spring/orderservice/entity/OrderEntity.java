@@ -23,7 +23,6 @@ import spring.orderservice.enums.PaymentMethod;
                 @Index(name = "idx_event_id", columnList = "event_id"),
                 @Index(name = "idx_session_id", columnList = "session_id"),
                 @Index(name = "idx_status", columnList = "status"),
-                @Index(name = "idx_payment_status", columnList = "payment_status"),
                 @Index(name = "idx_created_at", columnList = "created_at"),
                 @Index(name = "idx_event_date", columnList = "event_date")
         }

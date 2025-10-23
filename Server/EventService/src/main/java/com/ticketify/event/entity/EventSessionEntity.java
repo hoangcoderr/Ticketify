@@ -18,8 +18,10 @@ public class EventSessionEntity {
 
     @Column(name = "event_id", nullable = false)
     private String eventId;
-    
-    
+    // Huy thêm vô đó nha
+    @Column(name = "event_name")
+    private String eventName;
+    //
     @Column(name = "session_name", nullable = false, length = 255)
     private String sessionName;
     

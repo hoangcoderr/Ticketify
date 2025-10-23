@@ -1,7 +1,7 @@
 package com.ticketify.main.service.Impl;
 
+import com.ticketify.main.config.RabbitMQConfig;
 import com.ticketify.main.dto.request.UserCreationRequest;
-import com.ticketify.main.dto.request.UserRequest;
 import com.ticketify.main.dto.request.UserUpdateRequest;
 import com.ticketify.main.dto.response.UserResponse;
 import com.ticketify.main.entity.UserEntity;
@@ -12,11 +12,16 @@ import com.ticketify.main.mapper.UserMapper;
 import com.ticketify.main.repository.UserRepository;
 import com.ticketify.main.service.UserService;
 import jakarta.transaction.Transactional;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import server.commonevents.events.evencommon.UserRegisteredEvent;
+
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -25,12 +30,14 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
+    private final RabbitTemplate rabbitTemplate;
 
     @Autowired
-    public UserServiceImpl(UserRepository userRepository, UserMapper userMapper, PasswordEncoder passwordEncoder) {
+    public UserServiceImpl(UserRepository userRepository, UserMapper userMapper, PasswordEncoder passwordEncoder, RabbitTemplate rabbitTemplate) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
+        this.rabbitTemplate = rabbitTemplate;
     }
 
     @Override
@@ -46,7 +53,29 @@ public class UserServiceImpl implements UserService {
         // bắt thêm cái valid email
         UserEntity userEntity = userMapper.convertToUserEntity(userCreationRequest);
         userEntity.setPassword(passwordEncoder.encode(userCreationRequest.getPassword()));
+        UserEntity savedUser = userRepository.save(userEntity);
+        UserRegisteredEvent event = UserRegisteredEvent.builder()
+                .userId(savedUser.getUserId())
+                .email(savedUser.getEmail())
+                .name(savedUser.getFullName())
+                .build();
+        publishEventAfterCommit("user.registered", event);
         return userMapper.convertToUserResponse(userRepository.save(userEntity));
+    }
+
+    private void publishEventAfterCommit(String routingKey, Object event) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    String exchange = RabbitMQConfig.USER_EXCHANGE_NAME;
+
+                    rabbitTemplate.convertAndSend(exchange, routingKey, event);
+                } catch (Exception e) {
+                    // (Trong production, cần cơ chế retry/outbox pattern)
+                }
+            }
+        });
     }
 
     @Override

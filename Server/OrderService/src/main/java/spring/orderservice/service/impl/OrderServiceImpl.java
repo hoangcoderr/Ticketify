@@ -14,10 +14,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 
 // Clients và DTOs
-import server.commonevents.events.order.*;
+import server.commonevents.events.evencommon.*;
 import spring.orderservice.dto.response.OrderSummaryResponse;
 import spring.orderservice.dto.response.PageResponse;
-import spring.orderservice.service.client.EventServiceClient;
 import spring.orderservice.service.client.EventSessionClient; // <-- (MỚI)
 import spring.orderservice.service.client.TicketServiceClient;
 import spring.orderservice.dto.client.*;
@@ -37,8 +36,6 @@ import spring.orderservice.exception.*;
 
 // Components khác
 import spring.orderservice.mapper.OrderMapper;
-import spring.orderservice.messaging.dto.PaymentFailedEvent;
-import spring.orderservice.messaging.dto.PaymentSucceededEvent;
 import spring.orderservice.repository.OrderItemRepository;
 import spring.orderservice.repository.OrderRepository;
 import spring.orderservice.service.OrderService;
@@ -229,7 +226,6 @@ public class OrderServiceImpl implements OrderService {
                 request.getReason() != null ? request.getReason() : "User requested cancellation"
         );
     }
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void handlePaymentSuccess(PaymentSucceededEvent event) {

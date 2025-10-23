@@ -3,9 +3,9 @@
 -- =============================================
 -- Database for Payment Processing Microservice
 -- Handles payment processing with SePay VA integration
-DROP DATABASE IF EXISTS payment_service_db;
-CREATE DATABASE IF NOT EXISTS payment_service_db;
-USE payment_service_db;
+DROP DATABASE IF EXISTS payment_service;
+CREATE DATABASE IF NOT EXISTS payment_service;
+USE payment_service;
 
 -- =============================================
 -- PAYMENTS TABLE

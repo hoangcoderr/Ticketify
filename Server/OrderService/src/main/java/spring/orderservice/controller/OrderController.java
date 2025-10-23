@@ -14,7 +14,7 @@ import spring.orderservice.security.UserPrincipal;
 import spring.orderservice.service.OrderService;
 
 @RestController
-@RequestMapping("/api/v1/orders")
+@RequestMapping("/api/orders")
 public class OrderController {
 
     private final OrderService orderService;

@@ -2,13 +2,14 @@ package spring.orderservice.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import server.commonevents.events.evencommon.PaymentFailedEvent;
+import server.commonevents.events.evencommon.PaymentSucceededEvent;
 import spring.orderservice.dto.request.CancelOrderRequest;
 import spring.orderservice.dto.request.CreateOrderRequest;
 import spring.orderservice.dto.response.OrderResponse;
 import spring.orderservice.dto.response.OrderSummaryResponse;
 import spring.orderservice.dto.response.PageResponse;
-import spring.orderservice.messaging.dto.PaymentFailedEvent;
-import spring.orderservice.messaging.dto.PaymentSucceededEvent;
+
 
 @Service
 public interface OrderService {

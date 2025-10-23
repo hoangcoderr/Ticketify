@@ -23,6 +23,10 @@ public class PaymentResponse {
     LocalDateTime createdAt;
     LocalDateTime updatedAt;
     LocalDateTime completedAt;
+
+    // --- (TRƯỜNG MỚI CHO FRONTEND) ---
+    String paymentUrl;
+    String qrCodeUrl;
 }
 
 

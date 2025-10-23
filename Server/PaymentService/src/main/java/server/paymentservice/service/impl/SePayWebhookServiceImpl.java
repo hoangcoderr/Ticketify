@@ -2,8 +2,14 @@ package server.paymentservice.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
+import server.commonevents.events.evencommon.PaymentSucceededEvent;
+import server.paymentservice.config.RabbitMQConfig;
 import server.paymentservice.dto.request.SePayWebhookRequest;
 import server.paymentservice.entity.PaymentEntity;
 import server.paymentservice.entity.PaymentStatus;
@@ -14,6 +20,7 @@ import server.paymentservice.service.SePayWebhookService;
 import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 
@@ -23,8 +30,13 @@ import java.util.Optional;
 public class SePayWebhookServiceImpl implements SePayWebhookService {
 
     private final PaymentRepository paymentRepository;
+    private final RabbitTemplate rabbitTemplate;
 
+
+    private static final String PAYMENT_SUCCEEDED_ROUTING_KEY = "payment.succeeded";
+    private static final String PAYMENT_FAILED_ROUTING_KEY = "payment.failed";
     @Override
+    @Transactional
     public SePayWebhookResult handleWebhook(SePayWebhookRequest request, String rawPayload) {
         log.info("Received SePay webhook: id={}, referenceCode={}, amount={}, transferType={}",
                 request.getId(), request.getReferenceCode(), request.getTransferAmount(), request.getTransferType());
@@ -63,7 +75,34 @@ public class SePayWebhookServiceImpl implements SePayWebhookService {
         updatePaymentWithWebhook(payment, request, rawPayload, amount);
         log.info("Payment {} marked as COMPLETED",
                 payment.getPaymentReference());
+
+        PaymentSucceededEvent event = PaymentSucceededEvent.builder()
+                .orderId(payment.getOrderId())
+                .paymentMethod(String.valueOf(payment.getPaymentMethod()))
+                .transactionId(String.valueOf(payment.getSepayTransactionId())) // ID giao dịch SePay
+                .amountPaid(payment.getSepayTransferAmount()) // Số tiền thực nhận
+                .paidAt(payment.getCompletedAt().toInstant(ZoneOffset.UTC)) // Thời điểm hoàn thành
+                .build();
+
+        publishEventAfterCommit(PAYMENT_SUCCEEDED_ROUTING_KEY, event);
         return SePayWebhookResult.PROCESSED;
+    }
+
+    private void publishEventAfterCommit(String routingKey, Object event) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    String exchange = RabbitMQConfig.PAYMENT_EXCHANGE_NAME;
+                    log.info("Transaction commited. Publishing event [{}] to exchange [{}]: {}",
+                            routingKey, exchange, event);
+                    rabbitTemplate.convertAndSend(exchange, routingKey, event);
+                } catch (Exception e) {
+                    log.error("LỖI: Không thể gửi sự kiện {} sau khi commit: {}",
+                            routingKey, e.getMessage());
+                }
+            }
+        });
     }
 
     private Optional<PaymentEntity> resolvePayment(SePayWebhookRequest request, BigDecimal amount) {

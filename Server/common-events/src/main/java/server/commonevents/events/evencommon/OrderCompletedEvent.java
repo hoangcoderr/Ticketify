@@ -1,4 +1,4 @@
-package server.commonevents.events.order;
+package server.commonevents.events.evencommon;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

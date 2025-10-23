@@ -7,11 +7,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import server.paymentservice.dto.request.PaymentCreateRequest;
+import server.paymentservice.dto.request.SePayCreateRequest;
+import server.paymentservice.dto.response.SePayCreateResponse;
 import server.paymentservice.entity.PaymentEntity;
 import server.paymentservice.entity.PaymentMethod;
 import server.paymentservice.entity.PaymentStatus;
 import server.paymentservice.repository.PaymentRepository;
 import server.paymentservice.service.PaymentService;
+import server.paymentservice.service.SePayClient;
 
 import java.text.Normalizer;
 import java.time.LocalDateTime;
@@ -23,7 +26,7 @@ import java.util.UUID;
 public class PaymentServiceImpl implements PaymentService {
 
     private final PaymentRepository paymentRepository;
-
+    private final SePayClient sePayClient;
     @Override
     @Transactional
     public PaymentEntity create(PaymentCreateRequest request) {
@@ -32,7 +35,21 @@ public class PaymentServiceImpl implements PaymentService {
             orderNumberRaw = defaultOrderNumber();
         }
         String normalizedOrderNumber = sanitizeReference(orderNumberRaw);
+//---------------
+        SePayCreateRequest sePayRequest = SePayCreateRequest.builder()
+                .amount(request.getAmount())
+                .referenceCode(normalizedOrderNumber) // Gửi mã đơn hàng đã chuẩn hóa
+                .description(request.getOrderInfo())
+                .returnUrl(request.getReturnUrl()) // Link FE nhận lại
+                .cancelUrl(request.getCancelUrl())
+                .build();
 
+        SePayCreateResponse sePayResponse = sePayClient.createPayment(sePayRequest);
+
+        if (sePayResponse == null || !StringUtils.hasText(sePayResponse.getPaymentUrl())) {
+            throw new RuntimeException("Không thể tạo link thanh toán từ SePay");
+        }
+//---------------
         PaymentEntity payment = PaymentEntity.builder()
                 .paymentReference(generateReference())
                 .orderId(request.getOrderId())
@@ -47,6 +64,11 @@ public class PaymentServiceImpl implements PaymentService {
                 .orderId(request.getOrderId())
                 .paymentMethod(parseMethod(request.getPaymentMethod()))
                 .expiresAt(LocalDateTime.now().plusMinutes(15))
+
+                .paymentUrl(sePayResponse.getPaymentUrl())
+                .qrCodeUrl(sePayResponse.getQrCodeUrl())
+                .sepayTransactionIdOut(sePayResponse.getTransactionId())
+
                 .build();
         return paymentRepository.save(payment);
     }

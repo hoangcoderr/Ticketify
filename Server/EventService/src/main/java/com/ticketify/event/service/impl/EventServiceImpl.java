@@ -480,10 +480,9 @@ public class EventServiceImpl implements EventService {
 
     @Override
     public EventSessionResponse createEventSession(String eventId, EventSessionRequest request) {
-        // Validate event exists
-        if (!eventRepository.existsById(eventId)) {
-            throw new EventNotFoundException(eventId);
-        }
+
+        EventEntity eventEntity = eventRepository.findById(eventId).orElseThrow(() -> new EventNotFoundException(eventId));
+
 
         // Validate datetime logic
         validateSessionDates(request);
@@ -502,6 +501,7 @@ public class EventServiceImpl implements EventService {
     sessionEntity.setId(nextSessionId);
         sessionEntity.setEventId(eventId);
         sessionEntity.setSessionName(request.getSessionName());
+        sessionEntity.setEventName(eventEntity.getTitle());
         sessionEntity.setStartDatetime(request.getStartDatetime());
         sessionEntity.setEndDatetime(request.getEndDatetime());
         sessionEntity.setSaleStartDatetime(request.getSaleStartDatetime());
@@ -511,7 +511,7 @@ public class EventServiceImpl implements EventService {
 
     return new EventSessionResponse(
         savedSession.getId(),
-        savedSession.getEventId(),
+        savedSession.getEventId(), savedSession.getEventName(),
         savedSession.getSessionName(),
         savedSession.getStartDatetime(),
         savedSession.getEndDatetime(),
@@ -529,7 +529,7 @@ public class EventServiceImpl implements EventService {
 
     return new EventSessionResponse(
         session.getId(),
-        session.getEventId(),
+        session.getEventId(), session.getEventName(),
         session.getSessionName(),
         session.getStartDatetime(),
         session.getEndDatetime(),
@@ -559,7 +559,7 @@ public class EventServiceImpl implements EventService {
 
     return new EventSessionResponse(
         savedSession.getId(),
-        savedSession.getEventId(),
+        savedSession.getEventId(), savedSession.getEventName(),
         savedSession.getSessionName(),
         savedSession.getStartDatetime(),
         savedSession.getEndDatetime(),
