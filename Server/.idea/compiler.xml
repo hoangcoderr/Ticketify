@@ -34,6 +34,7 @@
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <module name="api-gateway" />
+        <module name="eureka-server" />
       </profile>
       <profile name="Annotation profile for NotificationService" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
@@ -69,6 +70,7 @@
       <module name="TicketService" options="-parameters" />
       <module name="api-gateway" options="-parameters" />
       <module name="common-events" options="-parameters" />
+      <module name="eureka-server" options="-parameters" />
       <module name="main" options="-parameters" />
     </option>
   </component>
