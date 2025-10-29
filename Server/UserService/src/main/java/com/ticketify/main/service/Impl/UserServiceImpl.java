@@ -20,7 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import server.commonevents.events.evencommon.UserRegisteredEvent;
+//import server.commonevents.events.evencommon.UserRegisteredEvent;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -54,12 +54,12 @@ public class UserServiceImpl implements UserService {
         UserEntity userEntity = userMapper.convertToUserEntity(userCreationRequest);
         userEntity.setPassword(passwordEncoder.encode(userCreationRequest.getPassword()));
         UserEntity savedUser = userRepository.save(userEntity);
-        UserRegisteredEvent event = UserRegisteredEvent.builder()
-                .userId(savedUser.getUserId())
-                .email(savedUser.getEmail())
-                .name(savedUser.getFullName())
-                .build();
-        publishEventAfterCommit("user.registered", event);
+//        UserRegisteredEvent event = UserRegisteredEvent.builder()
+//                .userId(savedUser.getUserId())
+//                .email(savedUser.getEmail())
+//                .name(savedUser.getFullName())
+//                .build();
+//        publishEventAfterCommit("user.registered", event);
         return userMapper.convertToUserResponse(userRepository.save(userEntity));
     }
 
