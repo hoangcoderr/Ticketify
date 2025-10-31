@@ -22,4 +22,7 @@ public interface TicketService {
     TicketRefundResponse refundTicket(TicketRefundRequest request);
     // Lấy thông tin chi tiết vé kèm QR
     TicketInfoResponse getTicketInfo(String ticketId);
+
+    // Xử lý hoàn vé khi sự kiện bị hủy
+    void processRefundForCancelledEvent(String eventId);
 }

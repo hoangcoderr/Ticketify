@@ -2,6 +2,8 @@ package com.ticketify.notification.constant;
 
 public enum TemplateType {
     ORDER_CONFIRMATION,
+    ORDER_CANCELLED,
+    ORDER_FAILED,
     PAYMENT_SUCCESS,
     PAYMENT_FAILED,
     EVENT_REMINDER,

@@ -1,5 +1,6 @@
 package com.ticketify.event.service.impl;
 
+import com.ticketify.event.config.RabbitMQConfig;
 import com.ticketify.event.dto.request.EventCancelRequest;
 import com.ticketify.event.dto.request.EventImageRequest;
 import com.ticketify.event.dto.request.EventRequest;
@@ -21,10 +22,15 @@ import com.ticketify.event.repository.OrganizerRepository;
 import com.ticketify.event.repository.VenueRepository;
 import com.ticketify.event.service.EventService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import server.commonevents.events.evencommon.EventCancelledEvent;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -34,6 +40,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @Transactional
+@Slf4j
 public class EventServiceImpl implements EventService {
 
     private final EventRepository eventRepository;
@@ -42,6 +49,7 @@ public class EventServiceImpl implements EventService {
     private final OrganizerRepository organizerRepository;
     private final EventImageRepository eventImageRepository;
     private final EventSessionRepository eventSessionRepository;
+    private final RabbitTemplate rabbitTemplate;
 
     @Override
     public EventCreateResponse createEvent(EventRequest request) {
@@ -337,6 +345,14 @@ public class EventServiceImpl implements EventService {
         event.setCancellationReason(request.getCancellationReason());
         
         EventEntity savedEvent = eventRepository.save(event);
+        EventCancelledEvent eventPayload = EventCancelledEvent.builder()
+                .eventId(savedEvent.getId())
+                .eventName(savedEvent.getTitle())
+                .reason(savedEvent.getCancellationReason())
+                .build();
+
+        // Gửi sự kiện sau khi DB commit
+        publishEventAfterCommit("event.cancelled", eventPayload);
         
         return new EventStatusResponse(
                 savedEvent.getId(),
@@ -345,6 +361,22 @@ public class EventServiceImpl implements EventService {
                 savedEvent.getCancellationReason(),
                 savedEvent.getUpdatedAt()
         );
+    }
+    private void publishEventAfterCommit(String routingKey, Object event) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    String exchange = RabbitMQConfig.EVENT_EXCHANGE_NAME;
+                    log.info("Transaction commited. Publishing event [{}] to exchange [{}]: {}",
+                            routingKey, exchange, event);
+                    rabbitTemplate.convertAndSend(exchange, routingKey, event);
+                } catch (Exception e) {
+                    log.error("LỖI: Không thể gửi sự kiện {} sau khi commit: {}",
+                            routingKey, e.getMessage());
+                }
+            }
+        });
     }
 
     @Override

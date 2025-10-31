@@ -2,7 +2,7 @@
 -- UPDATE NOTIFICATION EMAIL TEMPLATES TO MODERN DESIGN
 -- Run this to update existing templates in notification_service
 -- =============================================
-
+-- ---------------------------- xem lại db phần này
 USE notification_service;
 
 -- Update WELCOME Template with modern design and clickable link
@@ -460,3 +460,66 @@ SELECT template_code, template_name, updated_at
 FROM email_templates 
 WHERE template_code IN ('WELCOME', 'ORDER_CONFIRMATION', 'PAYMENT_SUCCESS', 'EVENT_REMINDER', 'EVENT_CANCELLED')
 ORDER BY template_code;
+
+-- TEMPLATE_006: Gửi khi người dùng TỰ HỦY đơn hàng (ORDER_CANCELLED)
+INSERT INTO `email_templates`
+(`id`, `template_code`, `template_name`, `description`, `template_type`, `category`, `priority`, `language_code`, `subject_template`, `preheader_text`, `html_template`, `text_template`, `required_variables`, `is_active`, `is_default`, `created_at`, `updated_at`)
+VALUES
+    (
+        'TEMPLATE_006',
+        'ORDER_CANCELLED',
+        'Thông báo hủy đơn hàng',
+        'Email thông báo khi người dùng chủ động hủy đơn hàng (trạng thái PENDING).',
+        'ORDER_CANCELLED',
+        'transactional',
+        'MEDIUM',
+        'vi',
+        'Đơn hàng {{orderId}} của bạn đã được hủy',
+        'Đơn hàng {{orderId}} đã được hủy theo yêu cầu của bạn.',
+        '<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"UTF-8\"></head><body style=\"margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color: #f4f4f4; padding: 20px 0;\"><tr><td align=\"center\"><table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color: #ffffff; border-radius: 8px; overflow: hidden;\"><tr><td style=\"background: linear-gradient(135deg, #6c757d 0%, #343a40 100%); padding: 30px; text-align: center;\"><h1 style=\"margin: 0; color: #ffffff; font-size: 28px;\">ℹ️ Đã hủy đơn hàng</h1></td></tr><tr><td style=\"padding: 40px 30px;\"><h2 style=\"margin: 0 0 15px 0; color: #333;\">Xin chào {{customerName}},</h2><p style=\"margin: 0 0 25px 0; color: #666; font-size: 16px; line-height: 1.6;\">Đơn hàng <strong>{{orderId}}</strong> của bạn đã được hủy thành công theo yêu cầu.</p><table width=\"100%\" cellpadding=\"20\" cellspacing=\"0\" style=\"background-color: #f8f9fa; border-left: 4px solid #6c757d; border-radius: 8px; margin: 20px 0;\"><tr><td><p style=\"margin: 0 0 10px 0; color: #333; font-weight: bold; font-size: 16px;\">Lý do hủy:</p><p style=\"margin: 0; color: #666; font-size: 14px; line-height: 1.6;\">{{reason}}</p></td></tr></table><p style=\"margin: 25px 0 0 0; color: #666; font-size: 14px; line-height: 1.6; text-align: center;\">Bạn không cần thực hiện thêm thao tác nào. Cảm ơn bạn đã sử dụng dịch vụ của Ticketify.</p></td></tr><tr><td style=\"background-color: #f8f9fa; padding: 20px 30px; text-align: center; border-top: 1px solid #e0e0e0;\"><p style=\"margin: 0; color: #666; font-size: 14px;\">© 2025 Ticketify</p></td></tr></table></td></tr></table></body></html>',
+        'Xin chào {{customerName}}, Đơn hàng {{orderId}} của bạn đã được hủy theo yêu cầu. Lý do: {{reason}}.',
+        '[\"customerName\", \"orderId\", \"reason\"]',
+        1, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    );
+
+-- TEMPLATE_007: Gửi khi thanh toán THẤT BẠI (PAYMENT_FAILED)
+INSERT INTO `email_templates`
+(`id`, `template_code`, `template_name`, `description`, `template_type`, `category`, `priority`, `language_code`, `subject_template`, `preheader_text`, `html_template`, `text_template`, `required_variables`, `is_active`, `is_default`, `created_at`, `updated_at`)
+VALUES
+    (
+        'TEMPLATE_007',
+        'PAYMENT_FAILED',
+        'Thông báo thanh toán thất bại',
+        'Email thông báo khi thanh toán cho đơn hàng bị thất bại.',
+        'PAYMENT_FAILED',
+        'transactional',
+        'HIGH',
+        'vi',
+        'Thanh toán cho đơn hàng {{orderId}} thất bại',
+        'Rất tiếc, thanh toán cho đơn hàng {{orderId}} của bạn không thành công.',
+        '<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"UTF-8\"></head><body style=\"margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color: #f4f4f4; padding: 20px 0;\"><tr><td align=\"center\"><table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color: #ffffff; border-radius: 8px; overflow: hidden;\"><tr><td style=\"background: linear-gradient(135deg, #d32f2f 0%, #ff6b6b 100%); padding: 30px; text-align: center;\"><h1 style=\"margin: 0; color: #ffffff; font-size: 28px;\">❌ Thanh toán thất bại</h1></td></tr><tr><td style=\"padding: 40px 30px;\"><h2 style=\"margin: 0 0 15px 0; color: #333;\">Xin chào {{customerName}},</h2><p style=\"margin: 0 0 25px 0; color: #666; font-size: 16px; line-height: 1.6;\">Chúng tôi rất tiếc phải thông báo rằng giao dịch thanh toán cho đơn hàng <strong>{{orderId}}</strong> của bạn đã thất bại.</p><table width=\"100%\" cellpadding=\"20\" cellspacing=\"0\" style=\"background-color: #fff8e1; border-left: 4px solid #d32f2f; border-radius: 8px; margin: 20px 0;\"><tr><td><p style=\"margin: 0 0 10px 0; color: #333; font-weight: bold; font-size: 16px;\">Chi tiết lỗi:</p><p style=\"margin: 0; color: #666; font-size: 14px; line-height: 1.6;\">{{reason}}</p></td></tr></table><p style=\"margin: 25px 0; color: #666; font-size: 16px; text-align: center;\">Vui lòng thử lại hoặc chọn phương thức thanh toán khác.</p><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin: 30px 0;\"><tr><td align=\"center\"><a href=\"{{paymentRetryUrl}}\" style=\"display: inline-block; padding: 16px 40px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #ffffff; text-decoration: none; border-radius: 50px; font-size: 16px; font-weight: bold;\">Thử lại thanh toán</a></td></tr></table></td></tr><tr><td style=\"background-color: #f8f9fa; padding: 20px 30px; text-align: center; border-top: 1px solid #e0e0e0;\"><p style=\"margin: 0; color: #666; font-size: 14px;\">© 2025 Ticketify</p></td></tr></table></td></tr></table></body></html>',
+        'Xin chào {{customerName}}, Thanh toán cho đơn hàng {{orderId}} thất bại. Lý do: {{reason}}. Vui lòng thử lại: {{paymentRetryUrl}}',
+        '[\"customerName\", \"orderId\", \"reason\", \"paymentRetryUrl\"]',
+        1, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    );
+
+-- TEMPLATE_008: Gửi khi đơn hàng HẾT HẠN (BOOKING_EXPIRED)
+INSERT INTO `email_templates`
+(`id`, `template_code`, `template_name`, `description`, `template_type`, `category`, `priority`, `language_code`, `subject_template`, `preheader_text`, `html_template`, `text_template`, `required_variables`, `is_active`, `is_default`, `created_at`, `updated_at`)
+VALUES
+    (
+        'TEMPLATE_008',
+        'BOOKING_EXPIRED',
+        'Đơn hàng đã hết hạn',
+        'Email thông báo khi đơn hàng PENDING bị hết hạn thanh toán.',
+        'BOOKING_EXPIRED',
+        'transactional',
+        'MEDIUM',
+        'vi',
+        'Đơn hàng {{orderId}} đã hết hạn',
+        'Rất tiếc, đơn hàng {{orderId}} của bạn đã hết hạn do quá thời gian thanh toán.',
+        '<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"UTF-8\"></head><body style=\"margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color: #f4f4f4; padding: 20px 0;\"><tr><td align=\"center\"><table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color: #ffffff; border-radius: 8px; overflow: hidden;\"><tr><td style=\"background: linear-gradient(135deg, #f7b733 0%, #fc4a1a 100%); padding: 30px; text-align: center;\"><h1 style=\"margin: 0; color: #ffffff; font-size: 28px;\">⏳ Đơn hàng đã hết hạn</h1></td></tr><tr><td style=\"padding: 40px 30px;\"><h2 style=\"margin: 0 0 15px 0; color: #333;\">Xin chào {{customerName}},</h2><p style=\"margin: 0 0 25px 0; color: #666; font-size: 16px; line-height: 1.6;\">Đơn hàng <strong>{{orderId}}</strong> của bạn đã hết hạn do quá thời gian giữ vé mà chưa hoàn tất thanh toán.</p><table width=\"100%\" cellpadding=\"20\" cellspacing=\"0\" style=\"background-color: #f8f9fa; border-left: 4px solid #ffc107; border-radius: 8px; margin: 20px 0;\"><tr><td><p style=\"margin: 0; color: #666; font-size: 14px; line-height: 1.6;\">Lý do: {{reason}}<br>Số vé bạn đặt đã được trả về hệ thống.</p></td></tr></table><p style=\"margin: 25px 0; color: #666; font-size: 16px; text-align: center;\">Nếu bạn vẫn muốn mua vé, vui lòng tạo một đơn hàng mới.</p><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin: 30px 0;\"><tr><td align=\"center\"><a href=\"{{websiteUrl}}\" style=\"display: inline-block; padding: 16px 40px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #ffffff; text-decoration: none; border-radius: 50px; font-size: 16px; font-weight: bold;\">Quay lại trang chủ</a></td></tr></table></td></tr><tr><td style=\"background-color: #f8f9fa; padding: 20px 30px; text-align: center; border-top: 1px solid #e0e0e0;\"><p style=\"margin: 0; color: #666; font-size: 14px;\">© 2025 Ticketify</p></td></tr></table></td></tr></table></body></html>',
+        'Xin chào {{customerName}}, Đơn hàng {{orderId}} của bạn đã hết hạn. Lý do: {{reason}}. Vui lòng tạo đơn hàng mới nếu bạn vẫn muốn mua vé.',
+        '[\"customerName\", \"orderId\", \"reason\", \"websiteUrl\"]',
+        1, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    );

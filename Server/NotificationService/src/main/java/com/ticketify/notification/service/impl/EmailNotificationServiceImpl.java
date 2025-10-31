@@ -206,4 +206,33 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
         
         return result;
     }
+
+    @Override
+    @Transactional
+    public EmailNotificationResponse sendOrderCancelledEmail(EmailNotificationRequest request) {
+        log.info("Tạo thông báo [Đơn hàng bị hủy] cho: {}", request.getRecipientEmail());
+        // Enum 'ORDER_CANCELLED' này cần được thêm vào DB và TemplateType.java
+        return createAndSendNotification(request, TemplateType.ORDER_CANCELLED);
+    }
+
+    @Override
+    public EmailNotificationResponse sendOrderFailedEmail(EmailNotificationRequest request) {
+        return createAndSendNotification(request, TemplateType.ORDER_FAILED);
+    }
+
+    @Override
+    @Transactional
+    public EmailNotificationResponse sendPaymentFailedEmail(EmailNotificationRequest request) {
+        log.info("Tạo thông báo [Thanh toán thất bại] cho: {}", request.getRecipientEmail());
+        // Enum 'PAYMENT_FAILED' đã có trong DB
+        return createAndSendNotification(request, TemplateType.PAYMENT_FAILED);
+    }
+
+    @Override
+    @Transactional
+    public EmailNotificationResponse sendBookingExpiredEmail(EmailNotificationRequest request) {
+        log.info("Tạo thông báo [Đơn hàng hết hạn] cho: {}", request.getRecipientEmail());
+        // Enum 'BOOKING_EXPIRED' đã có trong DB
+        return createAndSendNotification(request, TemplateType.BOOKING_EXPIRED);
+    }
 }

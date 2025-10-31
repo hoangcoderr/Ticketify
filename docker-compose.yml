@@ -35,7 +35,7 @@ services:
     image: mysql:8.0
     container_name: mysql-db
     ports:
-      - "3306:3306" # Map cổng DB
+      - "3307:3306" # Map cổng DB
     environment:
       - MYSQL_ROOT_PASSWORD=${DB_PASSWORD} # Lấy từ .env (rỗng)
       - MYSQL_ALLOW_EMPTY_PASSWORD=yes    # Cho phép password rỗng
@@ -49,21 +49,21 @@ services:
       retries: 10
 
   # 4. Ứng dụng Frontend
-  frontend-app:
-    build:
-      context: ./Web # Đường dẫn đến Dockerfile của Frontend
-    container_name: frontend-app
-    ports:
-      - "3000:3000" # Map cổng Frontend (thay đổi nếu cần)
-    environment:
-      - API_BASE_URL=http://api-gateway:8000 # Trỏ API vào Gateway
-    depends_on:
-      - api-gateway # Chạy sau Gateway
+#  frontend-app:
+#    build:
+#      context: ./Web # Đường dẫn đến Dockerfile của Frontend
+#    container_name: frontend-app
+#    ports:
+#      - "3000:80" # Map cổng 3000 máy host vào cổng 80 của Nginx container
+#    environment:
+#      - API_BASE_URL=http://api-gateway:8000 # Trỏ API vào Gateway
+#    depends_on:
+#      - api-gateway # Chạy sau Gateway
 
   # 5. Các Backend Microservices
   user-service:
     build:
-      context: ./Server/main # Đường dẫn đến Dockerfile của UserService
+      context: ./Server/UserService # Đường dẫn đến Dockerfile của UserService
     container_name: user-service-app
     ports:
       - "8080:8080" # Map cổng UserService
@@ -184,7 +184,7 @@ services:
       context: ./Server/NotificationService # Đường dẫn đến Dockerfile của NotificationService
     container_name: notification-service-app
     ports:
-      - "8004:8004" # Map cổng NotificationService
+      - "8085:8085" # Map cổng NotificationService
     environment:
       - SPRING_APPLICATION_NAME=notification-service
       - SPRING_RABBITMQ_HOST=rabbitmq
@@ -197,7 +197,7 @@ services:
       - SPRING_MAIL_PORT=587
       - SPRING_MAIL_USERNAME=taiphipha2@gmail.com
       - SPRING_MAIL_PASSWORD=${MAIL_PASSWORD}
-      - SERVER_PORT=8004
+      - SERVER_PORT=8085
     depends_on:
       rabbitmq:
         condition: service_healthy

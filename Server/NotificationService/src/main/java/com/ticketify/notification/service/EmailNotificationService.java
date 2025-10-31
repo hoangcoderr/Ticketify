@@ -18,4 +18,12 @@ public interface EmailNotificationService {
     EmailNotificationResponse sendEventCancelledEmail(EmailNotificationRequest request);
     
     BatchJobResponse sendEventCancelledBatch(BatchCancellationRequest request);
+
+    EmailNotificationResponse sendOrderCancelledEmail(EmailNotificationRequest request);
+
+    EmailNotificationResponse sendOrderFailedEmail(EmailNotificationRequest request);
+     EmailNotificationResponse sendPaymentFailedEmail(EmailNotificationRequest request);
+    EmailNotificationResponse sendBookingExpiredEmail(EmailNotificationRequest request);
+
+
 }

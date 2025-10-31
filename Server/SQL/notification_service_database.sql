@@ -13,7 +13,7 @@
 
  Date: 13/10/2025 22:14:13
 */
-
+-- ---------------------------- xem lại db phần này
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 

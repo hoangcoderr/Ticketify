@@ -69,6 +69,12 @@
 			<!-- Version được kế thừa -->
 		</dependency>
 
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-amqp</artifactId>
+		</dependency>
+
+
 		<!-- Thêm dependency common-events nếu EventService cần -->
 
 		<dependency>
@@ -77,6 +83,13 @@
 			<version>0.0.1-SNAPSHOT</version>
 			<scope>compile</scope>
 		</dependency>
+		<dependency>
+			<groupId>com.ticketify</groupId>
+			<artifactId>common-events</artifactId>
+			<version>1.0.0-SNAPSHOT</version>
+			<scope>compile</scope>
+		</dependency>
+
 	</dependencies>
 
 	<!-- 5. KHÔNG cần dependencyManagement ở đây -->
