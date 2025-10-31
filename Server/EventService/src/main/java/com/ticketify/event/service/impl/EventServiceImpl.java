@@ -21,6 +21,7 @@ import com.ticketify.event.repository.EventSessionRepository;
 import com.ticketify.event.repository.OrganizerRepository;
 import com.ticketify.event.repository.VenueRepository;
 import com.ticketify.event.service.EventService;
+import com.ticketify.event.service.FileUploadService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -30,6 +31,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 import server.commonevents.events.evencommon.EventCancelledEvent;
 
 import java.time.LocalDateTime;
@@ -51,10 +53,12 @@ public class EventServiceImpl implements EventService {
     private final EventSessionRepository eventSessionRepository;
     private final RabbitTemplate rabbitTemplate;
 
+    private final FileUploadService fileUploadService;
     @Override
-    public EventCreateResponse createEvent(EventRequest request) {
+    public EventCreateResponse createEvent(EventRequest request, MultipartFile mainImageFile) {
         // Validate references exist
         validateReferences(request.getCategoryId(), request.getVenueId(), request.getOrganizerId());
+        String mainImageUrl = fileUploadService.uploadFile(mainImageFile);
 
         EventEntity event = new EventEntity();
         event.setId(generateEventId());
@@ -63,9 +67,12 @@ public class EventServiceImpl implements EventService {
         event.setCategoryId(request.getCategoryId());
         event.setVenueId(request.getVenueId());
         event.setOrganizerId(request.getOrganizerId());
-        event.setMainImageUrl(request.getMainImageUrl());
+//        event.setMainImageUrl(request.getMainImageUrl());
+        event.setMainImageUrl(mainImageUrl);
         event.setConfirmationMessage(request.getConfirmationMessage());
         event.setStatus(request.getStatus());
+
+
 
         if (request.getStatus() == EventEntity.EventStatus.PUBLISHED) {
             event.setPublishedAt(LocalDateTime.now());
@@ -444,12 +451,12 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    public EventImageResponse addEventImage(String eventId, EventImageRequest request) {
+    public EventImageResponse addEventImage(String eventId, MultipartFile imageFile) {
         // Validate event exists
         if (!eventRepository.existsById(eventId)) {
             throw new EventNotFoundException(eventId);
         }
-
+        String imageUrl = fileUploadService.uploadFile(imageFile);
         // Generate new image ID
         String nextId = generateImageId();
 
@@ -457,7 +464,7 @@ public class EventServiceImpl implements EventService {
         EventImageEntity imageEntity = new EventImageEntity();
         imageEntity.setId(nextId);
         imageEntity.setEventId(eventId);
-        imageEntity.setImageUrl(request.getImageUrl());
+        imageEntity.setImageUrl(imageUrl);
 
         EventImageEntity savedImage = eventImageRepository.save(imageEntity);
 

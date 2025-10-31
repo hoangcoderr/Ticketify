@@ -8,10 +8,10 @@ import com.ticketify.event.dto.request.EventUpdateRequest;
 import com.ticketify.event.dto.response.*;
 import com.ticketify.event.entity.EventEntity;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
 
 public interface EventService {
-    EventCreateResponse createEvent(EventRequest request);
-    EventDetailResponse updateEvent(String id, EventUpdateRequest request);
+    EventCreateResponse createEvent(EventRequest request, MultipartFile mainImageFile);    EventDetailResponse updateEvent(String id, EventUpdateRequest request);
     EventDetailResponse getEventById(String id);
     EventsListResponse listEvents(String categoryId, String venueId, String organizerId, 
                                  EventEntity.EventStatus status, String province, String district,
@@ -26,8 +26,7 @@ public interface EventService {
     
     // Image management methods
     EventImagesListResponse getEventImages(String eventId);
-    EventImageResponse addEventImage(String eventId, EventImageRequest request);
-    void deleteEventImage(String imageId);
+    EventImageResponse addEventImage(String eventId, MultipartFile imageFile);    void deleteEventImage(String imageId);
     
     // Session management methods
     EventSessionsListResponse getEventSessions(String eventId);

@@ -90,6 +90,11 @@
 			<scope>compile</scope>
 		</dependency>
 
+		<dependency>
+			<groupId>com.cloudinary</groupId>
+			<artifactId>cloudinary-http45</artifactId>
+			<version>1.38.0</version> </dependency>
+
 	</dependencies>
 
 	<!-- 5. KHÔNG cần dependencyManagement ở đây -->

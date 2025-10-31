@@ -11,6 +11,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/events")
@@ -45,9 +46,12 @@ public class EventController {
         return ResponseFactory.ok(events);
     }
 
-    @PostMapping
-    public ResponseEntity<BaseResponse<EventCreateResponse>> createEvent(@Valid @RequestBody EventRequest request) {
-        EventCreateResponse event = eventService.createEvent(request);
+    @PostMapping(consumes = {"multipart/form-data"}) // Đổi kiểu content-type
+    public ResponseEntity<BaseResponse<EventCreateResponse>> createEvent(
+            @Valid @RequestPart("eventData") EventRequest request, // Phần JSON
+            @RequestPart("mainImage") MultipartFile mainImageFile // Phần file ảnh
+    ) {
+        EventCreateResponse event = eventService.createEvent(request, mainImageFile);
         return ResponseFactory.ok(event);
     }
 
