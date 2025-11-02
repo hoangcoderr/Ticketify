@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -46,7 +47,7 @@ public class EventController {
         return ResponseFactory.ok(events);
     }
 
-    @PostMapping(consumes = {"multipart/form-data"}) // Đổi kiểu content-type
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE) // Đổi kiểu content-type
     public ResponseEntity<BaseResponse<EventCreateResponse>> createEvent(
             @Valid @RequestPart("eventData") EventRequest request, // Phần JSON
             @RequestPart("mainImage") MultipartFile mainImageFile // Phần file ảnh

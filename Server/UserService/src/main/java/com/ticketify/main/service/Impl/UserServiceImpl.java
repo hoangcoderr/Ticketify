@@ -62,7 +62,7 @@ public class UserServiceImpl implements UserService {
                 .name(savedUser.getFullName())
                 .build();
         publishEventAfterCommit("user.registered", event);
-        return userMapper.convertToUserResponse(userRepository.save(userEntity));
+        return userMapper.convertToUserResponse(savedUser);
     }
 
     private void publishEventAfterCommit(String routingKey, Object event) {
@@ -74,7 +74,7 @@ public class UserServiceImpl implements UserService {
 
                     rabbitTemplate.convertAndSend(exchange, routingKey, event);
                 } catch (Exception e) {
-                    // (Trong production, cần cơ chế retry/outbox pattern)
+                  throw new RuntimeException("Failed to publish event: " + e.getMessage());
                 }
             }
         });

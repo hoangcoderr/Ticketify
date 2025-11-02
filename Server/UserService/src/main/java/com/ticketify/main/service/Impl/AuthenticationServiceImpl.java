@@ -48,7 +48,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             Date expiryDate = jwtTokenProvider.extractExpiration(token);
             return JwtDto.builder().token(token).expiredIn(expiryDate).build();
         }
-        catch (AuthenticationException e){
+        catch (InvalidCredentialsException e){
             throw new InvalidCredentialsException("Invalid Username or Password");
         }
     }

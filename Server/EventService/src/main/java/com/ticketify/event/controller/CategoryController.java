@@ -46,7 +46,6 @@ public class CategoryController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<BaseResponse<Void>> delete(@PathVariable String id) {
-        // ensure exists to return 404 if not found
         categoryService.getById(id);
         categoryService.delete(id);
         return ResponseFactory.ok(null);
