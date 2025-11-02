@@ -19,7 +19,7 @@ public class UserEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private String userId;
 
-    @Column(nullable = false)
+    @Column(nullable = false, name = "full_name")
     private String fullName;
 
     @Column(nullable = false)
@@ -29,7 +29,7 @@ public class UserEntity {
 //  @Email(message = "Email format is invalid")
     private String email;
 
-    @Column(nullable = false, unique = true)
+    @Column
     private String phone;
 
     @Enumerated(EnumType.STRING)

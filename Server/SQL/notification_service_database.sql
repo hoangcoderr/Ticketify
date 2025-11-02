@@ -16,7 +16,9 @@
 -- ---------------------------- xem lại db phần này
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
-
+drop database if exists notification_service;
+create database notification_service;
+use notification_service;
 -- ----------------------------
 -- Table structure for email_analytics
 -- ----------------------------
@@ -168,7 +170,7 @@ CREATE TABLE `email_templates`  (
   `template_code` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT 'Unique code for referencing template',
   `template_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT 'Display name for template',
   `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT 'Detailed description of template purpose',
-  `template_type` enum('ORDER_CONFIRMATION','PAYMENT_SUCCESS','PAYMENT_FAILED','EVENT_REMINDER','WELCOME','REFUND_SUCCESS','REFUND_FAILED','EVENT_CANCELLED','EVENT_UPDATED','PASSWORD_RESET','EMAIL_VERIFICATION','BOOKING_EXPIRED','PROMOTIONAL','NEWSLETTER') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `template_type` enum('ORDER_CONFIRMATION','ORDER_CANCELLED','PAYMENT_SUCCESS','PAYMENT_FAILED','EVENT_REMINDER','WELCOME','REFUND_SUCCESS','REFUND_FAILED','EVENT_CANCELLED','EVENT_UPDATED','PASSWORD_RESET','EMAIL_VERIFICATION','BOOKING_EXPIRED','PROMOTIONAL','NEWSLETTER') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `category` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT 'Additional category: transactional, marketing, system',
   `tags` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,
   `priority` enum('LOW','MEDIUM','HIGH','CRITICAL') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT 'MEDIUM',

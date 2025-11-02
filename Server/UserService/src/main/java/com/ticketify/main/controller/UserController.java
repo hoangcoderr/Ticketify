@@ -29,7 +29,7 @@ public class UserController {
         this.userService = userService;
     }
 
-    @PostMapping("/signup")
+    @PostMapping("auth/signup")
     public ResponseEntity<BaseResponse<UserResponse>> signup(@RequestBody UserCreationRequest userCreationRequest){
         return ResponseFactory.ok(userService.createUser(userCreationRequest));
     }

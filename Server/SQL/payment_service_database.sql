@@ -19,7 +19,7 @@ CREATE TABLE payments (
                           order_number VARCHAR(64) NOT NULL,
 
     -- Customer information
-                          customer_user_id VARCHAR(64), -- Reference to user_service.users
+                          customer_id VARCHAR(64), -- Reference to user_service.users
                           customer_email VARCHAR(128) NOT NULL,
                           customer_name VARCHAR(128) NOT NULL,
                           customer_phone VARCHAR(32),
@@ -78,7 +78,7 @@ CREATE TABLE payments (
                           INDEX idx_payment_reference (payment_reference),
                           INDEX idx_order_id (order_id),
                           INDEX idx_order_number (order_number),
-                          INDEX idx_customer_user_id (customer_user_id),
+                          INDEX idx_customer_user_id (customer_id),
                           INDEX idx_status (status),
                           INDEX idx_payment_method (payment_method),
                           INDEX idx_sepay_order_code (sepay_order_code),

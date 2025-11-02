@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import server.commonevents.events.evencommon.UserRegisteredEvent;
 //import server.commonevents.events.evencommon.UserRegisteredEvent;
 
 import java.util.List;
@@ -42,7 +43,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public UserResponse createUser(UserCreationRequest  userCreationRequest) {
+    public UserResponse createUser(UserCreationRequest userCreationRequest) {
         if (userRepository.existsByEmail(userCreationRequest.getEmail())) {
             throw new RuntimeException("Email already exists");
         }
@@ -53,13 +54,14 @@ public class UserServiceImpl implements UserService {
         // bắt thêm cái valid email
         UserEntity userEntity = userMapper.convertToUserEntity(userCreationRequest);
         userEntity.setPassword(passwordEncoder.encode(userCreationRequest.getPassword()));
+        userEntity.setFullName(userCreationRequest.getEmail());
         UserEntity savedUser = userRepository.save(userEntity);
-//        UserRegisteredEvent event = UserRegisteredEvent.builder()
-//                .userId(savedUser.getUserId())
-//                .email(savedUser.getEmail())
-//                .name(savedUser.getFullName())
-//                .build();
-//        publishEventAfterCommit("user.registered", event);
+        UserRegisteredEvent event = UserRegisteredEvent.builder()
+                .userId(savedUser.getUserId())
+                .email(savedUser.getEmail())
+                .name(savedUser.getFullName())
+                .build();
+        publishEventAfterCommit("user.registered", event);
         return userMapper.convertToUserResponse(userRepository.save(userEntity));
     }
 

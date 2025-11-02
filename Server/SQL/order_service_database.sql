@@ -54,8 +54,8 @@ CREATE TABLE orders (
 
                         version             INT NOT NULL DEFAULT 0,
 
-                        created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                        updated_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                        created_at          TIMESTAMP ,
+                        updated_at          TIMESTAMP ,
 
                         INDEX idx_customer_user_id  (customer_user_id),
                         INDEX idx_customer_email    (customer_email),

@@ -31,6 +31,9 @@ public class PaymentEntity {
     @Column(length = 64)
     private String normalizedOrderNumber;
 
+    @Column
+    private String customerId;
+
     @Column(length = 128)
     private String customerName;
 

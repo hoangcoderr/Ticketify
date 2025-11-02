@@ -3,7 +3,7 @@
 -- =============================================
 -- Database for Ticket Management Microservice
 -- Handles ticket types, pricing, inventory, and ticket validation
-
+DROP DATABASE IF EXISTS ticket_service;
 CREATE DATABASE IF NOT EXISTS ticket_service;
 USE ticket_service;
 
@@ -50,7 +50,7 @@ CREATE TABLE ticket_types (
 -- =============================================
 CREATE TABLE tickets (
     id VARCHAR(255) PRIMARY KEY,
-    ticket_code VARCHAR(50) NOT NULL UNIQUE, -- QR code data
+
     event_id VARCHAR(255) NOT NULL, -- Reference to event_service.events
     session_id VARCHAR(255) NOT NULL, -- Reference to event_service.event_sessions (stores event_sessions.id)
     ticket_type_id VARCHAR(255) NOT NULL,
@@ -68,10 +68,8 @@ CREATE TABLE tickets (
     
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    
+    version INT NOT NULL DEFAULT 0,
     FOREIGN KEY (ticket_type_id) REFERENCES ticket_types(id),
-    
-    INDEX idx_ticket_code (ticket_code),
     INDEX idx_event_id (event_id),
     INDEX idx_session_id (session_id),
     INDEX idx_ticket_type_id (ticket_type_id),
@@ -94,9 +92,11 @@ expires_at      DATETIME NOT NULL,
 order_id        VARCHAR(255) NULL,
 created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+version INT NOT NULL DEFAULT 0,
 INDEX idx_group_user_status (user_id, status),
+INDEX idx_rg_event_status (event_id, status),
 INDEX idx_group_expires (expires_at)
-);
+)ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 
 
@@ -104,29 +104,21 @@ INDEX idx_group_expires (expires_at)
 -- TICKET_RESERVATIONS TABLE Giữ chỗ tạm thời
 -- =============================================
 CREATE TABLE ticket_reservations (
-    id VARCHAR(255) PRIMARY KEY,
-    event_id VARCHAR(255) NOT NULL,
-    session_id VARCHAR(255) NOT NULL,
-    ticket_type_id VARCHAR(255) NOT NULL,
-    user_id VARCHAR(255), -- Reference to user_service.users (NULL for guest)
-    session_id_browser VARCHAR(255) NOT NULL, -- Browser session or app session
-    
+        id VARCHAR(255) NOT NULL PRIMARY KEY,
+        group_id VARCHAR(255) NOT NULL,
+        ticket_type_id VARCHAR(255) NOT NULL,
     quantity INT NOT NULL,
-    reserved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    status VARCHAR(10) NOT NULL DEFAULT 'ACTIVE',
+    reserved_at DATETIME NOT NULL,
     expires_at DATETIME NOT NULL,
-    
-    -- Status
-    status ENUM('ACTIVE', 'EXPIRED', 'CONVERTED', 'CANCELLED') DEFAULT 'ACTIVE',
-    
-    FOREIGN KEY (ticket_type_id) REFERENCES ticket_types(id),
-    
-    INDEX idx_event_id (event_id),
-    INDEX idx_session_id (session_id),
-    INDEX idx_ticket_type_id (ticket_type_id),
-    INDEX idx_user_id (user_id),
-    INDEX idx_expires_at (expires_at),
-    INDEX idx_status (status)
-);
+created_at DATETIME NOT NULL,
+    updated_at DATETIME NULL,
+    version INT NOT NULL DEFAULT 0,
+                                     INDEX idx_tr_group (group_id),
+                                     INDEX idx_tr_type_status (ticket_type_id, status),
+                                     INDEX idx_tr_expires (expires_at),
+                                     CONSTRAINT fk_res_group FOREIGN KEY (group_id) REFERENCES reservation_groups(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 
 
@@ -134,26 +126,18 @@ CREATE TABLE ticket_reservations (
 -- TICKET_SCANS TABLE (For entrance validation)
 -- =============================================
 CREATE TABLE ticket_scans (
-    id VARCHAR(255) PRIMARY KEY,
-    ticket_id VARCHAR(255) NOT NULL,
-    event_id VARCHAR(255) NOT NULL,
-    scanned_by VARCHAR(255) NOT NULL, -- Staff user ID
-    scan_location VARCHAR(255),
-    scan_device VARCHAR(255),
-    
-    scan_result ENUM('SUCCESS', 'ALREADY_USED', 'INVALID', 'EXPIRED', 'CANCELLED') NOT NULL,
-    scan_notes TEXT,
-    
-    scanned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    
-    FOREIGN KEY (ticket_id) REFERENCES tickets(id),
-    
-    INDEX idx_ticket_id (ticket_id),
-    INDEX idx_event_id (event_id),
-    INDEX idx_scanned_by (scanned_by),
-    INDEX idx_scan_result (scan_result),
-    INDEX idx_scanned_at (scanned_at)
-);
+                              id VARCHAR(255) NOT NULL PRIMARY KEY,
+                              ticket_id VARCHAR(255) NOT NULL,
+                              event_id VARCHAR(255) NOT NULL,
+                              session_id VARCHAR(255) NOT NULL,
+                              scan_result VARCHAR(7) NOT NULL,
+                              scanned_at DATETIME NOT NULL,
+                              created_at DATETIME NOT NULL,
+                              description VARCHAR(500) NULL,
+                              INDEX idx_ts_event (event_id),
+                              INDEX idx_ts_ticket (ticket_id),
+                              INDEX idx_ts_result (scan_result)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 -- Thêm vào cuối file
 
 -- =============================================
@@ -167,11 +151,7 @@ CREATE TABLE ticket_qr_codes (
     qr_code_data TEXT NOT NULL, -- JSON chứa thông tin vé được mã hóa
     qr_code_hash VARCHAR(255) NOT NULL UNIQUE, -- Hash để verify
     qr_image_url VARCHAR(500), -- URL của ảnh QR code
-    
-    -- Security
-    secret_key VARCHAR(255) NOT NULL, -- Key để mã hóa/giải mã
-    expires_at TIMESTAMP NULL, -- Thời gian hết hạn QR (optional)
-    
+
     -- Status
     is_active BOOLEAN DEFAULT TRUE,
     generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -179,8 +159,7 @@ CREATE TABLE ticket_qr_codes (
     FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE,
     
     INDEX idx_ticket_id (ticket_id),
-    INDEX idx_qr_hash (qr_code_hash),
-    INDEX idx_expires_at (expires_at)
+    INDEX idx_qr_hash (qr_code_hash)
 );
 
 -- =============================================

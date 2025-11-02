@@ -39,7 +39,6 @@
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>
 			<artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
-			<!-- Version được quản lý bởi dependencyManagement của parent -->
 		</dependency>
 
 		<!-- Các dependency không thuộc Spring Boot cần khai báo version (nếu parent không quản lý) -->
@@ -97,12 +96,9 @@
 
 	</dependencies>
 
-	<!-- 5. KHÔNG cần dependencyManagement ở đây -->
-
 	<build>
 		<plugins>
-			<!-- 6. KHÔNG cần khai báo version hay configuration cho các plugin -->
-			<!-- Chúng sẽ kế thừa từ pluginManagement của parent -->
+
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>

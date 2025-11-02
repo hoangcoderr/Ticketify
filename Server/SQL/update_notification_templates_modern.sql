@@ -463,14 +463,14 @@ ORDER BY template_code;
 
 -- TEMPLATE_006: Gửi khi người dùng TỰ HỦY đơn hàng (ORDER_CANCELLED)
 INSERT INTO `email_templates`
-(`id`, `template_code`, `template_name`, `description`, `template_type`, `category`, `priority`, `language_code`, `subject_template`, `preheader_text`, `html_template`, `text_template`, `required_variables`, `is_active`, `is_default`, `created_at`, `updated_at`)
+(`id`, `template_code`, `template_name`,`template_type` ,`description`, `category`, `priority`, `language_code`, `subject_template`, `preheader_text`, `html_template`, `text_template`, `required_variables`, `is_active`, `is_default`, `created_at`, `updated_at`)
 VALUES
     (
         'TEMPLATE_006',
         'ORDER_CANCELLED',
         'Thông báo hủy đơn hàng',
+     'ORDER_CANCELLED',
         'Email thông báo khi người dùng chủ động hủy đơn hàng (trạng thái PENDING).',
-        'ORDER_CANCELLED',
         'transactional',
         'MEDIUM',
         'vi',
