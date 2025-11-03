@@ -26,6 +26,7 @@ public class CategoryEntity {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(nullable = true)
     private LocalDateTime updatedAt;
 
     @PrePersist

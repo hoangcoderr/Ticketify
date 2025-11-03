@@ -25,6 +25,18 @@ CREATE TABLE organizers (
                             updated_at DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- Table structure for categories
+-- ----------------------------
+DROP TABLE IF EXISTS `categories`;
+CREATE TABLE `categories`  (
+                               `id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+                               `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+                               `is_active` tinyint(1) NULL DEFAULT 1,
+                               `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+                               `updated_at` timestamp ,
+                               PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Dynamic;
+
 -- Khớp với VenueEntity (đã sửa full_address)
 CREATE TABLE venues (
                         id VARCHAR(255) NOT NULL PRIMARY KEY,

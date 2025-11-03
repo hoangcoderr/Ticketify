@@ -1,11 +1,15 @@
 package com.ticketify.event.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.ticketify.event.dto.request.EventRequest;
 import com.ticketify.event.dto.request.EventUpdateRequest;
 import com.ticketify.event.dto.response.*;
 import com.ticketify.event.entity.EventEntity;
 import com.ticketify.event.service.EventService;
 import jakarta.validation.Valid;
+import jakarta.ws.rs.BadRequestException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -47,13 +51,22 @@ public class EventController {
         return ResponseFactory.ok(events);
     }
 
-    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE) // Đổi kiểu content-type
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<BaseResponse<EventCreateResponse>> createEvent(
-            @Valid @RequestPart("eventData") EventRequest request, // Phần JSON
-            @RequestPart("mainImage") MultipartFile mainImageFile // Phần file ảnh
+            @RequestParam("eventData") String eventDataJson,
+            @RequestPart("mainImage") MultipartFile mainImageFile
     ) {
-        EventCreateResponse event = eventService.createEvent(request, mainImageFile);
-        return ResponseFactory.ok(event);
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            mapper.registerModule(new JavaTimeModule()); // Nếu dùng LocalDateTime
+            EventRequest request = mapper.readValue(eventDataJson, EventRequest.class);
+
+            // Validate manually nếu cần
+            EventCreateResponse event = eventService.createEvent(request, mainImageFile);
+            return ResponseFactory.ok(event);
+        } catch (JsonProcessingException e) {
+            throw new BadRequestException("Invalid JSON format: " + e.getMessage());
+        }
     }
 
     @GetMapping("/{eventId}")

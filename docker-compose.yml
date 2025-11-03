@@ -8,6 +8,8 @@ services:
     ports:
       - "5672:5672"   # Cổng AMQP
       - "15672:15672" # Cổng giao diện web
+    networks:
+      - ticketify-net
     environment:
       - RABBITMQ_DEFAULT_USER=guest
       - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
@@ -24,6 +26,8 @@ services:
     container_name: eureka-server
     ports:
       - "8761:8761" # Cổng Eureka
+    networks:
+      - ticketify-net
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8761"]
       interval: 10s
@@ -36,6 +40,8 @@ services:
     container_name: mysql-db
     ports:
       - "3307:3306" # Map cổng DB
+    networks:
+      - ticketify-net
     environment:
       - MYSQL_ROOT_PASSWORD=${DB_PASSWORD} # Lấy từ .env (rỗng)
       - MYSQL_ALLOW_EMPTY_PASSWORD=yes    # Cho phép password rỗng
@@ -67,6 +73,8 @@ services:
     container_name: user-service-app
     ports:
       - "8080:8080" # Map cổng UserService
+    networks:
+      - ticketify-net
     environment:
       - SPRING_APPLICATION_NAME=user-service # Tên đăng ký Eureka
       - SPRING_RABBITMQ_HOST=rabbitmq        # Kết nối RabbitMQ
@@ -90,6 +98,8 @@ services:
     container_name: event-service-app
     ports:
       - "8081:8081" # Map cổng EventService
+    networks:
+      - ticketify-net
     environment:
       - SPRING_APPLICATION_NAME=event-service
       - SPRING_RABBITMQ_HOST=rabbitmq
@@ -112,6 +122,8 @@ services:
     container_name: ticket-service-app
     ports:
       - "8082:8082" # Map cổng TicketService
+    networks:
+      - ticketify-net
     environment:
       - SPRING_APPLICATION_NAME=ticket-service
       - SPRING_RABBITMQ_HOST=rabbitmq
@@ -137,6 +149,8 @@ services:
     container_name: payment-service-app
     ports:
       - "8083:8083" # Map cổng PaymentService
+    networks:
+      - ticketify-net
     environment:
       - SPRING_APPLICATION_NAME=payment-service
       - SPRING_RABBITMQ_HOST=rabbitmq
@@ -162,6 +176,8 @@ services:
     container_name: order-service-app
     ports:
       - "8084:8084" # Map cổng OrderService
+    networks:
+      - ticketify-net
     environment:
       - SPRING_APPLICATION_NAME=order-service
       - SPRING_RABBITMQ_HOST=rabbitmq
@@ -185,6 +201,8 @@ services:
     container_name: notification-service-app
     ports:
       - "8085:8085" # Map cổng NotificationService
+    networks:
+      - ticketify-net
     environment:
       - SPRING_APPLICATION_NAME=notification-service
       - SPRING_RABBITMQ_HOST=rabbitmq
@@ -237,6 +255,9 @@ services:
     container_name: api-gateway-app
     ports:
       - "8000:8000" # Cổng gateway chính mà Frontend gọi vào
+    networks:
+      - ticketify-net
+
     environment:
       - SPRING_APPLICATION_NAME=api-gateway
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
@@ -262,3 +283,7 @@ services:
 
 volumes: # Khai báo volume để lưu dữ liệu MySQL lâu dài
   mysql_data:
+
+networks:
+  ticketify-net:
+    driver: bridge

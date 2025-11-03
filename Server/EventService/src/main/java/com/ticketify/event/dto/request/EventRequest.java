@@ -26,8 +26,6 @@
         @NotBlank(message = "Organizer ID is required")
         private String organizerId;
     
-    //    private String mainImageUrl;
-    
         private String confirmationMessage;
     
         @NotNull(message = "Status is required")
