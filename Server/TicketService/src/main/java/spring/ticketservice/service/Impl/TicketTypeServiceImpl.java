@@ -15,6 +15,7 @@ import spring.ticketservice.mapper.TicketTypeMapper;
 import spring.ticketservice.repository.TicketTypeRepository;
 import spring.ticketservice.service.TicketTypeService;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -27,6 +28,13 @@ public class TicketTypeServiceImpl implements TicketTypeService {
 
     @Override
     public TicketTypeResponse createTicketType(TicketTypeCreateRequest request) {
+        LocalDateTime now = LocalDateTime.now();
+        if (request.getSaleStartDatetime().isBefore(now)) {
+            throw new IllegalArgumentException("Thời điểm bắt đầu bán vé phải ở tương lai.");
+        }
+        if (request.getSaleEndDatetime().isBefore(request.getSaleStartDatetime())) {
+            throw new IllegalArgumentException("Thời điểm kết thúc bán vé phải sau thời điểm bắt đầu.");
+        }
         boolean exists = ticketTypeRepository.existsByEventIdAndSessionIdAndTicketName(
                 request.getEventId(), request.getSessionId(), request.getTicketName());
         if (exists) {

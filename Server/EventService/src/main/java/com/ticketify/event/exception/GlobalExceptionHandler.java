@@ -154,8 +154,8 @@ public class GlobalExceptionHandler {
         log.error("Unexpected error occurred", ex);
         
         ErrorResponse errorResponse = new ErrorResponse(
-                "INTERNAL_SERVER_ERROR", 
-                "An unexpected error occurred"
+                "INTERNAL_SERVER_ERROR",
+                ex.getMessage()
         );
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
     }

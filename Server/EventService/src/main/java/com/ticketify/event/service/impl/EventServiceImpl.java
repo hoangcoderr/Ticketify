@@ -36,6 +36,7 @@ import server.commonevents.events.evencommon.EventCancelledEvent;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -451,29 +452,43 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    public EventImageResponse addEventImage(String eventId, MultipartFile imageFile) {
-        // Validate event exists
+    @Transactional
+    public List<EventImageResponse> addEventImages(String eventId, MultipartFile[] imageFiles) {
+        // Kiểm tra event tồn tại (nên giữ lại)
         if (!eventRepository.existsById(eventId)) {
             throw new EventNotFoundException(eventId);
         }
-        String imageUrl = fileUploadService.uploadFile(imageFile);
-        // Generate new image ID
-        String nextId = generateImageId();
+        if (imageFiles == null || imageFiles.length == 0) {
+            log.warn("Không có file nào được chọn để upload cho eventId: {}", eventId);
+            return new ArrayList<>(); // Trả về danh sách rỗng
+        }
+        List<EventImageResponse> savedImagesList = new ArrayList<>();
+        for (MultipartFile file : imageFiles) {
+            if (file.isEmpty()) {
+                log.warn("Bỏ qua một file rỗng trong mảng upload.");
+                continue; // Bỏ qua file rỗng và tiếp tục
+            }
 
-        // Create new image entity
-        EventImageEntity imageEntity = new EventImageEntity();
-        imageEntity.setId(nextId);
-        imageEntity.setEventId(eventId);
-        imageEntity.setImageUrl(imageUrl);
+            try {
+                String imageUrl = fileUploadService.uploadFile(file);
+                EventImageEntity imageEntity = new EventImageEntity();
+                imageEntity.setId(generateImageId());
+                imageEntity.setEventId(eventId);
+                imageEntity.setImageUrl(imageUrl);
+                EventImageEntity savedImage = eventImageRepository.save(imageEntity);
+                savedImagesList.add(new EventImageResponse(
+                        savedImage.getId(),
+                        savedImage.getEventId(),
+                        savedImage.getImageUrl(),
+                        savedImage.getUploadedAt()
+                ));
 
-        EventImageEntity savedImage = eventImageRepository.save(imageEntity);
-
-        return new EventImageResponse(
-                savedImage.getId(),
-                savedImage.getEventId(),
-                savedImage.getImageUrl(),
-                savedImage.getUploadedAt()
-        );
+            } catch (Exception e) {
+                log.error("Upload thất bại cho file: {} (EventID: {}). Lỗi: {}",
+                        file.getOriginalFilename(), eventId, e.getMessage());
+            }
+        }
+        return savedImagesList;
     }
 
     @Override

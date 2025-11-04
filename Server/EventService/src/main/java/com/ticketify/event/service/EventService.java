@@ -10,6 +10,8 @@ import com.ticketify.event.entity.EventEntity;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 public interface EventService {
     EventCreateResponse createEvent(EventRequest request, MultipartFile mainImageFile);    EventDetailResponse updateEvent(String id, EventUpdateRequest request);
     EventDetailResponse getEventById(String id);
@@ -26,7 +28,8 @@ public interface EventService {
     
     // Image management methods
     EventImagesListResponse getEventImages(String eventId);
-    EventImageResponse addEventImage(String eventId, MultipartFile imageFile);    void deleteEventImage(String imageId);
+    List<EventImageResponse> addEventImages(String eventId, MultipartFile[] imageFiles);
+    void deleteEventImage(String imageId);
     
     // Session management methods
     EventSessionsListResponse getEventSessions(String eventId);

@@ -13,6 +13,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/events")
 @RequiredArgsConstructor
@@ -39,15 +41,14 @@ public class EventImageController {
      * POST /api/events/{eventId}/images
      */
     @PostMapping(value = "/{eventId}/images", consumes = {"multipart/form-data"})
-    public ResponseEntity<BaseResponse<EventImageResponse>> addEventImage(
-            @PathVariable String eventId,
-            @RequestParam("imageFile") MultipartFile imageFile // Nhận file
+    public ResponseEntity<BaseResponse<List<EventImageResponse>>> addEventImages(
+                     @PathVariable String eventId,
+                     @RequestParam("imageFiles") MultipartFile[] imageFiles
     ) {
-        // DTO EventImageRequest không còn cần thiết cho việc upload
-        EventImageResponse response = eventService.addEventImage(eventId, imageFile);
-
+        // Gọi service trả về danh sách
+        List<EventImageResponse> responses = eventService.addEventImages(eventId, imageFiles);
         return ResponseEntity.status(HttpStatus.CREATED).body(
-                ResponseFactory.success("Event image added successfully", response)
+                ResponseFactory.success("Event images added successfully", responses)
         );
     }
 
