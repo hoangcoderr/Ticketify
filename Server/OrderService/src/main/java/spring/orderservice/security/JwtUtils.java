@@ -49,20 +49,16 @@ public class JwtUtils {
 
         // Đọc các trường tùy chỉnh (custom claims) bạn đã đặt
         String userId = claims.get("id", String.class);
-        String email = claims.get("email", String.class);
-        String name = claims.get("name", String.class);
 
         // Đọc 'roles' (giả sử là một List<String>)
-        List<String> roles = claims.get("roles", List.class);
-        List<SimpleGrantedAuthority> authorities = roles.stream()
-                .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-                .collect(Collectors.toList());
+//        List<String> roles = claims.get("roles", List.class);
+//        List<SimpleGrantedAuthority> authorities = roles.stream()
+//                .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+//                .collect(Collectors.toList());
 
         return UserPrincipal.builder()
                 .id(userId)
-                .email(email)
-                .name(name)
-                .authorities(authorities)
+//                .authorities(authorities)
                 .build();
     }
 }

@@ -39,9 +39,8 @@ public class SecurityConfig {
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/v1/orders").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/orders").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/orders/**").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/orders/**/cancel").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/orders/*/cancel").authenticated()
                         .requestMatchers("/actuator/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated()
                 );

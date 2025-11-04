@@ -28,7 +28,7 @@ public interface TicketTypeRepository extends JpaRepository<TicketTypeEntity, St
             "AND tt.availableQuantity >= :requestedQuantity")
     Optional<TicketTypeEntity> findSaleableForQuantity(@Param("ticketTypeId") String ticketTypeId,
                                                        @Param("requestedQuantity") Integer requestedQuantity,
-                                                       @Param("currentTime") LocalDateTime currentTime);
+                                                        @Param("currentTime") LocalDateTime currentTime);
 
     @Modifying
     @Query("UPDATE TicketTypeEntity tt SET tt.availableQuantity = tt.availableQuantity - :quantity, " +

@@ -21,8 +21,9 @@ public class TicketTypeUpdateRequest {
     @Digits(integer = 13, fraction = 2)
     private BigDecimal price;
 
+    @Future(message = "Thời điểm bắt đầu bán vé phải ở tương lai")
     private LocalDateTime saleStartDatetime;
-
+    @Future(message = "Thời điểm kết thúc bán vé phải ở tương lai")
     private LocalDateTime saleEndDatetime;
 
     private Boolean isActive;
