@@ -17,6 +17,7 @@ public class UserPrincipal implements UserDetails {
     private String name;
     private Collection<? extends GrantedAuthority> authorities;
 
+
     @Override
     public String getPassword() {
         return "";

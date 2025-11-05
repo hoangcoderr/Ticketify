@@ -27,6 +27,8 @@ public class JwtTokenProvider {
 
     public String generateToken(CustomUserDetails user) {
         Map<String, Object> claims = new HashMap<>();
+        claims.put("id", user.getUser().getUserId()); // <-- Bắt buộc phải có
+        claims.put("name", user.getUsername()); // <-- Bắt buộc phải có
         var expirationThirtyMinutes = new Date(System.currentTimeMillis() + 1000 * jwtExpirationDate);
         String roleName = "ROLE_" + user.getUser().getRole().name();
         return Jwts.builder()

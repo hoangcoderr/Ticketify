@@ -1,5 +1,6 @@
 # Sử dụng base image Java 17 slim
-FROM openjdk:17-jdk-slim
+#FROM openjdk:17-jdk-slim
+FROM eclipse-temurin:17-jdk-alpine
 
 # Biến ARG để build Maven có thể truyền vào tên file JAR
 ARG JAR_FILE=target/*.jar

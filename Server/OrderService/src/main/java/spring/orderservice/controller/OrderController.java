@@ -2,6 +2,7 @@ package spring.orderservice.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import spring.orderservice.service.OrderService;
 
 @RestController
 @RequestMapping("/api/orders")
+@Slf4j
 public class OrderController {
 
     private final OrderService orderService;
@@ -31,6 +33,7 @@ public class OrderController {
         String customerId = currentUser.getId();
         request.setCustomerEmail(currentUser.getEmail());
         request.setCustomerName(currentUser.getName());
+        log.info("Creating order for user: {}", customerId);
         OrderResponse order = orderService.createOrder(request, customerId);
         return new ResponseEntity<>(order, HttpStatus.CREATED);
     }

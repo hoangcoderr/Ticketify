@@ -47,18 +47,31 @@ public class JwtUtils {
             return null;
         }
 
-        // Đọc các trường tùy chỉnh (custom claims) bạn đã đặt
+        // ⭐ SỬA Ở ĐÂY: Đọc tất cả các trường từ claims
+
+        // 1. Đọc 'id' (Tên claim phải khớp với UserService)
         String userId = claims.get("id", String.class);
 
-        // Đọc 'roles' (giả sử là một List<String>)
-//        List<String> roles = claims.get("roles", List.class);
-//        List<SimpleGrantedAuthority> authorities = roles.stream()
-//                .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-//                .collect(Collectors.toList());
+        // 2. Đọc 'email' (Thường là 'sub' - subject)
+        String email = claims.getSubject();
 
+        // 3. Đọc 'name' (Tên claim phải khớp với UserService)
+        String name = claims.get("name", String.class);
+
+        // 4. Đọc 'roles' (Bỏ comment nếu bạn cần check Role)
+        /*
+        List<String> roles = claims.get("roles", List.class);
+        List<SimpleGrantedAuthority> authorities = (roles != null) ?
+                roles.stream().map(SimpleGrantedAuthority::new).collect(Collectors.toList()) :
+                List.of(); // Trả về danh sách rỗng nếu không có role
+        */
+
+        // 5. Build UserPrincipal với đầy đủ thông tin
         return UserPrincipal.builder()
                 .id(userId)
-//                .authorities(authorities)
+                .email(email)
+                .name(name)
+                // .authorities(authorities)
                 .build();
     }
 }
