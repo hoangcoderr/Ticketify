@@ -17,18 +17,19 @@ public class MapperConfig {
         modelMapper.getConfiguration()
                 .setMatchingStrategy(MatchingStrategies.STRICT)
                 .setSkipNullEnabled(true);
+
         // Converter: LocalDateTime (Entity) -> Instant (DTO)
-        modelMapper.addConverter(ctx ->
-                        ((LocalDateTime) ctx.getSource()).toInstant(ZoneOffset.UTC),
-                LocalDateTime.class,
-                Instant.class
-        );
+        modelMapper.addConverter(ctx -> {
+            LocalDateTime source = ctx.getSource();
+            return source != null ? source.toInstant(ZoneOffset.UTC) : null;
+        }, LocalDateTime.class, Instant.class);
+
         // Converter: Instant (DTO) -> LocalDateTime (Entity)
-        modelMapper.addConverter(ctx ->
-                        LocalDateTime.ofInstant((Instant) ctx.getSource(), ZoneOffset.UTC),
-                Instant.class,
-                LocalDateTime.class
-        );
+        modelMapper.addConverter(ctx -> {
+            Instant source = ctx.getSource();
+            return source != null ? LocalDateTime.ofInstant(source, ZoneOffset.UTC) : null;
+        }, Instant.class, LocalDateTime.class);
+
         return modelMapper;
     }
 }

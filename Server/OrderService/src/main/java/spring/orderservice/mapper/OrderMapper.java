@@ -17,10 +17,15 @@ import java.util.stream.Collectors;
 public class OrderMapper {
     private final ModelMapper modelMapper;
     public OrderResponse toOrderResponse(OrderEntity orderEntity) {
-        return modelMapper.map(orderEntity, OrderResponse.class);
+        OrderResponse orderResponse = modelMapper.map(orderEntity, OrderResponse.class);
+        orderResponse.setOrderId(orderEntity.getId());
+        return orderResponse;
     }
     public OrderSummaryResponse toOrderSummaryResponse(OrderEntity orderEntity) {
-        return modelMapper.map(orderEntity, OrderSummaryResponse.class);
+        OrderSummaryResponse orderSummaryResponse =
+                 modelMapper.map(orderEntity, OrderSummaryResponse.class);
+        orderSummaryResponse.setOrderId(orderEntity.getId());
+        return orderSummaryResponse;
     }
     public OrderItemResponse toOrderItemResponse(OrderItemEntity itemEntity) {
         return modelMapper.map(itemEntity, OrderItemResponse.class);
