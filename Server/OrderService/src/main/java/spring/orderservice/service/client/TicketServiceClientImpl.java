@@ -2,6 +2,7 @@ package spring.orderservice.service.client;
 
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -25,9 +26,14 @@ public class TicketServiceClientImpl implements TicketServiceClient{
             new ParameterizedTypeReference<>() {};
     private final ParameterizedTypeReference<BaseResponse<Object>> ERROR_RESPONSE =
             new ParameterizedTypeReference<>() {};
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
-    public TicketServiceClientImpl(WebClient.Builder webClientBuilder) {
-        this.webClient = webClientBuilder.baseUrl("http://ticket-service").build();
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30); // Tăng timeout lên 30s
+    
+    /**
+     * Sử dụng gatewayWebClient để gọi qua API Gateway.
+     * Headers X-User-* sẽ được tự động thêm vào từ RequestContext.
+     */
+    public TicketServiceClientImpl(@Qualifier("gatewayWebClient") WebClient webClient) {
+        this.webClient = webClient;
     }
 
     @Override

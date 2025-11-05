@@ -1,6 +1,7 @@
 package spring.orderservice.service.client;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
@@ -23,11 +24,14 @@ public class EventSessionClientImpl implements EventSessionClient {
     private final ParameterizedTypeReference<BaseResponse<Object>> ERROR_RESPONSE =
             new ParameterizedTypeReference<>() {};
 
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30); // Tăng timeout lên 30s
 
-    public EventSessionClientImpl(WebClient.Builder webClientBuilder) {
-
-        this.webClient = webClientBuilder.baseUrl("http://event-service").build();
+    /**
+     * Sử dụng gatewayWebClient để gọi qua API Gateway.
+     * Headers X-User-* sẽ được tự động thêm vào từ RequestContext.
+     */
+    public EventSessionClientImpl(@Qualifier("gatewayWebClient") WebClient webClient) {
+        this.webClient = webClient;
     }
 
     @Override

@@ -6,12 +6,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import spring.orderservice.config.RequestContext;
 import spring.orderservice.dto.request.CancelOrderRequest;
 import spring.orderservice.dto.request.CreateOrderRequest;
 import spring.orderservice.dto.response.OrderResponse;
-import spring.orderservice.security.UserPrincipal;
 import spring.orderservice.service.OrderService;
 
 @RestController
@@ -28,30 +27,52 @@ public class OrderController {
     @PostMapping
     public ResponseEntity<OrderResponse> createOrder(
             @Valid @RequestBody CreateOrderRequest request,
-            @AuthenticationPrincipal UserPrincipal currentUser
+            @RequestHeader("X-User-Id") String customerId,
+            @RequestHeader("X-User-Email") String customerEmail,
+            @RequestHeader("X-User-Name") String customerName
     ) {
-        String customerId = currentUser.getId();
-        request.setCustomerEmail(currentUser.getEmail());
-        request.setCustomerName(currentUser.getName());
-        log.info("Creating order for user: {}", customerId);
-        OrderResponse order = orderService.createOrder(request, customerId);
-        return new ResponseEntity<>(order, HttpStatus.CREATED);
+        try {
+            // Lưu vào RequestContext để WebClient sử dụng khi gọi services khác
+            RequestContext.setUserId(customerId);
+            RequestContext.setUserEmail(customerEmail);
+            RequestContext.setUserName(customerName);
+            
+            request.setCustomerEmail(customerEmail);
+            request.setCustomerName(customerName);
+            log.info("Creating order for user: {}", customerId);
+            OrderResponse order = orderService.createOrder(request, customerId);
+            return new ResponseEntity<>(order, HttpStatus.CREATED);
+        } finally {
+            RequestContext.clear();
+        }
     }
 
     @GetMapping("/{orderId}")
     public ResponseEntity<OrderResponse> getOrderDetails(
-            @PathVariable String orderId
+            @PathVariable String orderId,
+            @RequestHeader("X-User-Id") String customerId
     ) {
-        OrderResponse order = orderService.getOrderById(orderId);
-        return ResponseEntity.ok(order);
+        try {
+            RequestContext.setUserId(customerId);
+            OrderResponse order = orderService.getOrderById(orderId, customerId);
+            return ResponseEntity.ok(order);
+        } finally {
+            RequestContext.clear();
+        }
     }
 
     @PostMapping("/{orderId}/cancel")
     public ResponseEntity<Void> cancelOrder(
             @PathVariable String orderId,
-            @RequestBody CancelOrderRequest request
+            @RequestBody CancelOrderRequest request,
+            @RequestHeader("X-User-Id") String customerId
     ) {
-        orderService.cancelOrder(orderId, request);
-        return ResponseEntity.ok().build();
+        try {
+            RequestContext.setUserId(customerId);
+            orderService.cancelOrder(orderId, request, customerId);
+            return ResponseEntity.ok().build();
+        } finally {
+            RequestContext.clear();
+        }
     }
 }

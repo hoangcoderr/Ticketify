@@ -134,10 +134,14 @@ public class OrderServiceImpl implements OrderService {
         return response;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
-    public void cancelOrder(String orderId, CancelOrderRequest request) {
+    public void cancelOrder(String orderId, CancelOrderRequest request, String customerId) {
         OrderEntity order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new OrderNotFoundException(orderId));
+        if (!order.getCustomerUserId().equals(customerId)) {
+            throw new OrderAccessDeniedException("Bạn không có quyền hủy đơn hàng này.");
+        }
         failOrCancelOrderInternal(
                 order,
                 OrderStatus.CANCELLED,
@@ -180,6 +184,7 @@ public class OrderServiceImpl implements OrderService {
             orderItem.setTicketTypeId(itemReq.getTicketTypeId());
             orderItem.setTicketTypeName(validatedItem.getTicketName());
             orderItem.setUnitPrice(validatedItem.getPrice());
+            orderItem.setQuantity(itemReq.getQuantity());
             orderItem.setTotalPrice(validatedItem.getPrice().multiply(BigDecimal.valueOf(itemReq.getQuantity())));
             return orderItem;
         }).collect(Collectors.toList());
@@ -212,21 +217,6 @@ public class OrderServiceImpl implements OrderService {
         return orderResponse;
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    @Override
-    public void cancelOrder(String orderId, String customerId, CancelOrderRequest request) {
-        OrderEntity order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new OrderNotFoundException(orderId));
-        if (!order.getCustomerUserId().equals(customerId)) {
-            throw new OrderAccessDeniedException("Bạn không có quyền hủy đơn hàng này.");
-        }
-        failOrCancelOrderInternal(
-                order,
-                OrderStatus.CANCELLED,
-                request.getReason() != null ? request.getReason() : "User requested cancellation"
-        );
-    }
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public void handlePaymentSuccess(PaymentSucceededEvent event) {
         OrderEntity order = orderRepository.findById(event.getOrderId())

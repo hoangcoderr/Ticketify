@@ -15,16 +15,16 @@ import spring.orderservice.dto.response.PageResponse;
 public interface OrderService {
 
     OrderResponse createOrder(CreateOrderRequest request, String customerId);
-    @Transactional(readOnly = true)
-    OrderResponse getOrderById(String orderId);
-    PageResponse<OrderSummaryResponse> getOrdersForUser(String customerId, int page, int limit);
-    void cancelOrder(String orderId, CancelOrderRequest request);
-
+    
     @Transactional(readOnly = true)
     OrderResponse getOrderById(String orderId, String customerId);
 
+    OrderResponse getOrderById(String orderId);
+    
+    PageResponse<OrderSummaryResponse> getOrdersForUser(String customerId, int page, int limit);
+    
     @Transactional(rollbackFor = Exception.class)
-    void cancelOrder(String orderId, String customerId, CancelOrderRequest request);
+    void cancelOrder(String orderId, CancelOrderRequest request, String customerId);
 
     void handlePaymentSuccess(PaymentSucceededEvent event);
     void handlePaymentFailure(PaymentFailedEvent event);
