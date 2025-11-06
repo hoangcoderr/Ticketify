@@ -22,8 +22,13 @@ public interface EmailNotificationService {
     EmailNotificationResponse sendOrderCancelledEmail(EmailNotificationRequest request);
 
     EmailNotificationResponse sendOrderFailedEmail(EmailNotificationRequest request);
-     EmailNotificationResponse sendPaymentFailedEmail(EmailNotificationRequest request);
+    
+    EmailNotificationResponse sendPaymentFailedEmail(EmailNotificationRequest request);
+    
     EmailNotificationResponse sendBookingExpiredEmail(EmailNotificationRequest request);
 
-
+    /**
+     * Gửi email xác nhận hoàn tiền thành công
+     */
+    EmailNotificationResponse sendRefundSuccessEmail(EmailNotificationRequest request);
 }

@@ -19,6 +19,10 @@ public class RabbitMQConfig {
     public static final String EVENT_CANCELLED_QUEUE = "q.ticket.event_cancelled";
     public static final String EVENT_CANCELLED_ROUTING_KEY = "event.cancelled";
 
+    // Ticket exchange cho các sự kiện liên quan đến vé
+    public static final String TICKET_EXCHANGE_NAME = "ticket_exchange";
+    public static final String TICKET_REFUND_REQUESTED_ROUTING_KEY = "ticket.refund.requested";
+
     @Bean
     public MessageConverter jsonMessageConverter() {
         return new Jackson2JsonMessageConverter();
@@ -40,5 +44,11 @@ public class RabbitMQConfig {
                 .bind(eventCancelledQueue)
                 .to(eventExchange)
                 .with(EVENT_CANCELLED_ROUTING_KEY);
+    }
+
+    // Exchange cho các sự kiện liên quan đến vé (refund, cancel, etc.)
+    @Bean
+    public TopicExchange ticketExchange() {
+        return new TopicExchange(TICKET_EXCHANGE_NAME, true, false);
     }
 }

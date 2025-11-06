@@ -15,6 +15,7 @@ import java.util.List;
 @AllArgsConstructor
 public class OrderCompletedEvent {
     private String orderId;
+    private String eventId; // Thêm eventId để PaymentService tích lũy doanh thu
     private String customerId;
     private String customerName;
     private String customerEmail;
@@ -22,5 +23,6 @@ public class OrderCompletedEvent {
     private String eventTitle;
     private Instant eventDate;
     private BigDecimal totalAmount;
+    private String currency; // Thêm currency để lưu vào EventRevenue
     private List<OrderItemDetail> items;
 }
