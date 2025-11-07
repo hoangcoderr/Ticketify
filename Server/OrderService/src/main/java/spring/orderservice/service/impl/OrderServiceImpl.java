@@ -190,6 +190,7 @@ public class OrderServiceImpl implements OrderService {
         orderItemRepository.saveAll(orderItems);
         OrderCreatedEvent event = OrderCreatedEvent.builder()
                 .orderId(orderId)
+                .orderNumber(savedOrder.getOrderNumber())
                 .customerId(customerId)
                 .customerEmail(request.getCustomerEmail())
                 .totalAmount(totalAmount)

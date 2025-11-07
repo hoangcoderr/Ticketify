@@ -16,6 +16,7 @@ import java.util.List;
 public class OrderCompletedEvent {
     private String orderId;
     private String eventId; // Thêm eventId để PaymentService tích lũy doanh thu
+    private String orderNumber;
     private String customerId;
     private String customerName;
     private String customerEmail;

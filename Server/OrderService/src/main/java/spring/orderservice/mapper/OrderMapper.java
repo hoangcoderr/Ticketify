@@ -19,6 +19,7 @@ public class OrderMapper {
     public OrderResponse toOrderResponse(OrderEntity orderEntity) {
         OrderResponse orderResponse = modelMapper.map(orderEntity, OrderResponse.class);
         orderResponse.setOrderId(orderEntity.getId());
+
         return orderResponse;
     }
     public OrderSummaryResponse toOrderSummaryResponse(OrderEntity orderEntity) {

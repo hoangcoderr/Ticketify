@@ -2,6 +2,8 @@ package spring.orderservice.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.UUID;
 
 import jakarta.persistence.*;
 
@@ -35,6 +37,9 @@ public class OrderEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
+
+    @Column(name = "order_number", unique = true, nullable = false, length = 64)
+    private String orderNumber;
 
     // Customer
     @Column(name = "customer_user_id", length = 255)
@@ -121,5 +126,15 @@ public class OrderEntity {
         if (version == null) {
             version = 0;
         }
+        if (orderNumber == null) {
+            orderNumber = generateOrderNumber();
+        }
+    }
+
+    private String generateOrderNumber() {
+        // Format: ORD-YYYYMMDD-HHMMSS-UUID_SHORT
+        String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        String shortUuid = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        return "ORD-" + timestamp + "-" + shortUuid;
     }
 }
