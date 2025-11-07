@@ -12,15 +12,6 @@ import server.paymentservice.service.SePayClient;
 
 import java.math.BigDecimal;
 
-/**
- * Controller để test Payment UI
- * 
- * Endpoints:
- * - GET  /payment/form        : Hiển thị form test payment
- * - POST /payment/api/create  : API tạo payment (được gọi từ form)
- * - GET  /payment/success     : Trang thanh toán thành công
- * - GET  /payment/cancel      : Trang hủy thanh toán
- */
 @Controller
 @RequestMapping("/payment")
 @RequiredArgsConstructor
@@ -38,24 +29,22 @@ public class PaymentTestController {
     @Value("${payment.bank.account-holder}")
     private String bankAccountHolder;
 
-    /**
-     * Hiển thị form test payment
-     * URL: http://localhost:8083/payment/form
-     */
     @GetMapping("/form")
     public String showPaymentForm(Model model) {
         log.info("📄 Displaying payment test form");
-        
+
         model.addAttribute("bankAccountNumber", bankAccountNumber);
         model.addAttribute("bankName", bankName);
         model.addAttribute("bankAccountHolder", bankAccountHolder);
-        
-        return "payment-form"; // Trả về payment-form.html
+
+        return "payment-form";
     }
 
     /**
-     * API tạo payment (được gọi từ form)
-     * URL: POST http://localhost:8083/payment/api/create
+     * API tạo payment (TEST MODE)
+     *
+     * ⚠️ CHÚ Ý: orderNumber phải là mã ĐÃ TỒN TẠI trong order_service
+     * Nếu test thủ công, cần tạo order trước hoặc dùng orderNumber có sẵn
      */
     @PostMapping("/api/create")
     @ResponseBody
@@ -63,25 +52,26 @@ public class PaymentTestController {
             @RequestParam("customerName") String customerName,
             @RequestParam("customerEmail") String customerEmail,
             @RequestParam("amount") BigDecimal amount,
+            @RequestParam("orderNumber") String orderNumber, // ⚠️ User nhập thủ công
             @RequestParam("description") String description
     ) {
         log.info("=".repeat(60));
         log.info("🧪 TEST - Creating payment");
         log.info("   - Customer: {} ({})", customerName, customerEmail);
         log.info("   - Amount: {} VND", amount);
+        log.info("   - Order Number: {}", orderNumber);
         log.info("   - Description: {}", description);
         log.info("=".repeat(60));
 
-        // Tạo request
+        // Tạo request với orderNumber từ user
         SePayCreateRequest request = SePayCreateRequest.builder()
                 .amount(amount)
+                .referenceCode(orderNumber) // ✅ Dùng orderNumber từ form
                 .description(description)
-                .referenceCode(generateTestReferenceCode())
                 .returnUrl("http://localhost:8083/payment/success")
                 .cancelUrl("http://localhost:8083/payment/cancel")
                 .build();
 
-        // Gọi service (KHÔNG gọi API SePay thật, chỉ tạo local)
         SePayCreateResponse response = sePayClient.createPayment(request);
 
         log.info("=".repeat(60));
@@ -91,23 +81,14 @@ public class PaymentTestController {
         log.info("   - QR Code URL: {}", response.getQrCodeUrl());
         log.info("=".repeat(60));
         log.info("⏳ Waiting for user to transfer money...");
-        log.info("📱 User should scan QR code or transfer manually");
+        log.info("📱 User must include '{}' in transfer content", orderNumber);
+        log.info("   Example: '{}'", orderNumber);
         log.info("🔔 SePay will send webhook when payment detected");
         log.info("=".repeat(60));
 
         return response;
     }
 
-    /**
-     * Generate test reference code
-     */
-    private String generateTestReferenceCode() {
-        return "TEST" + System.currentTimeMillis() % 100000000L;
-    }
-
-    /**
-     * Trang success (sau khi thanh toán thành công)
-     */
     @GetMapping("/success")
     public String paymentSuccess(Model model) {
         log.info("✅ User redirected to success page");
@@ -116,9 +97,6 @@ public class PaymentTestController {
         return "payment-result";
     }
 
-    /**
-     * Trang cancel (khi user hủy thanh toán)
-     */
     @GetMapping("/cancel")
     public String paymentCancel(Model model) {
         log.warn("⚠️ User cancelled payment");

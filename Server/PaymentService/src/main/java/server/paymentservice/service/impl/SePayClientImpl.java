@@ -111,7 +111,7 @@ public class SePayClientImpl implements SePayClient {
      */
     private String generateVietQRUrl(int amount, String transferContent) {
         // MB Bank BIN code
-        String bankBin = "970436";
+        String bankBin = "970422";
         String template = "compact"; // hoặc "print", "compact2"
         
         return String.format(
