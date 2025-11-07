@@ -101,6 +101,8 @@ public class PaymentServiceImpl implements PaymentService {
                 .paymentUrl(sePayResponse.getPaymentUrl())
                 .qrCodeUrl(sePayResponse.getQrCodeUrl())
                 .sepayTransactionIdOut(sePayResponse.getTransactionId())
+                .sepayTransactionId(Long.valueOf(sePayResponse.getTransactionId())) // THÊM DÒNG NÀY
+                .sepayReferenceCode(normalizedOrderNumber) // Lưu reference code đã gửi
                 .build();
                 
         payment = paymentRepository.save(payment);
