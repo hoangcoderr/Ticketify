@@ -2,11 +2,14 @@ package spring.ticketservice.service.Impl;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import server.commonevents.events.evencommon.TicketRefundRequestedEvent;
+import spring.ticketservice.config.RabbitMQConfig;
 import spring.ticketservice.contanst.TicketStatus;
 import spring.ticketservice.dto.request.TicketRefundRequest;
 import spring.ticketservice.dto.response.TicketInfoResponse;
@@ -14,6 +17,7 @@ import spring.ticketservice.dto.response.TicketRefundResponse;
 import spring.ticketservice.dto.response.TicketResponse;
 import spring.ticketservice.entity.TicketEntity;
 import spring.ticketservice.entity.TicketQrCodeEntity;
+import spring.ticketservice.entity.TicketTypeEntity;
 import spring.ticketservice.exception.TicketAlreadyCancelledException;
 import spring.ticketservice.exception.TicketAlreadyRefundedException;
 import spring.ticketservice.exception.TicketAlreadyUsedException;
@@ -44,6 +48,7 @@ public class TicketServiceImpl implements TicketService {
     private final TicketTypeRepository ticketTypeRepository;
     private final TicketMapper ticketMapper;
     private final TicketQrCodeMapper ticketQrCodeMapper;
+    private final RabbitTemplate rabbitTemplate;
     private static final int REFUND_BATCH_SIZE = 500;
 
     @Override
@@ -99,13 +104,38 @@ public class TicketServiceImpl implements TicketService {
             throw new TicketAlreadyCancelledException(ticket.getId());
         }
 
-        int affected = ticketTypeRepository.refundSoldTickets(ticket.getTicketTypeId(), 1);
-        if (affected == 0) {
-            throw new TicketTypeNotFoundException(ticket.getTicketTypeId());
-        }
+        // Lấy thông tin loại vé để tính refundAmount
+        TicketTypeEntity ticketType = ticketTypeRepository.findById(ticket.getTicketTypeId())
+                .orElseThrow(() -> new TicketTypeNotFoundException(ticket.getTicketTypeId()));
 
+        // Cập nhật trạng thái vé
         ticket.setStatus(TicketStatus.REFUNDED);
         ticketRepository.save(ticket);
+
+        // Hoàn trả số lượng vé đã bán
+        int affected = ticketTypeRepository.refundSoldTickets(ticket.getTicketTypeId(), 1);
+        if (affected == 0) {
+            log.error("Không thể cập nhật kho vé cho ticketTypeId: {}", ticket.getTicketTypeId());
+        }
+
+        // Publish event để PaymentService xử lý hoàn tiền
+        TicketRefundRequestedEvent event = TicketRefundRequestedEvent.builder()
+                .ticketId(ticket.getId())
+                .orderId(ticket.getOrderId())
+                .customerId(ticket.getOwnerUserId())
+                .refundAmount(ticketType.getPrice())
+                .currency(ticketType.getCurrency())
+                .reason(request.getRefundReason())
+                .build();
+
+        rabbitTemplate.convertAndSend(
+                RabbitMQConfig.TICKET_EXCHANGE_NAME,
+                RabbitMQConfig.TICKET_REFUND_REQUESTED_ROUTING_KEY,
+                event
+        );
+
+        log.info("Published TicketRefundRequestedEvent for ticket: {}, order: {}, amount: {} {}",
+                ticket.getId(), ticket.getOrderId(), ticketType.getPrice(), ticketType.getCurrency());
 
         return new TicketRefundResponse(
                 ticket.getId(),

@@ -1,0 +1,37 @@
+package server.paymentservice.service;
+
+import server.paymentservice.dto.request.PayoutRequest;
+import server.paymentservice.dto.response.PayoutResponse;
+
+/**
+ * Service xử lý rút tiền cho người tổ chức sự kiện
+ */
+public interface PayoutService {
+    
+    /**
+     * Tạo yêu cầu rút tiền
+     * Flow:
+     * 1. Validate quyền sở hữu (gọi EventService)
+     * 2. Tính toán revenue, fee, net amount
+     * 3. Lưu PayoutRequest với status=PENDING
+     * 4. Publish PayoutRequestCreatedEvent
+     * 
+     * @param request request từ API
+     * @param organizerId ID người tổ chức (từ X-User-Id header)
+     * @return PayoutResponse
+     */
+    PayoutResponse createPayoutRequest(PayoutRequest request, String organizerId);
+    
+    /**
+     * Xử lý webhook từ SePay khi rút tiền hoàn tất
+     * Flow:
+     * 1. Tìm PayoutRequest theo sepayPayoutTransactionId
+     * 2. Cập nhật status=COMPLETED
+     * 3. Cập nhật EventRevenue (totalPayout)
+     * 4. Publish PayoutCompletedEvent
+     * 
+     * @param payoutTransactionId ID giao dịch từ SePay
+     * @param status trạng thái từ webhook
+     */
+    void handlePayoutWebhook(String payoutTransactionId, String status);
+}

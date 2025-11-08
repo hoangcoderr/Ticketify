@@ -20,8 +20,8 @@ CREATE TABLE payments (
 
     -- Customer information
                           customer_id VARCHAR(64), -- Reference to user_service.users
-                          customer_email VARCHAR(128) NOT NULL,
-                          customer_name VARCHAR(128) NOT NULL,
+                          customer_email VARCHAR(128) ,
+                          customer_name VARCHAR(128) ,
                           customer_phone VARCHAR(32),
 
     -- Amount information

@@ -20,6 +20,7 @@ import java.util.List;
 public class OrderResponse {
 
     private String orderId;
+    private String orderNumber;
     private String status;
     private String currency;
     private String eventId;

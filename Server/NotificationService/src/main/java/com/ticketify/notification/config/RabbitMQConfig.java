@@ -15,6 +15,8 @@ public class RabbitMQConfig {
     // --- Tên Exchange ---
     public static final String USER_EXCHANGE_NAME = "user_exchange";
     public static final String ORDER_EXCHANGE_NAME = "order_exchange";
+    public static final String EVENT_EXCHANGE_NAME = "event_exchange";
+    public static final String PAYMENT_EXCHANGE_NAME = "payment_exchange";
 
     // --- Tên Queue & Routing Key cho User ---
     public static final String USER_REGISTERED_QUEUE = "q.notification.user_registered";
@@ -26,11 +28,17 @@ public class RabbitMQConfig {
     public static final String ORDER_FAILED_QUEUE = "q.notification.order_failed";
     public static final String ORDER_FAILED_ROUTING_KEY = "order.failed";
 
-    public static final String EVENT_EXCHANGE_NAME = "event_exchange";
-
-    // Queue cho Event Cancelled
+    // --- Tên Queue & Routing Key cho Event ---
     public static final String EVENT_CANCELLED_QUEUE = "q.notification.event_cancelled";
     public static final String EVENT_CANCELLED_ROUTING_KEY = "event.cancelled";
+
+    // --- Tên Queue & Routing Key cho Payment/Refund ---
+    public static final String REFUND_COMPLETED_QUEUE = "q.notification.refund_completed";
+    public static final String REFUND_COMPLETED_ROUTING_KEY = "payment.refund.completed";
+
+    // --- Tên Queue & Routing Key cho Payment/Payout ---
+    public static final String PAYOUT_COMPLETED_QUEUE = "q.notification.payout_completed";
+    public static final String PAYOUT_COMPLETED_ROUTING_KEY = "payment.payout.completed";
 
     // Bean chuyển đổi JSON
     @Bean
@@ -95,8 +103,23 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public TopicExchange paymentExchange() {
+        return new TopicExchange(PAYMENT_EXCHANGE_NAME, true, false);
+    }
+
+    @Bean
     public Queue eventCancelledQueue() {
         return new Queue(EVENT_CANCELLED_QUEUE, true);
+    }
+
+    @Bean
+    public Queue refundCompletedQueue() {
+        return new Queue(REFUND_COMPLETED_QUEUE, true);
+    }
+
+    @Bean
+    public Queue payoutCompletedQueue() {
+        return new Queue(PAYOUT_COMPLETED_QUEUE, true);
     }
 
     @Bean
@@ -105,5 +128,21 @@ public class RabbitMQConfig {
                 .bind(eventCancelledQueue)
                 .to(eventExchange)
                 .with(EVENT_CANCELLED_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding refundCompletedBinding(Queue refundCompletedQueue, TopicExchange paymentExchange) {
+        return BindingBuilder
+                .bind(refundCompletedQueue)
+                .to(paymentExchange)
+                .with(REFUND_COMPLETED_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding payoutCompletedBinding(Queue payoutCompletedQueue, TopicExchange paymentExchange) {
+        return BindingBuilder
+                .bind(payoutCompletedQueue)
+                .to(paymentExchange)
+                .with(PAYOUT_COMPLETED_ROUTING_KEY);
     }
 }

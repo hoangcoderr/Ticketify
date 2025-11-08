@@ -68,6 +68,7 @@ public class OrderServiceImpl implements OrderService {
     private final EventSessionClient eventSessionClient;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public OrderResponse createOrder(CreateOrderRequest request, String customerId) {
         Map<String, TicketTypeDetailResponse> ticketDetailsMap = fetchTicketPrices(request.getItems());
         log.debug("Đã lấy giá/tên cho {} loại vé", ticketDetailsMap.size());
@@ -148,8 +149,6 @@ public class OrderServiceImpl implements OrderService {
                 request.getReason() != null ? request.getReason() : "User requested cancellation"
         );
     }
-
-    @Transactional(rollbackFor = Exception.class)
     public OrderEntity saveOrderInTransaction(
             CreateOrderRequest request, String customerId,
             Map<String, TicketTypeDetailResponse> ticketDetailsMap,
@@ -183,14 +182,15 @@ public class OrderServiceImpl implements OrderService {
             orderItem.setOrderId(orderId);
             orderItem.setTicketTypeId(itemReq.getTicketTypeId());
             orderItem.setTicketTypeName(validatedItem.getTicketName());
-            orderItem.setUnitPrice(validatedItem.getPrice());
             orderItem.setQuantity(itemReq.getQuantity());
+            orderItem.setUnitPrice(validatedItem.getPrice());
             orderItem.setTotalPrice(validatedItem.getPrice().multiply(BigDecimal.valueOf(itemReq.getQuantity())));
             return orderItem;
         }).collect(Collectors.toList());
         orderItemRepository.saveAll(orderItems);
         OrderCreatedEvent event = OrderCreatedEvent.builder()
                 .orderId(orderId)
+                .orderNumber(savedOrder.getOrderNumber())
                 .customerId(customerId)
                 .customerEmail(request.getCustomerEmail())
                 .totalAmount(totalAmount)

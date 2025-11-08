@@ -13,6 +13,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class OrderCreatedEvent {
     private String orderId;
+    private String orderNumber;
     private String customerId;
     private String customerEmail;
     private BigDecimal totalAmount;

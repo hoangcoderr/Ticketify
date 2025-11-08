@@ -158,9 +158,8 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/payment_service?useSSL=false&allowPublicKeyRetrieval=true
       - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
-      - SEPAY_API_BASE-URL=https://api.sepay.vn # Có thể chuyển vào .env
-      - SEPAY_API_KEY=${SEPAY_API_KEY}           # Lấy từ .env
-      - SEPAY_WEBHOOK_API-KEY=${SEPAY_WEBHOOK_KEY} # Lấy từ .env
+      - SEPAY_WEBHOOK_KEY=${SEPAY_WEBHOOK_KEY:-YOUR_DEFAULT_WEBHOOK_KEY}
+
       - SERVER_PORT=8083
     depends_on:
       rabbitmq:
@@ -169,6 +168,12 @@ services:
         condition: service_healthy
       mysql-db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "--quiet", "http://localhost:8083/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
 
   order-service:
     build:

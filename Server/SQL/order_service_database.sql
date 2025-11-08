@@ -13,6 +13,7 @@ DROP TABLE IF EXISTS order_items;
 -- =========================
 CREATE TABLE orders (
                         id                  VARCHAR(255) PRIMARY KEY,
+                        order_number VARCHAR(255),
     -- Customer
                         customer_user_id    VARCHAR(255),
                         customer_email      VARCHAR(255) NOT NULL,
@@ -63,6 +64,7 @@ CREATE TABLE orders (
                         INDEX idx_session_id        (session_id),
                         INDEX idx_status            (status),
                         INDEX idx_created_at        (created_at),
+                        Index idx_order_number       (order_number),
                         INDEX idx_event_date        (event_date)
 );
 create table order_items (

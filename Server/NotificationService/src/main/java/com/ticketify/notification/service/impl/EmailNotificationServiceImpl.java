@@ -235,4 +235,11 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
         // Enum 'BOOKING_EXPIRED' đã có trong DB
         return createAndSendNotification(request, TemplateType.BOOKING_EXPIRED);
     }
+
+    @Override
+    @Transactional
+    public EmailNotificationResponse sendRefundSuccessEmail(EmailNotificationRequest request) {
+        log.info("Tạo thông báo [Hoàn tiền thành công] cho: {}", request.getRecipientEmail());
+        return createAndSendNotification(request, TemplateType.REFUND_SUCCESS);
+    }
 }
