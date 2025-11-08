@@ -1,5 +1,6 @@
 package com.ticketify.event.service.impl;
 
+import com.ticketify.event.config.RabbitMQConfig;
 import com.ticketify.event.dto.request.EventCancelRequest;
 import com.ticketify.event.dto.request.EventImageRequest;
 import com.ticketify.event.dto.request.EventRequest;
@@ -20,20 +21,29 @@ import com.ticketify.event.repository.EventSessionRepository;
 import com.ticketify.event.repository.OrganizerRepository;
 import com.ticketify.event.repository.VenueRepository;
 import com.ticketify.event.service.EventService;
+import com.ticketify.event.service.FileUploadService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
+import server.commonevents.events.evencommon.EventCancelledEvent;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
+@Slf4j
 public class EventServiceImpl implements EventService {
 
     private final EventRepository eventRepository;
@@ -42,11 +52,14 @@ public class EventServiceImpl implements EventService {
     private final OrganizerRepository organizerRepository;
     private final EventImageRepository eventImageRepository;
     private final EventSessionRepository eventSessionRepository;
+    private final RabbitTemplate rabbitTemplate;
 
+    private final FileUploadService fileUploadService;
     @Override
-    public EventCreateResponse createEvent(EventRequest request) {
+    public EventCreateResponse createEvent(EventRequest request, MultipartFile mainImageFile) {
         // Validate references exist
         validateReferences(request.getCategoryId(), request.getVenueId(), request.getOrganizerId());
+        String mainImageUrl = fileUploadService.uploadFile(mainImageFile);
 
         EventEntity event = new EventEntity();
         event.setId(generateEventId());
@@ -55,9 +68,12 @@ public class EventServiceImpl implements EventService {
         event.setCategoryId(request.getCategoryId());
         event.setVenueId(request.getVenueId());
         event.setOrganizerId(request.getOrganizerId());
-        event.setMainImageUrl(request.getMainImageUrl());
+//        event.setMainImageUrl(request.getMainImageUrl());
+        event.setMainImageUrl(mainImageUrl);
         event.setConfirmationMessage(request.getConfirmationMessage());
         event.setStatus(request.getStatus());
+
+
 
         if (request.getStatus() == EventEntity.EventStatus.PUBLISHED) {
             event.setPublishedAt(LocalDateTime.now());
@@ -154,6 +170,13 @@ public class EventServiceImpl implements EventService {
             throw new EventNotFoundException(id);
         }
         eventRepository.deleteById(id);
+    }
+
+    @Override
+    public EventInfoResponse getEventInfoById(String id) {
+        EventEntity eventEntity = eventRepository.findById(id)
+                .orElseThrow(() -> new EventNotFoundException(id));
+        return new EventInfoResponse(eventEntity.getId(), eventEntity.getTitle());
     }
 
     private String generateEventId() {
@@ -330,6 +353,14 @@ public class EventServiceImpl implements EventService {
         event.setCancellationReason(request.getCancellationReason());
         
         EventEntity savedEvent = eventRepository.save(event);
+        EventCancelledEvent eventPayload = EventCancelledEvent.builder()
+                .eventId(savedEvent.getId())
+                .eventName(savedEvent.getTitle())
+                .reason(savedEvent.getCancellationReason())
+                .build();
+
+        // Gửi sự kiện sau khi DB commit
+        publishEventAfterCommit("event.cancelled", eventPayload);
         
         return new EventStatusResponse(
                 savedEvent.getId(),
@@ -338,6 +369,22 @@ public class EventServiceImpl implements EventService {
                 savedEvent.getCancellationReason(),
                 savedEvent.getUpdatedAt()
         );
+    }
+    private void publishEventAfterCommit(String routingKey, Object event) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    String exchange = RabbitMQConfig.EVENT_EXCHANGE_NAME;
+                    log.info("Transaction commited. Publishing event [{}] to exchange [{}]: {}",
+                            routingKey, exchange, event);
+                    rabbitTemplate.convertAndSend(exchange, routingKey, event);
+                } catch (Exception e) {
+                    log.error("LỖI: Không thể gửi sự kiện {} sau khi commit: {}",
+                            routingKey, e.getMessage());
+                }
+            }
+        });
     }
 
     @Override
@@ -405,29 +452,43 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    public EventImageResponse addEventImage(String eventId, EventImageRequest request) {
-        // Validate event exists
+    @Transactional
+    public List<EventImageResponse> addEventImages(String eventId, MultipartFile[] imageFiles) {
+        // Kiểm tra event tồn tại (nên giữ lại)
         if (!eventRepository.existsById(eventId)) {
             throw new EventNotFoundException(eventId);
         }
+        if (imageFiles == null || imageFiles.length == 0) {
+            log.warn("Không có file nào được chọn để upload cho eventId: {}", eventId);
+            return new ArrayList<>(); // Trả về danh sách rỗng
+        }
+        List<EventImageResponse> savedImagesList = new ArrayList<>();
+        for (MultipartFile file : imageFiles) {
+            if (file.isEmpty()) {
+                log.warn("Bỏ qua một file rỗng trong mảng upload.");
+                continue; // Bỏ qua file rỗng và tiếp tục
+            }
 
-        // Generate new image ID
-        String nextId = generateImageId();
+            try {
+                String imageUrl = fileUploadService.uploadFile(file);
+                EventImageEntity imageEntity = new EventImageEntity();
+                imageEntity.setId(generateImageId());
+                imageEntity.setEventId(eventId);
+                imageEntity.setImageUrl(imageUrl);
+                EventImageEntity savedImage = eventImageRepository.save(imageEntity);
+                savedImagesList.add(new EventImageResponse(
+                        savedImage.getId(),
+                        savedImage.getEventId(),
+                        savedImage.getImageUrl(),
+                        savedImage.getUploadedAt()
+                ));
 
-        // Create new image entity
-        EventImageEntity imageEntity = new EventImageEntity();
-        imageEntity.setId(nextId);
-        imageEntity.setEventId(eventId);
-        imageEntity.setImageUrl(request.getImageUrl());
-
-        EventImageEntity savedImage = eventImageRepository.save(imageEntity);
-
-        return new EventImageResponse(
-                savedImage.getId(),
-                savedImage.getEventId(),
-                savedImage.getImageUrl(),
-                savedImage.getUploadedAt()
-        );
+            } catch (Exception e) {
+                log.error("Upload thất bại cho file: {} (EventID: {}). Lỗi: {}",
+                        file.getOriginalFilename(), eventId, e.getMessage());
+            }
+        }
+        return savedImagesList;
     }
 
     @Override
@@ -451,16 +512,13 @@ public class EventServiceImpl implements EventService {
     // Session management methods
     @Override
     public EventSessionsListResponse getEventSessions(String eventId) {
-        // Validate event exists
-        if (!eventRepository.existsById(eventId)) {
-            throw new EventNotFoundException(eventId);
-        }
-
+       EventEntity eventEntity = eventRepository.findById(eventId).orElseThrow(() -> new EventNotFoundException(eventId));
+       String eventTitle = eventEntity.getTitle();
     List<EventSessionEntity> sessions = eventSessionRepository.findByEventIdOrderByStartDatetimeAsc(eventId);
     List<EventSessionResponse> sessionResponses = sessions.stream()
         .map(session -> new EventSessionResponse(
             session.getId(),
-            session.getEventId(),
+            session.getEventId(), eventTitle,
             session.getSessionName(),
             session.getStartDatetime(),
             session.getEndDatetime(),
@@ -476,10 +534,9 @@ public class EventServiceImpl implements EventService {
 
     @Override
     public EventSessionResponse createEventSession(String eventId, EventSessionRequest request) {
-        // Validate event exists
-        if (!eventRepository.existsById(eventId)) {
-            throw new EventNotFoundException(eventId);
-        }
+
+        EventEntity eventEntity = eventRepository.findById(eventId).orElseThrow(() -> new EventNotFoundException(eventId));
+
 
         // Validate datetime logic
         validateSessionDates(request);
@@ -498,6 +555,7 @@ public class EventServiceImpl implements EventService {
     sessionEntity.setId(nextSessionId);
         sessionEntity.setEventId(eventId);
         sessionEntity.setSessionName(request.getSessionName());
+        sessionEntity.setEventName(eventEntity.getTitle());
         sessionEntity.setStartDatetime(request.getStartDatetime());
         sessionEntity.setEndDatetime(request.getEndDatetime());
         sessionEntity.setSaleStartDatetime(request.getSaleStartDatetime());
@@ -507,7 +565,7 @@ public class EventServiceImpl implements EventService {
 
     return new EventSessionResponse(
         savedSession.getId(),
-        savedSession.getEventId(),
+        savedSession.getEventId(), savedSession.getEventName(),
         savedSession.getSessionName(),
         savedSession.getStartDatetime(),
         savedSession.getEndDatetime(),
@@ -525,7 +583,7 @@ public class EventServiceImpl implements EventService {
 
     return new EventSessionResponse(
         session.getId(),
-        session.getEventId(),
+        session.getEventId(), session.getEventName(),
         session.getSessionName(),
         session.getStartDatetime(),
         session.getEndDatetime(),
@@ -555,7 +613,7 @@ public class EventServiceImpl implements EventService {
 
     return new EventSessionResponse(
         savedSession.getId(),
-        savedSession.getEventId(),
+        savedSession.getEventId(), savedSession.getEventName(),
         savedSession.getSessionName(),
         savedSession.getStartDatetime(),
         savedSession.getEndDatetime(),

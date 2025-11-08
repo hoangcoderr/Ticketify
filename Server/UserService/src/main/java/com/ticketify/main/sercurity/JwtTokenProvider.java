@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -26,6 +27,8 @@ public class JwtTokenProvider {
 
     public String generateToken(CustomUserDetails user) {
         Map<String, Object> claims = new HashMap<>();
+        claims.put("id", user.getUser().getUserId()); // <-- Bắt buộc phải có
+        claims.put("name", user.getUsername()); // <-- Bắt buộc phải có
         var expirationThirtyMinutes = new Date(System.currentTimeMillis() + 1000 * jwtExpirationDate);
         String roleName = "ROLE_" + user.getUser().getRole().name();
         return Jwts.builder()
@@ -41,7 +44,7 @@ public class JwtTokenProvider {
     }
 
     private SecretKey getSignKey() {
-        return Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret));
+        return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
 
     public String extractUserId(String token) {

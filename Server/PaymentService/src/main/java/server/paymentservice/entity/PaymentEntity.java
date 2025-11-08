@@ -31,6 +31,9 @@ public class PaymentEntity {
     @Column(length = 64)
     private String normalizedOrderNumber;
 
+    @Column
+    private String customerId;
+
     @Column(length = 128)
     private String customerName;
 
@@ -101,6 +104,18 @@ public class PaymentEntity {
 
     @Column(columnDefinition = "TEXT")
     private String sepayRawPayload;
+
+    // Huy tạo thêm nha
+    @Column(name = "payment_url")
+    private String paymentUrl; // Link thanh toán cho Frontend
+
+    @Column(name = "qr_code_url")
+    private String qrCodeUrl; // Link QR cho Frontend
+
+    // ID giao dịch do SePay cung cấp (khi tạo)
+    @Column(name = "sepay_transaction_id_out")
+
+    private String sepayTransactionIdOut;
 
     @PrePersist
     public void prePersist() {

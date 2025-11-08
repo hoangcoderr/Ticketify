@@ -7,6 +7,7 @@ public class PaymentMapper {
     private PaymentMapper() {}
 
     public static PaymentResponse toResponse(PaymentEntity entity) {
+        if (entity == null) return null;
         return PaymentResponse.builder()
                 .id(entity.getId())
                 .paymentReference(entity.getPaymentReference())
@@ -22,6 +23,8 @@ public class PaymentMapper {
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .completedAt(entity.getCompletedAt())
+                .paymentUrl(entity.getPaymentUrl())
+                .qrCodeUrl(entity.getQrCodeUrl())
                 .build();
     }
 }

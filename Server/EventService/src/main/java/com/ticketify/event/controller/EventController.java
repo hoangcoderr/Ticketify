@@ -1,16 +1,22 @@
 package com.ticketify.event.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.ticketify.event.dto.request.EventRequest;
 import com.ticketify.event.dto.request.EventUpdateRequest;
 import com.ticketify.event.dto.response.*;
 import com.ticketify.event.entity.EventEntity;
 import com.ticketify.event.service.EventService;
 import jakarta.validation.Valid;
+import jakarta.ws.rs.BadRequestException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/events")
@@ -18,6 +24,11 @@ import org.springframework.web.bind.annotation.*;
 public class EventController {
 
     private final EventService eventService;
+
+    @GetMapping   ("/getById/{eventId}")
+    public ResponseEntity<BaseResponse<EventInfoResponse>> getById(@PathVariable String eventId) {
+        return ResponseFactory.ok(eventService.getEventInfoById(eventId));
+    }
 
     @GetMapping
     public ResponseEntity<BaseResponse<EventsListResponse>> getEvents(
@@ -40,10 +51,22 @@ public class EventController {
         return ResponseFactory.ok(events);
     }
 
-    @PostMapping
-    public ResponseEntity<BaseResponse<EventCreateResponse>> createEvent(@Valid @RequestBody EventRequest request) {
-        EventCreateResponse event = eventService.createEvent(request);
-        return ResponseFactory.ok(event);
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<BaseResponse<EventCreateResponse>> createEvent(
+            @RequestParam("eventData") String eventDataJson,
+            @RequestPart("mainImage") MultipartFile mainImageFile
+    ) {
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            mapper.registerModule(new JavaTimeModule()); // Nếu dùng LocalDateTime
+            EventRequest request = mapper.readValue(eventDataJson, EventRequest.class);
+
+            // Validate manually nếu cần
+            EventCreateResponse event = eventService.createEvent(request, mainImageFile);
+            return ResponseFactory.ok(event);
+        } catch (JsonProcessingException e) {
+            throw new BadRequestException("Invalid JSON format: " + e.getMessage());
+        }
     }
 
     @GetMapping("/{eventId}")

@@ -107,7 +107,7 @@ MAIL_PASSWORD=your_app_password
 
 ### 3. Build and Run
 ```bash
-cd NotificationService
+cd Dockerfile
 mvn clean install
 mvn spring-boot:run
 ```

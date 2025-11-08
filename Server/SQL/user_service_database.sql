@@ -1,82 +1,22 @@
--- =============================================
--- USER SERVICE DATABASE SCHEMA
--- =============================================
--- Database for User Management Microservice
--- Handles user authentication, authorization, and profile management
+drop database if exists user_service;
+     create database user_service;
+use user_service;
+-- 1. Xóa các bảng cũ của user_service (CẢNH BÁO: Mất dữ liệu)
+DROP TABLE IF EXISTS email_verification_tokens, password_reset_tokens, user_sessions, users;
 
-CREATE DATABASE IF NOT EXISTS user_service;
-USE user_service;
-
--- =============================================
--- USERS TABLE
--- =============================================
+-- 2. Tạo bảng USERS mới khớp với UserEntity (com.ticketify.main.entity)
 CREATE TABLE users (
-    id VARCHAR(255) NOT NULL PRIMARY KEY,
-    email VARCHAR(255) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
-    _name VARCHAR(200) NOT NULL,
-    phone_number VARCHAR(20),
-    date_of_birth DATE,
-    gender ENUM('MALE', 'FEMALE', 'OTHER'),
-    profile_image_url VARCHAR(500),
-    email_verified BOOLEAN DEFAULT FALSE,
-    phone_verified BOOLEAN DEFAULT FALSE,
-    is_active BOOLEAN DEFAULT TRUE,
-    last_login_at TIMESTAMP NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_email (email),
-    INDEX idx_phone (phone_number)
-);
+                       user_id VARCHAR(255) NOT NULL PRIMARY KEY, -- Khớp với GenerationType.UUID
+                       full_name VARCHAR(255),
+                       password VARCHAR(255) NOT NULL,
+                       email VARCHAR(255) NOT NULL UNIQUE,
+                       phone VARCHAR(255),
+                       role ENUM('USER', 'ADMIN') NOT NULL, -- Giả định Role Enum có 2 giá trị này
+                       created_at TIMESTAMP NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- =============================================
--- EMAIL_VERIFICATION_TOKENS TABLE
--- =============================================
-CREATE TABLE email_verification_tokens (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id VARCHAR(255) NOT NULL,
-    token VARCHAR(255) NOT NULL UNIQUE,
-    expires_at DATETIME NOT NULL,
-    used_at TIMESTAMP NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_token (token),
-    INDEX idx_expires_at (expires_at)
-);
-
--- =============================================
--- PASSWORD_RESET_TOKENS TABLE
--- =============================================
-CREATE TABLE password_reset_tokens (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id VARCHAR(255) NOT NULL,
-    token VARCHAR(255) NOT NULL UNIQUE,
-    expires_at DATETIME NOT NULL,
-    used_at TIMESTAMP NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_token (token),
-    INDEX idx_expires_at (expires_at)
-);
-
--- =============================================
--- USER_SESSIONS TABLE
--- =============================================
-CREATE TABLE user_sessions (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id VARCHAR(255) NOT NULL,
-    session_token VARCHAR(500) NOT NULL UNIQUE,
-    device_info TEXT,
-    ip_address VARCHAR(45),
-    user_agent TEXT,
-    expires_at DATETIME NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    last_accessed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_session_token (session_token),
-    INDEX idx_user_id (user_id),
-    INDEX idx_expires_at (expires_at)
-);
+-- 3. Tạo bảng PASSWORDS mới khớp với PasswordEntity
+CREATE TABLE passwords (
+                           id VARCHAR(255) NOT NULL PRIMARY KEY,
+                           pass VARCHAR(255) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

@@ -1,17 +1,23 @@
 package server.paymentservice.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import server.paymentservice.dto.request.PaymentCreateRequest;
+import server.paymentservice.dto.request.SePayCreateRequest;
+import server.paymentservice.dto.response.PaymentResponse;
+import server.paymentservice.dto.response.SePayCreateResponse;
 import server.paymentservice.entity.PaymentEntity;
 import server.paymentservice.entity.PaymentMethod;
 import server.paymentservice.entity.PaymentStatus;
 import server.paymentservice.repository.PaymentRepository;
 import server.paymentservice.service.PaymentService;
+import server.paymentservice.service.SePayClient;
 
 import java.text.Normalizer;
 import java.time.LocalDateTime;
@@ -20,19 +26,65 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class PaymentServiceImpl implements PaymentService {
 
     private final PaymentRepository paymentRepository;
-
+    private final SePayClient sePayClient;
+    
+    @Value("${payment.bank.account-number}")
+    private String bankAccountNumber;
+    
+    @Value("${payment.bank.name}")
+    private String bankName;
+    
+    @Value("${payment.bank.account-holder}")
+    private String bankAccountHolder;
+    
     @Override
     @Transactional
-    public PaymentEntity create(PaymentCreateRequest request) {
-        String orderNumberRaw = StringUtils.hasText(request.getOrderNumber()) ? request.getOrderNumber().trim() : null;
+    public PaymentResponse create(PaymentCreateRequest request) {
+        log.info("=".repeat(60));
+        log.info("💳 Creating payment for order: {}", request.getOrderId());
+        log.info("   - Amount: {} {}", request.getAmount(), request.getCurrency());
+        log.info("=".repeat(60));
+        
+        // 1. Chuẩn hóa Order Number (nội dung chuyển khoản)
+        String orderNumberRaw = StringUtils.hasText(request.getOrderNumber()) 
+                ? request.getOrderNumber().trim() 
+                : null;
+                
         if (!StringUtils.hasText(orderNumberRaw)) {
             orderNumberRaw = defaultOrderNumber();
         }
+        
         String normalizedOrderNumber = sanitizeReference(orderNumberRaw);
+        
+        log.info("📋 Order Number:");
+        log.info("   - Raw: {}", orderNumberRaw);
+        log.info("   - Normalized: {}", normalizedOrderNumber);
+        
+        // 2. Gọi SePay để tạo payment info (LOCAL - không gọi API external)
+        SePayCreateRequest sePayRequest = SePayCreateRequest.builder()
+                .amount(request.getAmount())
+                .referenceCode(normalizedOrderNumber)
+                .description(request.getOrderInfo())
+                .returnUrl(request.getReturnUrl())
+                .cancelUrl(request.getCancelUrl())
+                .build();
 
+        SePayCreateResponse sePayResponse = sePayClient.createPayment(sePayRequest);
+
+        if (sePayResponse == null || !StringUtils.hasText(sePayResponse.getQrCodeUrl())) {
+            log.error("❌ Failed to create payment info from SePay");
+            throw new RuntimeException("Không thể tạo thông tin thanh toán từ SePay");
+        }
+        
+        log.info("✅ SePay payment info created:");
+        log.info("   - Transaction ID: {}", sePayResponse.getTransactionId());
+        log.info("   - QR Code URL: {}", sePayResponse.getQrCodeUrl());
+        
+        // 3. Tạo Payment Entity (lưu vào DB)
         PaymentEntity payment = PaymentEntity.builder()
                 .paymentReference(generateReference())
                 .orderId(request.getOrderId())
@@ -44,11 +96,50 @@ public class PaymentServiceImpl implements PaymentService {
                 .amount(request.getAmount())
                 .currency(request.getCurrency())
                 .status(PaymentStatus.PENDING)
-                .orderId(request.getOrderId())
                 .paymentMethod(parseMethod(request.getPaymentMethod()))
                 .expiresAt(LocalDateTime.now().plusMinutes(15))
+                .paymentUrl(sePayResponse.getPaymentUrl())
+                .qrCodeUrl(sePayResponse.getQrCodeUrl())
+                .sepayTransactionIdOut(sePayResponse.getTransactionId())
+                .sepayTransactionId(Long.valueOf(sePayResponse.getTransactionId())) // THÊM DÒNG NÀY
+                .sepayReferenceCode(normalizedOrderNumber) // Lưu reference code đã gửi
                 .build();
-        return paymentRepository.save(payment);
+                
+        payment = paymentRepository.save(payment);
+        
+        log.info("✅ Payment record saved:");
+        log.info("   - Payment ID: {}", payment.getId());
+        log.info("   - Payment Reference: {}", payment.getPaymentReference());
+        log.info("   - Status: {}", payment.getStatus());
+        log.info("=".repeat(60));
+        log.info("⏳ Waiting for user to transfer money...");
+        log.info("📱 User should scan QR code or transfer manually to:");
+        log.info("   - Bank: {}", bankName);
+        log.info("   - Account: {}", bankAccountNumber);
+        log.info("   - Holder: {}", bankAccountHolder);
+        log.info("   - Content: {}", normalizedOrderNumber);
+        log.info("🔔 SePay will send webhook when payment detected");
+        log.info("=".repeat(60));
+        
+        // 4. Trả về PaymentResponse cho frontend
+        return PaymentResponse.builder()
+                .id(payment.getId())
+                .paymentReference(payment.getPaymentReference())
+                .orderId(payment.getOrderId())
+                .orderNumber(payment.getOrderNumber())
+                .customerName(payment.getCustomerName())
+                .customerEmail(payment.getCustomerEmail())
+                .amount(payment.getAmount())
+                .currency(payment.getCurrency())
+                .status(payment.getStatus().name())
+                .paymentMethod(payment.getPaymentMethod().name())
+                .expiresAt(payment.getExpiresAt())
+                .createdAt(payment.getCreatedAt())
+                .updatedAt(payment.getUpdatedAt())
+                .completedAt(payment.getCompletedAt())
+                .paymentUrl(payment.getPaymentUrl())
+                .qrCodeUrl(payment.getQrCodeUrl())
+                .build();
     }
 
     @Override

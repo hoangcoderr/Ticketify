@@ -12,21 +12,16 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ReservationGroupCreateRequest {
-
     @NotBlank
     private String eventId;
-
     @NotBlank
     private String sessionId;
-
     @NotBlank
     private String userId;
-
     @NotNull
     @Size(min = 1)
     @Valid
     private List<ReservationItemRequest> items;
-
     @Min(1)
     @Max(60)
     private Integer holdMinutes = 10;

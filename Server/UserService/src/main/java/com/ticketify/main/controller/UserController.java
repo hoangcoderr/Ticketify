@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("api/v1/users")
+@RequestMapping("api/users")
 public class UserController {
 
     private final UserService userService;
@@ -29,7 +29,7 @@ public class UserController {
         this.userService = userService;
     }
 
-    @PostMapping("/signup")
+    @PostMapping("auth/signup")
     public ResponseEntity<BaseResponse<UserResponse>> signup(@RequestBody UserCreationRequest userCreationRequest){
         return ResponseFactory.ok(userService.createUser(userCreationRequest));
     }

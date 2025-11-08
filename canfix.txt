@@ -1,0 +1,24 @@
+Sửa lại khi mà không thanh toán thì vé đã chuyển vào revered ticket nhưng khi đặt vé lại check vé có sẵn nên bị mất vé
+
+
+
+ :    - Transaction ID: TXN-CD43E36B43E4
+2025-11-07T23:42:23.828+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.service.impl.SePayClientImpl         :    - Amount: 20000 VND
+2025-11-07T23:42:23.828+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.service.impl.SePayClientImpl         :    - Transfer Content: ORD-20251107-234158-79C4712B
+2025-11-07T23:42:23.829+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.service.impl.SePayClientImpl         : Payment info created successfully
+2025-11-07T23:42:23.829+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.service.impl.SePayClientImpl         :    - QR Code: https://img.vietqr.io/image/970422-0971316271-compact.png?amount=20000&addInfo=ORD-20251107-234158-79C4712B&accountName=Le%20Quang%20Huy
+2025-11-07T23:42:23.829+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.controller.PaymentTestController     : ============================================================
+2025-11-07T23:42:23.829+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.controller.PaymentTestController     : ✅ Payment info created:
+2025-11-07T23:42:23.829+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.controller.PaymentTestController     :    - Transaction ID: TXN-CD43E36B43E4
+2025-11-07T23:42:23.830+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.controller.PaymentTestController     :    - Reference Code: ORD-20251107-234158-79C4712B
+2025-11-07T23:42:23.830+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.controller.PaymentTestController     :    - QR Code URL: https://img.vietqr.io/image/970422-0971316271-compact.png?amount=20000&addInfo=ORD-20251107-234158-79C4712B&accountName=Le%20Quang%20Huy
+2025-11-07T23:42:23.830+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.controller.PaymentTestController     : ============================================================
+2025-11-07T23:42:23.830+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.controller.PaymentTestController     : ⏳ Waiting for user to transfer money...
+2025-11-07T23:42:23.830+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.controller.PaymentTestController     : 📱 User must include 'ORD-20251107-234158-79C4712B' in transfer content
+2025-11-07T23:42:23.830+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.controller.PaymentTestController     :    Example: 'ORD-20251107-234158-79C4712B'
+2025-11-07T23:42:23.830+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.controller.PaymentTestController     : 🔔 SePay will send webhook when payment detected
+2025-11-07T23:42:23.830+07:00  INFO 4736 --- [payment-service] [nio-8083-exec-9] s.p.controller.PaymentTestController     : ============================================================
+2025-11-07T23:44:30.277+07:00 DEBUG 4736 --- [payment-service] [io-8083-exec-10] s.p.controller.SePayWebhookController    : SePay webhook raw body hash=ea272154e13bedf031bc5bbf43f256c05b14799a11f3c7e31fa50aa294d2f2bf
+2025-11-07T23:44:30.343+07:00  INFO 4736 --- [payment-service] [io-8083-exec-10] s.p.s.impl.SePayWebhookServiceImpl       : Nhận SePay webhook: id=29502513, referenceCode=FT25312827272369, amount=20000, transferType=in
+2025-11-07T23:44:30.731+07:00  WARN 4736 --- [payment-service] [io-8083-exec-10] s.p.s.impl.SePayWebhookServiceImpl       : Không tìm thấy payment nào khớp với webhook (id=29502513, referenceCode=FT25312827272369, code=null)
+2025-11-07T23:45:06.357+07:00  INFO 4736 --- [payment-service] [trap-executor-0] c.n.d.s.r.aws.ConfigClusterResolver      : Resolving eureka endpoints via configuration

@@ -25,8 +25,8 @@ public class PaymentController {
 
     @PostMapping("/create")
     public ResponseEntity<PaymentResponse> create(@RequestBody PaymentCreateRequest request) {
-        PaymentEntity created = paymentService.create(request);
-        return ResponseEntity.ok(PaymentMapper.toResponse(created));
+        PaymentResponse created = paymentService.create(request);
+        return ResponseEntity.ok(created);
     }
 
     @GetMapping("/{paymentId}")

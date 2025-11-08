@@ -11,6 +11,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/events")
@@ -37,14 +40,15 @@ public class EventImageController {
      * Add a new image to an event
      * POST /api/events/{eventId}/images
      */
-    @PostMapping("/{eventId}/images")
-    public ResponseEntity<BaseResponse<EventImageResponse>> addEventImage(
-            @PathVariable String eventId,
-            @Valid @RequestBody EventImageRequest request) {
-        
-        EventImageResponse response = eventService.addEventImage(eventId, request);
+    @PostMapping(value = "/{eventId}/images", consumes = {"multipart/form-data"})
+    public ResponseEntity<BaseResponse<List<EventImageResponse>>> addEventImages(
+                     @PathVariable String eventId,
+                     @RequestParam("imageFiles") MultipartFile[] imageFiles
+    ) {
+        // Gọi service trả về danh sách
+        List<EventImageResponse> responses = eventService.addEventImages(eventId, imageFiles);
         return ResponseEntity.status(HttpStatus.CREATED).body(
-                ResponseFactory.success("Event image added successfully", response)
+                ResponseFactory.success("Event images added successfully", responses)
         );
     }
 

@@ -1,6 +1,6 @@
 .App {
   text-align: center;
-  background-color: #f5f5f5;
+  background-color: transparent; /* Transparent để không có thanh trắng */
   min-height: 100vh;
   margin: 0;
   padding: 0;
@@ -8,10 +8,16 @@
 }
 
 /* Ẩn scroll bar */
-body {
-  margin: 0;
-  padding: 0;
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
   overflow-x: hidden;
+  background-color: transparent;
+}
+
+/* Đảm bảo không có khoảng trống ở trên cùng */
+* {
+  box-sizing: border-box;
 }
 
 /* Custom scrollbar */

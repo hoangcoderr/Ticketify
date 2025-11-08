@@ -46,10 +46,15 @@ public class GlobalExceptionHandler {
             String errorMessage = error.getDefaultMessage();
             errors.put(fieldName, errorMessage);
         });
-
         log.error("Validation error: {}", errors);
         BaseResponse<Object> response = ResponseFactory.error("VALIDATION_ERROR", errors.get("field"));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<BaseResponse<Object>> handleInvalidCredentialsException(InvalidCredentialsException ex) {
+        log.error("Invalid credentials: {}", ex.getMessage());
+        BaseResponse<Object> response = ResponseFactory.error("INVALID_CREDENTIALS", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
     @ExceptionHandler(Exception.class)

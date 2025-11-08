@@ -38,9 +38,11 @@ public class TicketTypeCreateRequest {
     private Integer totalQuantity;
 
     @NotNull
+    @Future(message = "Thời điểm bắt đầu bán vé phải ở tương lai") // <-- THÊM VÀO
     private LocalDateTime saleStartDatetime;
 
     @NotNull
+    @Future(message = "Thời điểm kết thúc bán vé phải ở tương lai") // <-- THÊM VÀO
     private LocalDateTime saleEndDatetime;
 
     private Boolean isActive = true;

@@ -1,70 +1,106 @@
-# Getting Started with Create React App
+# TicketBox - Hệ thống Quản lý Vé Sự kiện
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Dự án React sử dụng Vite để xây dựng ứng dụng web quản lý vé sự kiện.
 
-## Available Scripts
+## Yêu cầu hệ thống
 
-In the project directory, you can run:
+- **Node.js**: phiên bản 14.x trở lên (khuyến nghị 16.x hoặc 18.x)
+- **npm**: đi kèm với Node.js hoặc có thể cài đặt riêng
 
-### `npm start`
+## Hướng dẫn cài đặt và chạy
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+### Bước 1: Kiểm tra Node.js và npm
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Mở terminal/command prompt và chạy lệnh sau để kiểm tra:
 
-### `npm test`
+```bash
+node --version
+npm --version
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Nếu chưa có Node.js, vui lòng tải và cài đặt từ [nodejs.org](https://nodejs.org/)
 
-### `npm run build`
+### Bước 2: Cài đặt các thư viện cần thiết
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Mở terminal/command prompt tại thư mục dự án và chạy:
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```bash
+npm install
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+Lệnh này sẽ cài đặt tất cả các dependencies được liệt kê trong `package.json`.
 
-### `npm run eject`
+### Bước 3: Chạy ứng dụng ở chế độ phát triển (Development)
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+Sau khi cài đặt xong, chạy lệnh:
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+```bash
+npm run dev
+```
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+Ứng dụng sẽ tự động:
+- Khởi động server phát triển
+- Mở trình duyệt tại `http://localhost:3000`
+- Tự động reload khi bạn thay đổi code
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+Để dừng server, nhấn `Ctrl + C` trong terminal.
 
-## Learn More
+## Các lệnh khác
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### Build cho Production
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+Để tạo bản build tối ưu cho production:
 
-### Code Splitting
+```bash
+npm run build
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+Kết quả sẽ được lưu trong thư mục `dist/`
 
-### Analyzing the Bundle Size
+### Xem trước bản build
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+Sau khi build, bạn có thể xem trước bản build:
 
-### Making a Progressive Web App
+```bash
+npm run preview
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+## Cấu trúc dự án
 
-### Advanced Configuration
+```
+ticketbox-main/
+├── src/                    # Mã nguồn chính
+│   ├── components/        # Các component React
+│   ├── pages/             # Các trang chính
+│   ├── services/          # API services
+│   ├── utils/             # Utilities và helpers
+│   └── assets/            # Hình ảnh và tài nguyên
+├── public/                # File tĩnh
+├── package.json           # Cấu hình dependencies
+├── vite.config.js         # Cấu hình Vite
+└── tailwind.config.js     # Cấu hình Tailwind CSS
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+## Công nghệ sử dụng
 
-### Deployment
+- **React 18**: Framework UI
+- **Vite**: Build tool và dev server
+- **React Router**: Điều hướng trang
+- **Tailwind CSS**: Styling
+- **Framer Motion**: Animation
+- **GSAP**: Animation nâng cao
+- **Lucide React**: Icon library
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+## Lưu ý
 
-### `npm run build` fails to minify
+- Port mặc định: `3000` (có thể thay đổi trong `vite.config.js`)
+- Nếu port 3000 đã được sử dụng, Vite sẽ tự động chọn port khác
+- Đảm bảo bạn đã cài đặt đầy đủ dependencies trước khi chạy
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+## Gặp vấn đề?
+
+Nếu gặp lỗi khi cài đặt hoặc chạy:
+
+1. Xóa thư mục `node_modules` và file `package-lock.json`
+2. Chạy lại `npm install`
+3. Kiểm tra phiên bản Node.js (nên dùng phiên bản LTS)

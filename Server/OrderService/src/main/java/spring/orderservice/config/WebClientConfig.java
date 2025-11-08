@@ -1,0 +1,80 @@
+package spring.orderservice.config;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.loadbalancer.LoadBalanced;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.codec.json.Jackson2JsonDecoder;
+import org.springframework.http.codec.json.Jackson2JsonEncoder;
+import org.springframework.web.reactive.function.client.ClientRequest;
+import org.springframework.web.reactive.function.client.ExchangeStrategies;
+import org.springframework.web.reactive.function.client.WebClient;
+
+/**
+ * WebClient configuration cho OrderService.
+ * Tất cả calls đến services khác sẽ đi qua API Gateway.
+ */
+@Configuration
+public class WebClientConfig {
+
+    @Value("${app.gateway.base-url:http://api-gateway}")
+    private String gatewayBaseUrl;
+
+    @Bean
+    @LoadBalanced
+    public WebClient.Builder webClientBuilder(ObjectMapper objectMapper) {
+        // Cấu hình để WebClient sử dụng Jackson
+        // để xử lý chính xác các kiểu dữ liệu như LocalDateTime
+        ExchangeStrategies strategies = ExchangeStrategies.builder()
+                .codecs(configurer -> {
+                    configurer.defaultCodecs().jackson2JsonEncoder(
+                            new Jackson2JsonEncoder(objectMapper)
+                    );
+                    configurer.defaultCodecs().jackson2JsonDecoder(
+                            new Jackson2JsonDecoder(objectMapper)
+                    );
+                }).build();
+
+        return WebClient.builder().exchangeStrategies(strategies);
+    }
+
+    /**
+     * WebClient cho tất cả external service calls (qua Gateway).
+     * Tự động thêm X-User-* headers từ RequestContext.
+     */
+    @Bean("gatewayWebClient")
+    public WebClient gatewayWebClient(WebClient.Builder builder) {
+        return builder
+            .baseUrl(gatewayBaseUrl)
+            .filter((request, next) -> {
+                // Thêm user context headers nếu có
+                ClientRequest filtered = ClientRequest.from(request)
+                    .headers(headers -> {
+                        String userId = RequestContext.getUserId();
+                        String userEmail = RequestContext.getUserEmail();
+                        String userName = RequestContext.getUserName();
+                        String userRoles = RequestContext.getUserRoles();
+                        
+                        if (userId != null && !userId.isEmpty()) {
+                            headers.set("X-User-Id", userId);
+                        }
+                        if (userEmail != null && !userEmail.isEmpty()) {
+                            headers.set("X-User-Email", userEmail);
+                        }
+                        if (userName != null && !userName.isEmpty()) {
+                            headers.set("X-User-Name", userName);
+                        }
+                        if (userRoles != null && !userRoles.isEmpty()) {
+                            headers.set("X-User-Roles", userRoles);
+                        }
+                        
+                        // Đánh dấu đây là internal service call
+                        headers.set("X-Internal-Call", "true");
+                    })
+                    .build();
+                return next.exchange(filtered);
+            })
+            .build();
+    }
+}

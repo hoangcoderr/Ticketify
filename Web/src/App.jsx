@@ -1,0 +1,185 @@
+import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
+import PublicLayout from "./components/layout/PublicLayout";
+import ProtectedRoute from "./components/common/ProtectedRoute";
+import RockConcertIntro from "./components/common/RockConcertIntro";
+import "./App.css";
+
+// Lazy load pages
+const Home = lazy(() => import("./pages/Home/home"));
+const Search = lazy(() => import("./pages/Search/Search"));
+const EventDetail = lazy(() => import("./pages/EventDetail/EventDetail"));
+const Payment = lazy(() => import("./pages/Payment/payment"));
+const MyTickets = lazy(() => import("./pages/MyTickets/MyTickets"));
+const Profile = lazy(() => import("./pages/Profile/Profile"));
+
+// Admin pages
+const AdminDashboard = lazy(() => import("./pages/Admin/AdminDashboard"));
+const EventManagement = lazy(() => import("./pages/Admin/EventManagement"));
+const UserManagement = lazy(() => import("./pages/Admin/UserManagement"));
+const UserDetail = lazy(() => import("./pages/Admin/UserDetail"));
+
+// Loading component
+function PageLoader() {
+  return (
+    <div className="flex items-center justify-center w-full min-h-screen bg-black">
+      <div className="text-center">
+        <div className="inline-block w-12 h-12 mb-3 border-blue-500 rounded-full border-3 border-t-transparent animate-spin"></div>
+        <p className="text-base text-white/60">Đang tải...</p>
+      </div>
+    </div>
+  );
+}
+
+// Routes that should show Header & Footer
+const publicRoutes = ["/", "/search", "/event/:id", "/my-tickets", "/profile"];
+
+function AppContent() {
+  const location = useLocation();
+  const [showIntro, setShowIntro] = useState(false);
+  const [introCompleted, setIntroCompleted] = useState(false);
+  const hasCheckedIntro = useRef(false);
+
+  useEffect(() => {
+    // Only check intro on initial page load, not on route changes
+    if (hasCheckedIntro.current) {
+      return;
+    }
+
+    // Check if intro has been shown in this session
+    const introShownThisSession = sessionStorage.getItem("ticketbox_introShownThisSession") === "true";
+    
+    if (!introShownThisSession) {
+      setShowIntro(true);
+      setIntroCompleted(false);
+      // Mark as shown in this session
+      sessionStorage.setItem("ticketbox_introShownThisSession", "true");
+    } else {
+      setShowIntro(false);
+      setIntroCompleted(true);
+    }
+
+    hasCheckedIntro.current = true;
+  }, []); // Empty dependency array - only run once on mount
+
+  const handleIntroComplete = () => {
+    setShowIntro(false);
+    setIntroCompleted(true);
+    // Intro is already marked in sessionStorage, no need for localStorage
+    // This ensures intro only shows once per page load/reload
+  };
+
+  return (
+    <>
+      {showIntro && !introCompleted && (
+        <RockConcertIntro onComplete={handleIntroComplete} />
+      )}
+      {introCompleted && (
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            {/* Public routes with Header & Footer */}
+            <Route
+              path="/"
+              element={
+                <PublicLayout>
+                  <Home />
+                </PublicLayout>
+              }
+            />
+            <Route
+              path="/search"
+              element={
+                <PublicLayout>
+                  <Search />
+                </PublicLayout>
+              }
+            />
+            <Route
+              path="/event/:id"
+              element={
+                <PublicLayout>
+                  <EventDetail />
+                </PublicLayout>
+              }
+            />
+            <Route
+              path="/payment"
+              element={
+                <ProtectedRoute>
+                  <Payment />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/my-tickets"
+              element={
+                <ProtectedRoute>
+                  <PublicLayout>
+                    <MyTickets />
+                  </PublicLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <PublicLayout>
+                    <Profile />
+                  </PublicLayout>
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Admin routes without Header & Footer - Require admin role */}
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/events"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <EventManagement />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <UserManagement />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/users/:userId"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <UserDetail />
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </Suspense>
+      )}
+    </>
+  );
+}
+
+function App() {
+  return (
+    <div className="App">
+      <Router>
+        <AppContent />
+      </Router>
+    </div>
+  );
+}
+
+
+export default App;
