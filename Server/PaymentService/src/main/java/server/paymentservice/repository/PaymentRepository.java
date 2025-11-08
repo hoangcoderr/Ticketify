@@ -13,7 +13,7 @@ public interface PaymentRepository extends JpaRepository<PaymentEntity, Long> {
 
     Page<PaymentEntity> findByOrderId(String orderId, Pageable pageable);
 
-    Optional<PaymentEntity> findBySepayTransactionId(Long sepayTransactionId);
+    Optional<PaymentEntity> findBySepayTransactionId(String sepayTransactionId);
 
     Optional<PaymentEntity> findBySepayReferenceCode(String sepayReferenceCode);
 

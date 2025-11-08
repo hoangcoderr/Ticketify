@@ -198,7 +198,8 @@ public class OrderServiceImpl implements OrderService {
                 .expiresAt(reservationResponse.getExpiresAt().toInstant(ZoneOffset.UTC))
                 .build();
 
-        publishEventAfterCommit(ORDER_CREATED_ROUTING_KEY, event);
+        // hết test thì bỏ cmt
+//        publishEventAfterCommit(ORDER_CREATED_ROUTING_KEY, event);
 
         return savedOrder;
     }

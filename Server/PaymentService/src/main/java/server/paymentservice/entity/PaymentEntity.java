@@ -65,7 +65,7 @@ public class PaymentEntity {
     private LocalDateTime cancelledAt;
 
     @Column(unique = true)
-    private Long sepayTransactionId;
+    private String sepayTransactionId;
 
     @Column(length = 64)
     private String sepayReferenceCode;
@@ -114,7 +114,6 @@ public class PaymentEntity {
 
     // ID giao dịch do SePay cung cấp (khi tạo)
     @Column(name = "sepay_transaction_id_out")
-
     private String sepayTransactionIdOut;
 
     @PrePersist

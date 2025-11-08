@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 @Data
 public class SePayWebhookRequest {
 
-    private Long id;
+    private String id;
     private String gateway;
 
     @JsonProperty("transactionDate")

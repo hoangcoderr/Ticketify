@@ -22,6 +22,7 @@ public class PaymentCreateRequest {
     @NotNull
     @DecimalMin(value = "0.01")
     private BigDecimal amount;
+    private String description;
 
     @NotBlank
     private String currency;

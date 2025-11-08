@@ -21,8 +21,8 @@
         <module name="TicketService" />
         <module name="OrderService" />
         <module name="eureka-server" />
-        <module name="PaymentService" />
         <module name="common-events" />
+        <module name="PaymentService" />
       </profile>
     </annotationProcessing>
   </component>

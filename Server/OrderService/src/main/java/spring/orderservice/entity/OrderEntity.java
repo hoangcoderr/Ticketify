@@ -132,9 +132,9 @@ public class OrderEntity {
     }
 
     private String generateOrderNumber() {
-        // Format: ORD-YYYYMMDD-HHMMSS-UUID_SHORT
+        // Format: ORDYYYYMMDDHHMMSSUUID_SHORT
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
         String shortUuid = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        return "ORD-" + timestamp + "-" + shortUuid;
+        return "ORD" + timestamp + shortUuid;
     }
 }

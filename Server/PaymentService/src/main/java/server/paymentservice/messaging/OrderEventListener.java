@@ -21,12 +21,19 @@ public class OrderEventListener {
     private final PaymentService paymentService;
     private final EventRevenueRepository eventRevenueRepository;
 
-    @RabbitListener(queues = RabbitMQConfig.ORDER_CREATED_QUEUE)
+    @RabbitListener(queues = RabbitMQConfig.ORDER_CREATED_QUEUE,
+    containerFactory = "rabbitListenerContainerFactory"
+            )
     public void handleOrderCreated(OrderCreatedEvent event) {
         log.info("Received OrderCreatedEvent for order: {}", event.getOrderId());
         try {
+            if (event.getOrderId() == null || event.getTotalAmount() == null) {
+                log.error("Invalid OrderCreatedEvent data: {}", event);
+                return; // KHÔNG throw -> message bị discard (hoặc gửi DLQ)
+            }
             PaymentCreateRequest paymentRequest = new PaymentCreateRequest();
             paymentRequest.setOrderId(event.getOrderId());
+            paymentRequest.setOrderNumber(event.getOrderNumber());
             paymentRequest.setAmount(event.getTotalAmount());
             paymentRequest.setCurrency(event.getCurrency());
             paymentRequest.setCustomerUserId(event.getCustomerId());
@@ -36,11 +43,19 @@ public class OrderEventListener {
 
             log.info("Payment creation initiated for order: {}", event.getOrderId());
         } catch (Exception e) {
+
             log.error("Lỗi khi xử lý OrderCreatedEvent cho {}: {}",
                     event.getOrderId(), e.getMessage());
-            throw new RuntimeException("Failed to process OrderCreatedEvent", e);
+            if (isRetryableError(e)) {
+                throw new RuntimeException("Retryable error", e); // RabbitMQ sẽ retry
+            }
         }
     }
+        private boolean isRetryableError(Exception e) {
+            // Ví dụ: network timeout, database connection error
+            return e instanceof org.springframework.dao.DataAccessException
+                    || e.getCause() instanceof java.net.SocketTimeoutException;
+        }
 
     /**
      * Lắng nghe OrderCompletedEvent để tích lũy doanh thu cho từng Event
