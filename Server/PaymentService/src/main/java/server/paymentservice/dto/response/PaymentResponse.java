@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 public class PaymentResponse {
     Long id;
     String paymentReference;
+    String sepayTransactionId;
+    String sepayReferenceCode;
     String orderId;
     String orderNumber;
     String customerName;

@@ -142,38 +142,45 @@ public class SePayWebhookServiceImpl implements SePayWebhookService {
     }
 
     private Optional<PaymentEntity> resolvePayment(SePayWebhookRequest request, BigDecimal amount) {
+        log.info("Resolving payment:");
+        log.info("   - Webhook ID: {}", request.getId());
+        log.info("   - Reference Code (bank txn): {}", request.getReferenceCode());
+        log.info("   - Content (user input): {}", request.getContent());
+        log.info("   - Amount: {}", amount);
+
+        // 1. TÌM THEO CONTENT (nội dung chuyển khoản - QUAN TRỌNG NHẤT)
+        if (StringUtils.hasText(request.getContent())) {
+            log.info("Searching by content: {}", request.getContent());
+            Optional<PaymentEntity> byContent = findByOrderNumberInContent(request.getContent(), amount);
+            if (byContent.isPresent()) {
+                log.info("Found payment by content: {}", byContent.get().getPaymentReference());
+                return byContent;
+            }
+        }
+
+        // 2. TÌM THEO REFERENCE CODE (mã giao dịch ngân hàng)
+        // Chỉ dùng nếu đã lưu vào DB từ webhook trước đó
+        if (StringUtils.hasText(request.getReferenceCode())) {
+            log.info("Searching by referenceCode: {}", request.getReferenceCode());
+            Optional<PaymentEntity> byReference = paymentRepository.findBySepayReferenceCode(request.getReferenceCode());
+            if (byReference.isPresent()) {
+                log.info("Found payment by referenceCode: {}", byReference.get().getPaymentReference());
+                return byReference;
+            }
+        }
+
+        // 3. TÌM THEO SEPAY TRANSACTION ID (nếu có từ webhook trước)
         if (request.getId() != null) {
-            Optional<PaymentEntity> byId = paymentRepository.findBySepayTransactionId(request.getId());
+            String sepayTxnId = String.valueOf(request.getId());
+            log.info("Searching by SePay transaction ID: {}", sepayTxnId);
+            Optional<PaymentEntity> byId = paymentRepository.findBySepayTransactionId(sepayTxnId);
             if (byId.isPresent()) {
+                log.info("Found payment by SePay ID: {}", byId.get().getPaymentReference());
                 return byId;
             }
         }
 
-        if (StringUtils.hasText(request.getReferenceCode())) {
-            Optional<PaymentEntity> byReference = paymentRepository.findBySepayReferenceCode(request.getReferenceCode());
-            if (byReference.isPresent()) {
-                return byReference;
-            }
-            Optional<PaymentEntity> byPaymentReference = paymentRepository.findByPaymentReference(request.getReferenceCode());
-            if (byPaymentReference.isPresent()) {
-                return byPaymentReference;
-            }
-        }
-
-        if (StringUtils.hasText(request.getCode())) {
-            Optional<PaymentEntity> byPaymentReference = paymentRepository.findByPaymentReference(request.getCode());
-            if (byPaymentReference.isPresent()) {
-                return byPaymentReference;
-            }
-        }
-
-        if (StringUtils.hasText(request.getContent())) {
-            Optional<PaymentEntity> byOrderNumber = findByOrderNumberInContent(request.getContent(), amount);
-            if (byOrderNumber.isPresent()) {
-                return byOrderNumber;
-            }
-        }
-
+        log.warn("Payment not found with any criteria");
         return Optional.empty();
     }
 
@@ -221,8 +228,12 @@ public class SePayWebhookServiceImpl implements SePayWebhookService {
 
     private void updatePaymentWithWebhook(PaymentEntity payment, SePayWebhookRequest request, String rawPayload, BigDecimal amount, PaymentStatus newStatus) {
         payment.setStatus(newStatus);
-        payment.setSepayTransactionId(request.getId());
-        payment.setSepayReferenceCode(resolveReferenceCode(request, payment));
+        if (StringUtils.hasText(request.getReferenceCode())) {
+            payment.setSepayReferenceCode(request.getReferenceCode());
+        }
+        if (request.getId() != null) {
+            payment.setSepayTransactionId(String.valueOf(request.getId()));
+        }
         payment.setSepayTransferAmount(amount);
         payment.setSepayGateway(request.getGateway());
         payment.setSepayTransferType(request.getTransferType());

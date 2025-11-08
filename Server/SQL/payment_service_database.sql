@@ -16,7 +16,7 @@ CREATE TABLE payments (
 
     -- Order reference
                           order_id VARCHAR(64) NOT NULL, -- Reference to order_service.orders
-                          order_number VARCHAR(64) NOT NULL,
+                          order_number VARCHAR(64) ,
 
     -- Customer information
                           customer_id VARCHAR(64), -- Reference to user_service.users
@@ -39,7 +39,7 @@ CREATE TABLE payments (
                           sepay_qr_content TEXT NULL COMMENT 'QR code content for VietQR',
 
     -- SePay transaction fields
-                          sepay_transaction_id BIGINT NULL COMMENT 'SePay transaction ID',
+                          sepay_transaction_id VARCHAR(64),
                           sepay_reference_code VARCHAR(64) NULL COMMENT 'SePay reference code',
                           sepay_code VARCHAR(64) NULL COMMENT 'SePay payment code',
                           sepay_gateway VARCHAR(64) NULL COMMENT 'Bank gateway name',

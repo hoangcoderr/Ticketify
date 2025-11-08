@@ -1,13 +1,17 @@
 package server.paymentservice.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import server.paymentservice.dto.request.PaymentCreateRequest;
 import server.paymentservice.dto.request.SePayCreateRequest;
+import server.paymentservice.dto.response.PaymentResponse;
 import server.paymentservice.dto.response.SePayCreateResponse;
+import server.paymentservice.service.PaymentService;
 import server.paymentservice.service.SePayClient;
 
 import java.math.BigDecimal;
@@ -19,6 +23,7 @@ import java.math.BigDecimal;
 public class PaymentTestController {
 
     private final SePayClient sePayClient;
+    private final PaymentService paymentService;
 
     @Value("${payment.bank.account-number}")
     private String bankAccountNumber;
@@ -40,21 +45,23 @@ public class PaymentTestController {
         return "payment-form";
     }
 
-    /**
-     * API tạo payment (TEST MODE)
-     *
-     * ⚠️ CHÚ Ý: orderNumber phải là mã ĐÃ TỒN TẠI trong order_service
-     * Nếu test thủ công, cần tạo order trước hoặc dùng orderNumber có sẵn
-     */
     @PostMapping("/api/create")
     @ResponseBody
-    public SePayCreateResponse createPaymentTest(
+    public PaymentResponse createPaymentTest(
             @RequestParam("customerName") String customerName,
             @RequestParam("customerEmail") String customerEmail,
             @RequestParam("amount") BigDecimal amount,
-            @RequestParam("orderNumber") String orderNumber, // ⚠️ User nhập thủ công
-            @RequestParam("description") String description
+            @RequestParam("orderId") String orderId,
+            @RequestParam("orderNumber") String orderNumber,
+            @RequestParam("description") String description,
+             HttpServletRequest httpRequest
     ) {
+        log.info("=".repeat(60));
+        log.info("🔍 REQUEST DEBUG INFO:");
+        log.info("   - Remote Address: {}", httpRequest.getRemoteAddr());
+        log.info("   - User Agent: {}", httpRequest.getHeader("User-Agent"));
+        log.info("   - Referer: {}", httpRequest.getHeader("Referer"));
+        log.info("   - Request ID: {}", System.currentTimeMillis());
         log.info("=".repeat(60));
         log.info("🧪 TEST - Creating payment");
         log.info("   - Customer: {} ({})", customerName, customerEmail);
@@ -62,31 +69,30 @@ public class PaymentTestController {
         log.info("   - Order Number: {}", orderNumber);
         log.info("   - Description: {}", description);
         log.info("=".repeat(60));
+        PaymentCreateRequest paymentCreateRequest = new PaymentCreateRequest();
+        paymentCreateRequest.setAmount(amount);
+        paymentCreateRequest.setCurrency("VND");
+        paymentCreateRequest.setOrderNumber(orderNumber);
+        paymentCreateRequest.setDescription(description);
+        paymentCreateRequest.setCustomerName(customerName);
+        paymentCreateRequest.setCustomerEmail(customerEmail);
+        paymentCreateRequest.setPaymentMethod("SEPAY_BANK_TRANSFER");
+        paymentCreateRequest.setOrderId(orderId);
+        // Tạo payment trong hệ thống
 
         // Tạo request với orderNumber từ user
-        SePayCreateRequest request = SePayCreateRequest.builder()
-                .amount(amount)
-                .referenceCode(orderNumber) // ✅ Dùng orderNumber từ form
-                .description(description)
-                .returnUrl("http://localhost:8083/payment/success")
-                .cancelUrl("http://localhost:8083/payment/cancel")
-                .build();
+//        SePayCreateRequest request = SePayCreateRequest.builder()
+//                .amount(amount)
+//                .referenceCode(orderNumber)
+//                .description(description)
+//                .returnUrl("http://localhost:8083/payment/success")
+//                .cancelUrl("http://localhost:8083/payment/cancel")
+//                .build();
 
-        SePayCreateResponse response = sePayClient.createPayment(request);
+//        SePayCreateResponse response = sePayClient.createPayment(request);
 
-        log.info("=".repeat(60));
-        log.info("✅ Payment info created:");
-        log.info("   - Transaction ID: {}", response.getTransactionId());
-        log.info("   - Reference Code: {}", response.getReferenceCode());
-        log.info("   - QR Code URL: {}", response.getQrCodeUrl());
-        log.info("=".repeat(60));
-        log.info("⏳ Waiting for user to transfer money...");
-        log.info("📱 User must include '{}' in transfer content", orderNumber);
-        log.info("   Example: '{}'", orderNumber);
-        log.info("🔔 SePay will send webhook when payment detected");
-        log.info("=".repeat(60));
 
-        return response;
+        return paymentService.create(paymentCreateRequest);
     }
 
     @GetMapping("/success")

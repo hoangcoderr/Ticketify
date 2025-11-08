@@ -19,6 +19,7 @@ import server.paymentservice.repository.PaymentRepository;
 import server.paymentservice.service.PaymentService;
 import server.paymentservice.service.SePayClient;
 
+import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -48,27 +49,32 @@ public class PaymentServiceImpl implements PaymentService {
         log.info("💳 Creating payment for order: {}", request.getOrderId());
         log.info("   - Amount: {} {}", request.getAmount(), request.getCurrency());
         log.info("=".repeat(60));
-        
-        // 1. Chuẩn hóa Order Number (nội dung chuyển khoản)
-        String orderNumberRaw = StringUtils.hasText(request.getOrderNumber()) 
-                ? request.getOrderNumber().trim() 
-                : null;
-                
-        if (!StringUtils.hasText(orderNumberRaw)) {
-            orderNumberRaw = defaultOrderNumber();
+        if (request.getOrderId() == null) {
+            log.error("OrderId is null!");
+            throw new IllegalArgumentException("OrderId cannot be null");
         }
-        
+        if (request.getAmount() == null || request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            log.error("Invalid amount: {}", request.getAmount());
+            throw new IllegalArgumentException("Amount must be greater than 0");
+        }
+
+
+        // 1. Normalize order number
+        String orderNumberRaw = request.getOrderNumber();
         String normalizedOrderNumber = sanitizeReference(orderNumberRaw);
-        
+
         log.info("📋 Order Number:");
         log.info("   - Raw: {}", orderNumberRaw);
         log.info("   - Normalized: {}", normalizedOrderNumber);
-        
+        if (request.getDescription() != null) {
+            log.info("📄 Description: {}", request.getDescription());
+            request.setDescription(normalizedOrderNumber);
+        }
         // 2. Gọi SePay để tạo payment info (LOCAL - không gọi API external)
         SePayCreateRequest sePayRequest = SePayCreateRequest.builder()
                 .amount(request.getAmount())
                 .referenceCode(normalizedOrderNumber)
-                .description(request.getOrderInfo())
+                .description(request.getDescription())
                 .returnUrl(request.getReturnUrl())
                 .cancelUrl(request.getCancelUrl())
                 .build();
@@ -86,7 +92,7 @@ public class PaymentServiceImpl implements PaymentService {
         
         // 3. Tạo Payment Entity (lưu vào DB)
         PaymentEntity payment = PaymentEntity.builder()
-                .paymentReference(generateReference())
+                .paymentReference(orderNumberRaw)
                 .orderId(request.getOrderId())
                 .orderNumber(orderNumberRaw)
                 .normalizedOrderNumber(normalizedOrderNumber)
@@ -101,8 +107,6 @@ public class PaymentServiceImpl implements PaymentService {
                 .paymentUrl(sePayResponse.getPaymentUrl())
                 .qrCodeUrl(sePayResponse.getQrCodeUrl())
                 .sepayTransactionIdOut(sePayResponse.getTransactionId())
-                .sepayTransactionId(Long.valueOf(sePayResponse.getTransactionId())) // THÊM DÒNG NÀY
-                .sepayReferenceCode(normalizedOrderNumber) // Lưu reference code đã gửi
                 .build();
                 
         payment = paymentRepository.save(payment);
@@ -120,7 +124,7 @@ public class PaymentServiceImpl implements PaymentService {
         log.info("   - Content: {}", normalizedOrderNumber);
         log.info("🔔 SePay will send webhook when payment detected");
         log.info("=".repeat(60));
-        
+
         // 4. Trả về PaymentResponse cho frontend
         return PaymentResponse.builder()
                 .id(payment.getId())
@@ -139,6 +143,8 @@ public class PaymentServiceImpl implements PaymentService {
                 .completedAt(payment.getCompletedAt())
                 .paymentUrl(payment.getPaymentUrl())
                 .qrCodeUrl(payment.getQrCodeUrl())
+                .sepayTransactionId(payment.getSepayTransactionIdOut())
+                .sepayReferenceCode(payment.getSepayReferenceCode())
                 .build();
     }
 
