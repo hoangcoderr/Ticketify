@@ -48,8 +48,13 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             Date expiryDate = jwtTokenProvider.extractExpiration(token);
             return JwtDto.builder().token(token).expiredIn(expiryDate).build();
         }
-        catch (InvalidCredentialsException e){
+        catch (AuthenticationException e){
+            log.error("Authentication failed for email: {}", authenticationRequest.getEmail(), e);
             throw new InvalidCredentialsException("Invalid Username or Password");
+        }
+        catch (Exception e){
+            log.error("Unexpected error during login for email: {}", authenticationRequest.getEmail(), e);
+            throw new RuntimeException("Login failed. Please try again later.", e);
         }
     }
 

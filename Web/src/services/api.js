@@ -1,4 +1,5 @@
 import { APP_CONFIG } from '../utils/constants';
+import { getToken, logout } from './authService';
 
 class ApiClient {
   constructor(baseURL = APP_CONFIG.API_BASE_URL) {
@@ -7,9 +8,14 @@ class ApiClient {
 
   async request(endpoint, options = {}) {
     const url = `${this.baseURL}${endpoint}`;
+    
+    // Get token for authenticated requests
+    const token = getToken();
+    
     const config = {
       headers: {
         'Content-Type': 'application/json',
+        ...(token && { Authorization: `Bearer ${token}` }),
         ...options.headers,
       },
       ...options,
@@ -18,14 +24,57 @@ class ApiClient {
     try {
       const response = await fetch(url, config);
       
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      // Handle 401 Unauthorized - token expired or invalid
+      // KHÔNG logout nếu là login endpoint (401 từ login = invalid credentials)
+      const isLoginEndpoint = endpoint.includes('/auth/login');
+      
+      if (response.status === 401 && !isLoginEndpoint) {
+        // Auto logout on 401 (chỉ khi không phải login endpoint)
+        logout();
+        // Dispatch event to notify components
+        window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+        throw {
+          response: {
+            status: 401,
+            data: { description: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!' }
+          }
+        };
       }
       
-      return await response.json();
+      // Parse response body
+      let data;
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        data = await response.json();
+      } else {
+        data = await response.text();
+      }
+      
+      // Throw error for non-ok responses
+      if (!response.ok) {
+        throw {
+          response: {
+            status: response.status,
+            statusText: response.statusText,
+            data: data
+          },
+          message: data?.description || `HTTP error! status: ${response.status}`
+        };
+      }
+      
+      return data;
     } catch (error) {
+      // Re-throw if it's already our formatted error
+      if (error.response) {
+        throw error;
+      }
+      
+      // Handle network errors
       console.error('API request failed:', error);
-      throw error;
+      throw {
+        message: error.message || 'Không thể kết nối đến server. Vui lòng kiểm tra kết nối mạng!',
+        isNetworkError: true
+      };
     }
   }
 

@@ -1,6 +1,9 @@
 import { MOCK_USERS } from "../mock/userMockData";
+import { apiClient } from "./api";
+import { API_ENDPOINTS } from "../utils/constants";
 
 const CURRENT_USER_KEY = "ticketbox_current_user";
+const TOKEN_KEY = "ticketbox_jwt_token";
 
 // Tìm user theo email từ MOCK_USERS
 export const findUserByEmail = (email) => {
@@ -33,68 +36,271 @@ export const clearCurrentUser = () => {
   localStorage.removeItem(CURRENT_USER_KEY);
 };
 
-// Đăng nhập
-export const login = (email, password) => {
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      // Tìm user trong MOCK_USERS
-      const user = findUserByEmail(email);
-
-      if (!user) {
-        reject({ message: "Email không tồn tại!" });
-        return;
-      }
-
-      if (user.password !== password) {
-        reject({ message: "Mật khẩu không chính xác!" });
-        return;
-      }
-
-      // Chỉ lưu thông tin cơ bản (không có password và tickets) vào localStorage
-      const userSession = {
-        id: user.id,
-        email: user.email,
-        role: user.role,
-        createdAt: user.createdAt,
-      };
-
-      setCurrentUser(userSession);
-      resolve(userSession);
-    }, 800);
-  });
+// Token Management
+export const getToken = () => {
+  return localStorage.getItem(TOKEN_KEY);
 };
 
-// Đăng ký - CHỈ cho phép đăng ký nếu email đã có trong MOCK_USERS
-export const register = (userData) => {
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      // Kiểm tra email đã tồn tại trong MOCK_USERS
-      const existingUser = findUserByEmail(userData.email);
-      if (existingUser) {
-        reject({
-          message: "Email đã được sử dụng! Vui lòng sử dụng email khác.",
-        });
-        return;
-      }
+export const setToken = (token) => {
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+  }
+};
 
-      // Trong thực tế, bạn sẽ gửi request tạo user mới lên server
-      // Ở đây chỉ mock, không cho phép đăng ký user mới
-      reject({
-        message:
-          "Tính năng đăng ký tạm thời không khả dụng. Vui lòng sử dụng tài khoản demo.",
-      });
-    }, 800);
-  });
+// Decode JWT token to extract user information
+export const decodeJWT = (token) => {
+  try {
+    // JWT format: header.payload.signature
+    const parts = token.split(".");
+    if (parts.length !== 3) {
+      throw new Error("Invalid token format");
+    }
+
+    // Decode payload (base64url)
+    const payload = parts[1];
+    // Replace URL-safe characters
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    // Add padding if needed
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const decoded = atob(padded);
+    const parsed = JSON.parse(decoded);
+
+    return {
+      id: parsed.id || parsed.sub, // userId from claims or subject
+      email: parsed.name || parsed.email, // email from name claim
+      role: parsed.role || "", // role from claim
+      exp: parsed.exp, // expiration timestamp
+    };
+  } catch (error) {
+    console.error("Error decoding JWT:", error);
+    return null;
+  }
+};
+
+// Check if token is expired
+export const isTokenExpired = (token) => {
+  if (!token) return true;
+
+  try {
+    const decoded = decodeJWT(token);
+    if (!decoded || !decoded.exp) return true;
+
+    // exp is in seconds, Date.now() is in milliseconds
+    const expirationTime = decoded.exp * 1000;
+    const currentTime = Date.now();
+
+    return currentTime >= expirationTime;
+  } catch (error) {
+    console.error("Error checking token expiration:", error);
+    return true;
+  }
+};
+
+// Convert role from backend format to frontend format
+const normalizeRole = (role) => {
+  if (!role) return "user";
+  // Backend: "ROLE_ADMIN" or "ROLE_USER"
+  // Frontend: "admin" or "user"
+  return role.replace("ROLE_", "").toLowerCase();
+};
+
+// Đăng nhập
+// API: POST http://localhost:8000/api/users/auth/login
+// Body: { "email": "...", "password": "..." }
+export const login = async (email, password) => {
+  try {
+    // Call real API - khớp với Postman collection
+    const response = await apiClient.post(API_ENDPOINTS.AUTH.LOGIN, {
+      email,
+      password,
+    });
+
+    // Check response format (status: "100" = success)
+    if (!response || response.status !== "100" || !response.data) {
+      throw new Error(
+        response?.description || "Đăng nhập thất bại. Vui lòng thử lại!"
+      );
+    }
+
+    const { token, expiredIn } = response.data;
+
+    if (!token) {
+      throw new Error("Không nhận được token từ server!");
+    }
+
+    // Save token
+    setToken(token);
+
+    // Decode token to get user info
+    const decoded = decodeJWT(token);
+    if (!decoded) {
+      throw new Error("Không thể decode token!");
+    }
+
+    // Create user session
+    const userSession = {
+      id: decoded.id,
+      email: decoded.email,
+      role: normalizeRole(decoded.role),
+      createdAt: expiredIn ? new Date(expiredIn).toISOString() : new Date().toISOString(),
+    };
+
+    // Save user session
+    setCurrentUser(userSession);
+
+    return userSession;
+  } catch (error) {
+    // Handle different error types
+    if (error.response) {
+      // API returned error response
+      const status = error.response.status;
+      const errorData = error.response.data;
+      
+      if (status === 401) {
+        // Hiển thị message từ API (có thể là "Invalid Username or Password")
+        const errorMessage = errorData?.description || errorData?.message || "Email hoặc mật khẩu không chính xác!";
+        throw { 
+          message: errorMessage
+        };
+      } else if (status === 500) {
+        throw { 
+          message: errorData?.description || "Lỗi server. Vui lòng thử lại sau!" 
+        };
+      } else {
+        throw {
+          message:
+            errorData?.description ||
+            "Đăng nhập thất bại. Vui lòng thử lại!",
+        };
+      }
+    } else if (error.message) {
+      // Network error or other error
+      if (error.isNetworkError || error.message.includes("fetch")) {
+        throw {
+          message: "Không thể kết nối đến server. Vui lòng kiểm tra kết nối mạng!",
+        };
+      }
+      throw { message: error.message };
+    } else {
+      throw { message: "Đăng nhập thất bại. Vui lòng thử lại!" };
+    }
+  }
+};
+
+// Đăng ký
+// API: POST http://localhost:8000/api/users/auth/signup
+// Body: { "email": "...", "password": "..." }
+export const register = async (userData) => {
+  try {
+    // Call real API - khớp với Postman collection
+    const response = await apiClient.post(API_ENDPOINTS.AUTH.REGISTER, {
+      email: userData.email,
+      password: userData.password,
+    });
+
+    // Check response format (status: "100" = success)
+    if (!response || response.status !== "100" || !response.data) {
+      throw new Error(
+        response?.description || "Đăng ký thất bại. Vui lòng thử lại!"
+      );
+    }
+
+    // Return user data from response
+    const userResponse = response.data;
+    return {
+      userId: userResponse.userId,
+      email: userResponse.email,
+      fullName: userResponse.fullName,
+      phone: userResponse.phone,
+      role: normalizeRole(userResponse.role),
+      createdAt: userResponse.createdAt,
+    };
+  } catch (error) {
+    // Handle different error types
+    if (error.response) {
+      // API returned error response
+      const status = error.response.status;
+      const errorData = error.response.data;
+
+      if (status === 409) {
+        // Email already exists - HTTP 409 Conflict
+        throw {
+          message:
+            errorData?.description ||
+            "Email đã được sử dụng! Vui lòng sử dụng email khác.",
+        };
+      } else if (status === 400) {
+        // Validation error - HTTP 400 Bad Request
+        throw {
+          message:
+            errorData?.description ||
+            "Thông tin không hợp lệ. Vui lòng kiểm tra lại!",
+        };
+      } else if (status === 500) {
+        // Server error - HTTP 500 Internal Server Error
+        // Check if it's actually an email exists error (fallback)
+        const errorMessage = errorData?.description || "";
+        if (
+          errorMessage.toLowerCase().includes("email already exists") ||
+          errorMessage.toLowerCase().includes("email đã tồn tại") ||
+          errorMessage.toLowerCase().includes("email_already_exists")
+        ) {
+          throw {
+            message: "Email đã được sử dụng! Vui lòng sử dụng email khác.",
+          };
+        }
+        throw {
+          message: errorData?.description || "Lỗi server. Vui lòng thử lại sau!",
+        };
+      } else {
+        // Other HTTP errors
+        throw {
+          message:
+            errorData?.description ||
+            "Đăng ký thất bại. Vui lòng thử lại!",
+        };
+      }
+    } else if (error.message) {
+      // Network error or other error
+      if (error.isNetworkError || error.message.includes("fetch")) {
+        throw {
+          message:
+            "Không thể kết nối đến server. Vui lòng kiểm tra kết nối mạng!",
+        };
+      }
+      throw { message: error.message };
+    } else {
+      throw { message: "Đăng ký thất bại. Vui lòng thử lại!" };
+    }
+  }
 };
 
 // Đăng xuất
 export const logout = () => {
   clearCurrentUser();
+  setToken(null);
 };
 
 // Kiểm tra user đã đăng nhập chưa
 export const isAuthenticated = () => {
-  return getCurrentUser() !== null;
+  const token = getToken();
+  const user = getCurrentUser();
+
+  // Must have both token and user session
+  if (!token || !user) {
+    return false;
+  }
+
+  // Check if token is expired
+  if (isTokenExpired(token)) {
+    // Auto logout if token expired
+    logout();
+    return false;
+  }
+
+  return true;
 };
 
 // Lấy tickets của user từ MOCK_USERS bằng email

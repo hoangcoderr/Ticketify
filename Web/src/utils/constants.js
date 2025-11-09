@@ -2,7 +2,7 @@
 export const APP_CONFIG = {
   NAME: "Ticketify",
   VERSION: "1.0.0",
-  API_BASE_URL: import.meta.env.VITE_API_URL || "http://localhost:3001/api",
+  API_BASE_URL: import.meta.env.VITE_API_URL || "http://localhost:8000/api",
   ENVIRONMENT: import.meta.env.MODE || "development",
 };
 
@@ -44,20 +44,20 @@ export const EVENT_TYPE_CONFIG = {
 
 // API Endpoints
 export const API_ENDPOINTS = {
-  EVENTS: "/api/events",
-  FEATURED_EVENTS: "/api/events/featured",
-  EVENT_DETAIL: (id) => `/api/events/${id}`,
-  BOOKING: "/api/booking",
+  EVENTS: "/events",
+  FEATURED_EVENTS: "/events/featured",
+  EVENT_DETAIL: (id) => `/events/${id}`,
+  BOOKING: "/booking",
   TICKETS: {
-    MY_TICKETS: "/api/tickets/my-tickets",
-    TICKET_DETAIL: (id) => `/api/tickets/${id}`,
-    CANCEL_TICKET: (id) => `/api/tickets/${id}/cancel`,
-    DOWNLOAD_TICKET: (id) => `/api/tickets/${id}/download`,
+    MY_TICKETS: "/tickets/my-tickets",
+    TICKET_DETAIL: (id) => `/tickets/${id}`,
+    CANCEL_TICKET: (id) => `/tickets/${id}/cancel`,
+    DOWNLOAD_TICKET: (id) => `/tickets/${id}/download`,
   },
   AUTH: {
-    LOGIN: "/api/auth/login",
-    REGISTER: "/api/auth/register",
-    PROFILE: "/api/auth/profile",
+    LOGIN: "/users/auth/login",
+    REGISTER: "/users/auth/signup",
+    PROFILE: "/auth/profile",
   },
 };
 

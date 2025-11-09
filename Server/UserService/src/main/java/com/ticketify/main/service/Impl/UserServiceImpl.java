@@ -45,7 +45,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public UserResponse createUser(UserCreationRequest userCreationRequest) {
         if (userRepository.existsByEmail(userCreationRequest.getEmail())) {
-            throw new RuntimeException("Email already exists");
+            throw new EmailAlreadyExistsException("Email already exists");
         }
 
         if (userCreationRequest.getEmail() == null || userCreationRequest.getEmail().isEmpty()) {

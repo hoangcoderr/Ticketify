@@ -79,6 +79,7 @@ services:
       - SPRING_APPLICATION_NAME=user-service # Tên đăng ký Eureka
       - SPRING_RABBITMQ_HOST=rabbitmq        # Kết nối RabbitMQ
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/ # Kết nối Eureka
+      - EUREKA_INSTANCE_HOSTNAME=user-service # Hostname cho Eureka registration
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/user_service?useSSL=false&allowPublicKeyRetrieval=true # Kết nối DB
       - SPRING_DATASOURCE_USERNAME=${DB_USERNAME} # Lấy từ .env
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD} # Lấy từ .env (rỗng)
