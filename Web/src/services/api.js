@@ -12,6 +12,15 @@ class ApiClient {
     // Get token for authenticated requests
     const token = getToken();
     
+    // Debug: Log token status (remove in production)
+    if (process.env.NODE_ENV === 'development') {
+      console.log('[API] Request to:', endpoint);
+      console.log('[API] Token exists:', !!token);
+      if (token) {
+        console.log('[API] Token length:', token.length);
+      }
+    }
+    
     const config = {
       headers: {
         'Content-Type': 'application/json',

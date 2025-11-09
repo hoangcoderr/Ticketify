@@ -59,6 +59,15 @@ export const API_ENDPOINTS = {
     REGISTER: "/users/auth/signup",
     PROFILE: "/auth/profile",
   },
+  USERS: {
+    GET_BY_ID: (userId) => `/users/getUserById/${userId}`,
+    GET_BY_EMAIL: (email) => `/users/getUserByEmail/${email}`,
+    GET_BY_PHONE: (phone) => `/users/getUserByPhone/${phone}`,
+    UPDATE: (userId) => `/users/updateUser/${userId}`,
+    SEARCH: "/users/searchUsers",
+    GET_ALL: "/users/getUsers",
+    GET_PAGINATED: "/users/getUsersPaginated",
+  },
 };
 
 // UI Constants

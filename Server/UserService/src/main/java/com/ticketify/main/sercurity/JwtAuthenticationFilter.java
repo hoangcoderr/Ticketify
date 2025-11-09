@@ -33,18 +33,28 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
 
         String token = getTokenFromRequest(request);
-        if (StringUtils.hasText(token) &&
-                !jwtTokenProvider.isTokenExpired(token) )
-                // &&
-//                !invalidatedTokenRepository.existsById(jwtTokenProvider.extractId(token)))
-         {
-
-            String userId = jwtTokenProvider.extractUserId(token);
-            UserDetails userDetails = customUserDetailService.loadUserById(userId);
-
-            UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-            authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-            SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+        if (StringUtils.hasText(token)) {
+            try {
+                // Validate token và check expiration
+                if (!jwtTokenProvider.isTokenExpired(token)) {
+                    String userId = jwtTokenProvider.extractUserId(token);
+                    if (userId != null && !userId.isEmpty()) {
+                        UserDetails userDetails = customUserDetailService.loadUserById(userId);
+                        
+                        UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
+                            userDetails, null, userDetails.getAuthorities());
+                        authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                        SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+                    } else {
+                        log.warn("Token does not contain valid userId");
+                    }
+                } else {
+                    log.warn("Token is expired");
+                }
+            } catch (Exception e) {
+                log.error("Error validating JWT token: {}", e.getMessage());
+                // Don't set authentication, let Spring Security handle it
+            }
         }
 
         filterChain.doFilter(request, response);
