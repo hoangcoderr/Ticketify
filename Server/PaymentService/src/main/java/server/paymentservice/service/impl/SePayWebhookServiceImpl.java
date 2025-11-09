@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -185,33 +186,89 @@ public class SePayWebhookServiceImpl implements SePayWebhookService {
     }
 
     private Optional<PaymentEntity> findByOrderNumberInContent(String content, BigDecimal amount) {
-        String matchedOrderNumber = normalizeToken(content);
-        if (!StringUtils.hasText(matchedOrderNumber)) {
+        // Normalize content để loại bỏ ký tự đặc biệt và khoảng trắng
+        String normalizedContent = normalizeToken(content);
+        if (!StringUtils.hasText(normalizedContent)) {
+            log.warn("Content sau khi normalize rỗng: {}", content);
             return Optional.empty();
         }
 
+        log.info("Normalized content: {}", normalizedContent);
+
+        // 1. TÌM THEO CONTAINS VỚI AMOUNT (nếu có amount)
+        // Ưu tiên tìm payments có order number được chứa trong content và amount khớp
         if (amount != null) {
-            Optional<PaymentEntity> byOrderAndAmount = paymentRepository.findByNormalizedOrderNumberAndAmount(matchedOrderNumber, amount);
+            List<PaymentEntity> byContainsAndAmount = paymentRepository
+                    .findPaymentsWithOrderNumberContainedInContentAndAmount(normalizedContent, amount);
+            
+            if (!byContainsAndAmount.isEmpty()) {
+                // Ưu tiên payment đang pending
+                Optional<PaymentEntity> pending = byContainsAndAmount.stream()
+                        .filter(p -> p.getStatus() == PaymentStatus.PENDING)
+                        .findFirst();
+                if (pending.isPresent()) {
+                    log.info("Found payment by contains (with amount, pending): {}", pending.get().getPaymentReference());
+                    return pending;
+                }
+                // Nếu không có pending, lấy payment đầu tiên
+                log.info("Found payment by contains (with amount): {}", byContainsAndAmount.get(0).getPaymentReference());
+                return Optional.of(byContainsAndAmount.get(0));
+            }
+
+            // Fallback: Tìm exact match với amount
+            Optional<PaymentEntity> byOrderAndAmount = paymentRepository.findByNormalizedOrderNumberAndAmount(normalizedContent, amount);
             if (byOrderAndAmount.isPresent()) {
+                log.info("Found payment by exact match (with amount): {}", byOrderAndAmount.get().getPaymentReference());
                 return byOrderAndAmount;
             }
+            
             Optional<PaymentEntity> byRawOrderAndAmount = paymentRepository.findByOrderNumberAndAmount(content, amount);
             if (byRawOrderAndAmount.isPresent()) {
+                log.info("Found payment by raw order number (with amount): {}", byRawOrderAndAmount.get().getPaymentReference());
                 return byRawOrderAndAmount;
             }
         }
 
-        Optional<PaymentEntity> byNormalized = paymentRepository.findByNormalizedOrderNumber(matchedOrderNumber);
+        // 2. TÌM THEO CONTAINS KHÔNG CẦN AMOUNT
+        // Tìm payments có order number được chứa trong content
+        List<PaymentEntity> byContains = paymentRepository
+                .findPaymentsWithOrderNumberContainedInContent(normalizedContent);
+        
+        if (!byContains.isEmpty()) {
+            // Ưu tiên payment đang pending
+            Optional<PaymentEntity> pending = byContains.stream()
+                    .filter(p -> p.getStatus() == PaymentStatus.PENDING)
+                    .findFirst();
+            if (pending.isPresent()) {
+                log.info("Found payment by contains (pending): {}", pending.get().getPaymentReference());
+                return pending;
+            }
+            // Nếu không có pending, lấy payment đầu tiên
+            log.info("Found payment by contains: {}", byContains.get(0).getPaymentReference());
+            return Optional.of(byContains.get(0));
+        }
+
+        // 3. FALLBACK: Tìm exact match (giữ nguyên logic cũ để backward compatibility)
+        Optional<PaymentEntity> byNormalized = paymentRepository.findByNormalizedOrderNumber(normalizedContent);
         if (byNormalized.isPresent()) {
+            log.info("Found payment by exact normalized match: {}", byNormalized.get().getPaymentReference());
             return byNormalized;
         }
 
         Optional<PaymentEntity> byOrderNumber = paymentRepository.findByOrderNumber(content);
         if (byOrderNumber.isPresent()) {
+            log.info("Found payment by exact order number: {}", byOrderNumber.get().getPaymentReference());
             return byOrderNumber;
         }
 
-        return paymentRepository.findByPaymentReference(matchedOrderNumber);
+        Optional<PaymentEntity> byPaymentReference = paymentRepository.findByPaymentReference(normalizedContent);
+        if (byPaymentReference.isPresent()) {
+            log.info("Found payment by payment reference: {}", byPaymentReference.get().getPaymentReference());
+            return byPaymentReference;
+        }
+
+        log.warn("No payment found for content: {} (normalized: {})", content, normalizedContent);
+        return Optional.empty();
     }
 
     private String normalizeToken(String value) {

@@ -29,7 +29,7 @@ services:
     networks:
       - ticketify-net
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8761"]
+      test: ["CMD", "wget", "--spider", "--quiet", "http://localhost:8761"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -45,11 +45,11 @@ services:
     environment:
       - MYSQL_ROOT_PASSWORD=${DB_PASSWORD} # Lấy từ .env (rỗng)
       - MYSQL_ALLOW_EMPTY_PASSWORD=yes    # Cho phép password rỗng
-      - MYSQL_DATABASE=user_service,event_service,ticket_service,payment_service,order_service,notification_service,report_service # Tự tạo các DB
+      - MYSQL_DATABASE=user_service # Database mặc định (các DB khác sẽ được tạo từ SQL scripts)
     volumes:
       - mysql_data:/var/lib/mysql # Lưu data DB
     healthcheck:
-      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost", "-u${DB_USERNAME}"] # Ping không cần -p
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot"] # Ping không cần -p
       interval: 5s
       timeout: 10s
       retries: 10

@@ -1,0 +1,9 @@
+# Allow .env files to be read by Cursor
+!.env
+!.env.*
+
+# You can add other patterns here if needed
+# For example, to ignore certain files:
+# /target/
+# /node_modules/
+
