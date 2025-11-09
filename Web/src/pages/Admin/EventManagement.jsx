@@ -12,21 +12,30 @@ import {
   MapPin,
   Clock,
   DollarSign,
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { MOCK_EVENTS, CATEGORIES, LOCATIONS } from "../../mock/mockData";
 import { getCurrentUser } from "../../services/authService";
+import { getAllEvents, deleteEvent, createEvent } from "../../services/adminService";
 import EventFormModal from "../../components/admin/EventFormModal";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import AdminHeader from "../../components/admin/AdminHeader";
 
 const EventManagement = () => {
-  const [events, setEvents] = useState([...MOCK_EVENTS]);
+  const [events, setEvents] = useState([]);
   const [filteredEvents, setFilteredEvents] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("tat-ca");
   const [selectedLocation, setSelectedLocation] = useState("all");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [currentPage, setCurrentPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
+  const pageSize = 20;
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -38,8 +47,36 @@ const EventManagement = () => {
     }
   }, [navigate]);
 
+  // Fetch events from API
   useEffect(() => {
-    // Filter events
+    const fetchEvents = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        const response = await getAllEvents(currentPage, pageSize);
+        setEvents(Array.isArray(response.events) ? response.events : []);
+        setTotalPages(response.totalPages || 0);
+        setTotalElements(response.totalElements || 0);
+      } catch (err) {
+        console.error("Error fetching events:", err);
+        setError(err.message || "Không thể tải danh sách sự kiện!");
+        // Fallback to mock data on error
+        setEvents(MOCK_EVENTS);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvents();
+  }, [currentPage]);
+
+  useEffect(() => {
+    // Filter events - đảm bảo events là array
+    if (!Array.isArray(events)) {
+      setFilteredEvents([]);
+      return;
+    }
+
     let filtered = [...events];
 
     // Search filter
@@ -76,29 +113,51 @@ const EventManagement = () => {
     setIsModalOpen(true);
   };
 
-  const handleDeleteEvent = (eventId) => {
+  const handleDeleteEvent = async (eventId) => {
     if (window.confirm("Bạn có chắc chắn muốn xóa sự kiện này?")) {
-      setEvents(events.filter((e) => e.id !== eventId));
+      try {
+        setLoading(true);
+        await deleteEvent(eventId);
+        // Refresh events list
+        const response = await getAllEvents(currentPage, pageSize);
+        setEvents(Array.isArray(response.events) ? response.events : []);
+        setTotalPages(response.totalPages || 0);
+        setTotalElements(response.totalElements || 0);
+      } catch (err) {
+        console.error("Error deleting event:", err);
+        alert(err.message || "Không thể xóa sự kiện!");
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
-  const handleSaveEvent = (eventData) => {
-    if (editingEvent) {
-      // Update existing event
-      setEvents(
-        events.map((e) =>
-          e.id === editingEvent.id ? { ...e, ...eventData } : e
-        )
-      );
-    } else {
-      // Add new event
-      const newEvent = {
-        ...eventData,
-        id: Math.max(...events.map((e) => e.id)) + 1,
-      };
-      setEvents([...events, newEvent]);
+  const handleSaveEvent = async (eventData, mainImageFile) => {
+    try {
+      setLoading(true);
+      
+      if (editingEvent) {
+        // Update existing event - sẽ implement sau khi có API
+        alert("Tính năng cập nhật sự kiện đang được phát triển!");
+        // await updateEvent(editingEvent.id, eventData);
+      } else {
+        // Create new event với API
+        await createEvent(eventData, mainImageFile);
+        alert("Tạo sự kiện thành công!");
+      }
+      
+      // Refresh events list
+      const response = await getAllEvents(currentPage, pageSize);
+      setEvents(Array.isArray(response.events) ? response.events : []);
+      setTotalPages(response.totalPages || 0);
+      setTotalElements(response.totalElements || 0);
+      setIsModalOpen(false);
+    } catch (err) {
+      console.error("Error saving event:", err);
+      alert(err.message || "Không thể lưu sự kiện!");
+    } finally {
+      setLoading(false);
     }
-    setIsModalOpen(false);
   };
 
   const formatCurrency = (amount) => {
@@ -132,8 +191,28 @@ const EventManagement = () => {
 
         {/* Content */}
         <div className="p-8">
+          {/* Loading State */}
+          {loading && (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 text-green-500 animate-spin" />
+              <span className="ml-3 text-white">Đang tải sự kiện...</span>
+            </div>
+          )}
+
+          {/* Error State */}
+          {error && !loading && (
+            <div className="bg-red-500/10 border border-red-500/50 rounded-xl p-4 mb-6 flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
+              <div className="flex-1">
+                <p className="text-red-400 font-medium">{error}</p>
+                <p className="text-red-400/70 text-sm mt-1">Đang hiển thị dữ liệu mẫu</p>
+              </div>
+            </div>
+          )}
+
           {/* Filters */}
-          <div className="bg-gray-800/50 backdrop-blur-sm border border-white/10 rounded-xl p-6 mb-6">
+          {!loading && (
+            <div className="bg-gray-800/50 backdrop-blur-sm border border-white/10 rounded-xl p-6 mb-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Search */}
               <div className="relative">
@@ -174,9 +253,11 @@ const EventManagement = () => {
               </select>
             </div>
           </div>
+          )}
 
           {/* Events Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+          {!loading && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
             {filteredEvents.map((event) => (
               <div
                 key={event.id}
@@ -262,9 +343,11 @@ const EventManagement = () => {
                 </div>
               </div>
             ))}
-          </div>
+            </div>
+          )}
 
-          {filteredEvents.length === 0 && (
+          {/* Empty State */}
+          {!loading && filteredEvents.length === 0 && (
             <div className="bg-gray-800/50 backdrop-blur-sm border border-white/10 rounded-xl p-12 text-center">
               <Calendar className="w-16 h-16 text-gray-600 mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-white mb-2">
@@ -279,6 +362,29 @@ const EventManagement = () => {
               >
                 <Plus className="w-5 h-5" />
                 Thêm sự kiện mới
+              </button>
+            </div>
+          )}
+
+          {/* Pagination */}
+          {!loading && totalPages > 1 && (
+            <div className="flex items-center justify-center gap-4 mt-8">
+              <button
+                onClick={() => setCurrentPage((prev) => Math.max(0, prev - 1))}
+                disabled={currentPage === 0}
+                className="px-4 py-2 bg-gray-800/50 border border-white/10 text-white rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              >
+                Trang trước
+              </button>
+              <span className="text-white">
+                Trang {currentPage + 1} / {totalPages} ({totalElements} sự kiện)
+              </span>
+              <button
+                onClick={() => setCurrentPage((prev) => Math.min(totalPages - 1, prev + 1))}
+                disabled={currentPage === totalPages - 1}
+                className="px-4 py-2 bg-gray-800/50 border border-white/10 text-white rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              >
+                Trang sau
               </button>
             </div>
           )}

@@ -8,17 +8,23 @@ import {
   Eye,
   Shield,
   Ticket,
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { MOCK_USERS } from "../../mock/userMockData";
 import { getCurrentUser } from "../../services/authService";
+import { getAllUsers, searchUsers } from "../../services/adminService";
+import { getUserById } from "../../services/userService";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import AdminHeader from "../../components/admin/AdminHeader";
 
 const UserManagement = () => {
-  const [users, setUsers] = useState([...MOCK_USERS]);
+  const [users, setUsers] = useState([]);
   const [filteredUsers, setFilteredUsers] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -30,24 +36,49 @@ const UserManagement = () => {
     }
   }, [navigate]);
 
+  // Fetch users from API
   useEffect(() => {
-    // Filter users
+    const fetchUsers = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        
+        if (searchTerm) {
+          // Search users with API
+          const response = await searchUsers(searchTerm, 0, 100);
+          setUsers(response.users);
+        } else {
+          // Get all users
+          const allUsers = await getAllUsers();
+          setUsers(allUsers);
+        }
+      } catch (err) {
+        console.error("Error fetching users:", err);
+        setError(err.message || "Không thể tải danh sách người dùng!");
+        // Fallback to mock data on error
+        setUsers(MOCK_USERS);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUsers();
+  }, [searchTerm]);
+
+  useEffect(() => {
+    // Filter users by role (client-side)
     let filtered = [...users];
 
-    // Search filter
-    if (searchTerm) {
-      filtered = filtered.filter((user) =>
-        user.email.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    // Role filter
+    // Role filter - normalize role để so sánh
     if (roleFilter !== "all") {
-      filtered = filtered.filter((user) => user.role === roleFilter);
+      filtered = filtered.filter((user) => {
+        const normalizedRole = user.role?.replace("ROLE_", "").toLowerCase() || "user";
+        return normalizedRole === roleFilter;
+      });
     }
 
     setFilteredUsers(filtered);
-  }, [users, searchTerm, roleFilter]);
+  }, [users, roleFilter]);
 
   const getTotalTickets = (user) => {
     if (!user.tickets || user.tickets.length === 0) return 0;
@@ -67,7 +98,10 @@ const UserManagement = () => {
   };
 
   const getRoleBadge = (role) => {
-    if (role === "admin") {
+    // Normalize role: ROLE_ADMIN -> admin, ROLE_USER -> user
+    const normalizedRole = role?.replace("ROLE_", "").toLowerCase() || "user";
+    
+    if (normalizedRole === "admin") {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full bg-purple-500/10 text-purple-400">
           <Shield className="w-3 h-3" />
@@ -111,8 +145,28 @@ const UserManagement = () => {
 
         {/* Content */}
         <div className="p-8">
+          {/* Loading State */}
+          {loading && (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 text-green-500 animate-spin" />
+              <span className="ml-3 text-white">Đang tải người dùng...</span>
+            </div>
+          )}
+
+          {/* Error State */}
+          {error && !loading && (
+            <div className="bg-red-500/10 border border-red-500/50 rounded-xl p-4 mb-6 flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
+              <div className="flex-1">
+                <p className="text-red-400 font-medium">{error}</p>
+                <p className="text-red-400/70 text-sm mt-1">Đang hiển thị dữ liệu mẫu</p>
+              </div>
+            </div>
+          )}
+
           {/* Filters */}
-          <div className="bg-gray-800/50 backdrop-blur-sm border border-white/10 rounded-xl p-6 mb-6">
+          {!loading && (
+            <div className="bg-gray-800/50 backdrop-blur-sm border border-white/10 rounded-xl p-6 mb-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Search */}
               <div className="relative">
@@ -138,9 +192,11 @@ const UserManagement = () => {
               </select>
             </div>
           </div>
+          )}
 
           {/* Users Table */}
-          <div className="bg-gray-800/50 backdrop-blur-sm border border-white/10 rounded-xl overflow-hidden">
+          {!loading && (
+            <div className="bg-gray-800/50 backdrop-blur-sm border border-white/10 rounded-xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
@@ -171,27 +227,30 @@ const UserManagement = () => {
                 <tbody className="divide-y divide-white/10">
                   {filteredUsers.map((user) => (
                     <tr
-                      key={user.id}
+                      key={user.userId || user.id}
                       className="hover:bg-white/5 transition-colors"
                     >
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-3">
                           <div
                             className={`flex items-center justify-center w-10 h-10 bg-gradient-to-br ${getAvatarColor(
-                              user.email
+                              user.email || user.userEmail || ""
                             )} rounded-full text-white font-semibold text-sm`}
                           >
-                            {user.email.charAt(0).toUpperCase()}
+                            {(user.fullName || user.email || user.userEmail || "U").charAt(0).toUpperCase()}
                           </div>
                           <div>
                             <p className="text-sm font-medium text-white">
-                              User #{user.id}
+                              {user.fullName || user.email || user.userEmail || `User #${user.userId || user.id}`}
                             </p>
+                            {user.phone && (
+                              <p className="text-xs text-gray-400">{user.phone}</p>
+                            )}
                           </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <p className="text-sm text-gray-300">{user.email}</p>
+                        <p className="text-sm text-gray-300">{user.email || user.userEmail || "N/A"}</p>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {getRoleBadge(user.role)}
@@ -211,12 +270,12 @@ const UserManagement = () => {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="text-sm text-gray-400">
-                          {user.createdAt}
+                          {user.createdAt ? new Date(user.createdAt).toLocaleDateString("vi-VN") : "N/A"}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <Link
-                          to={`/admin/users/${user.id}`}
+                          to={`/admin/users/${user.userId || user.id}`}
                           className="inline-flex items-center gap-1 text-sm text-green-400 hover:text-green-300 transition-colors"
                         >
                           <Eye className="w-4 h-4" />
@@ -238,6 +297,7 @@ const UserManagement = () => {
               )}
             </div>
           </div>
+          )}
         </div>
       </div>
     </div>

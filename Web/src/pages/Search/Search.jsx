@@ -6,12 +6,14 @@ import {
   Search as SearchIcon,
   MapPin,
   X,
+  Loader2,
 } from "lucide-react";
 import FiltersModal from "../../components/modals/search/FiltersModal";
 import DatePopover from "../../components/modals/search/DatePopover";
 import RippleButton from "../../components/common/RippleButton";
 import EventCard from "../../components/cards/event-card/EventCard";
 import { SEARCH_EVENTS, CATEGORIES } from "../../mock/mockData";
+import { eventService } from "../../services/eventService";
 
 function useQuery() {
   const { search } = useLocation();
@@ -42,6 +44,54 @@ function Search() {
     key: "selection",
   });
 
+  // API state
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [currentPage, setCurrentPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
+
+  // Fetch events from API when filters change
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        // Format filters for API
+        const apiFilters = {
+          query: searchInput,
+          category: filters.category,
+          location: filters.location,
+          freeOnly: filters.freeOnly,
+          page: currentPage,
+          size: 20,
+        };
+
+        // Add date filter if enabled
+        if (dateFilterEnabled) {
+          apiFilters.startDate = selectionRange.startDate.toISOString().split('T')[0]; // YYYY-MM-DD
+          apiFilters.endDate = selectionRange.endDate.toISOString().split('T')[0];
+        }
+
+        const response = await eventService.searchEvents(apiFilters);
+        setEvents(response.events);
+        setTotalPages(response.totalPages);
+        setTotalElements(response.totalElements);
+      } catch (err) {
+        console.error("Error fetching events:", err);
+        setError("Không thể tải danh sách sự kiện. Vui lòng thử lại!");
+        // Fallback to mock data on error
+        setEvents(SEARCH_EVENTS);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvents();
+  }, [filters, searchInput, dateFilterEnabled, selectionRange, currentPage]);
+
   // Update filters when URL changes (e.g., navigation from header links)
   useEffect(() => {
     const categoryFromUrl = q.get("category");
@@ -50,63 +100,8 @@ function Search() {
     }
   }, [q]);
 
-  // Helper function to parse date string (dd/mm/yyyy) to Date object
-  const parseEventDate = (dateString) => {
-    const [day, month, year] = dateString.split("/");
-    return new Date(year, month - 1, day);
-  };
-
-  // Filter events based on current filters
-  const filteredEvents = useMemo(() => {
-    return SEARCH_EVENTS.filter((event) => {
-      // Category filter
-      if (
-        filters.category !== "tat-ca" &&
-        event.category !== filters.category
-      ) {
-        return false;
-      }
-
-      // Location filter
-      if (
-        filters.location !== "all" &&
-        event.locationCode !== filters.location
-      ) {
-        return false;
-      }
-
-      // Free only filter
-      if (filters.freeOnly && !event.isFree) {
-        return false;
-      }
-
-      // Search query filter
-      if (
-        searchInput &&
-        !event.title.toLowerCase().includes(searchInput.toLowerCase())
-      ) {
-        return false;
-      }
-
-      // Date range filter - only apply if enabled
-      if (dateFilterEnabled) {
-        const eventDate = parseEventDate(event.date);
-        const startDate = new Date(selectionRange.startDate);
-        const endDate = new Date(selectionRange.endDate);
-
-        // Reset time to compare only dates
-        eventDate.setHours(0, 0, 0, 0);
-        startDate.setHours(0, 0, 0, 0);
-        endDate.setHours(0, 0, 0, 0);
-
-        if (eventDate < startDate || eventDate > endDate) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [filters, searchInput, selectionRange, dateFilterEnabled]);
+  // Use events from API instead of filtering mock data
+  const filteredEvents = events;
 
   const handleApplyFilters = (newFilters) => {
     setFilters(newFilters);
@@ -268,17 +263,61 @@ function Search() {
 
         {/* Results Section */}
         <div className="px-4 py-8 mx-auto max-w-7xl sm:px-6 lg:px-8">
-          {filteredEvents.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {filteredEvents.map((event) => (
-                <EventCard
-                  key={event.id}
-                  event={event}
-                  variant="grid"
-                  onClick={handleEventClick}
-                />
-              ))}
+          {loading ? (
+            <div className="py-16 text-center">
+              <Loader2 className="w-12 h-12 mx-auto mb-4 text-green-500 animate-spin" />
+              <p className="text-gray-400">Đang tải sự kiện...</p>
             </div>
+          ) : error ? (
+            <div className="py-16 text-center">
+              <div className="inline-flex items-center justify-center w-20 h-20 mb-4 rounded-full bg-red-500/10 backdrop-blur-sm">
+                <X className="w-10 h-10 text-red-500" />
+              </div>
+              <h3 className="mb-2 text-xl font-bold text-white">Lỗi</h3>
+              <p className="mb-6 text-gray-400">{error}</p>
+              <RippleButton
+                onClick={() => window.location.reload()}
+                className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-white transition-all shadow-lg bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-600 rounded-xl shadow-green-500/30"
+              >
+                Thử lại
+              </RippleButton>
+            </div>
+          ) : filteredEvents.length > 0 ? (
+            <>
+              <div className="grid grid-cols-2 gap-4 mb-8 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {filteredEvents.map((event) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    variant="grid"
+                    onClick={handleEventClick}
+                  />
+                ))}
+              </div>
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-4">
+                  <RippleButton
+                    onClick={() => setCurrentPage((prev) => Math.max(0, prev - 1))}
+                    disabled={currentPage === 0}
+                    className="px-4 py-2 bg-white/5 border border-white/10 text-white rounded-xl hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  >
+                    Trang trước
+                  </RippleButton>
+                  <span className="text-white">
+                    Trang {currentPage + 1} / {totalPages} ({totalElements} sự kiện)
+                  </span>
+                  <RippleButton
+                    onClick={() => setCurrentPage((prev) => Math.min(totalPages - 1, prev + 1))}
+                    disabled={currentPage === totalPages - 1}
+                    className="px-4 py-2 bg-white/5 border border-white/10 text-white rounded-xl hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  >
+                    Trang sau
+                  </RippleButton>
+                </div>
+              )}
+            </>
           ) : (
             <div className="py-16 text-center">
               <div className="inline-flex items-center justify-center w-20 h-20 mb-4 rounded-full bg-gray-950/60 backdrop-blur-sm">
@@ -304,6 +343,7 @@ function Search() {
                     endDate: new Date(),
                     key: "selection",
                   });
+                  setCurrentPage(0); // Reset page
                 }}
                 className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-white transition-all shadow-lg bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-600 rounded-xl shadow-green-500/30"
               >

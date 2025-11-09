@@ -1,190 +1,166 @@
 import React, { useState, useEffect } from "react";
-import { X, Upload, Image as ImageIcon } from "lucide-react";
-import { CATEGORIES, LOCATIONS } from "../../mock/mockData";
+import { X, Upload, Image as ImageIcon, Loader2 } from "lucide-react";
+import { getCategories, getVenues } from "../../services/adminService";
 
 const EventFormModal = ({ isOpen, onClose, onSave, event }) => {
   const [formData, setFormData] = useState({
     title: "",
-    subtitle: "",
-    category: "nhac-song",
-    location: "Hồ Chí Minh",
-    locationCode: "hcm",
-    address: "",
-    date: "",
-    time: "",
-    price: 0,
-    image: "",
-    organizer: "",
-    isFree: false,
-    featured: false,
     description: "",
-    sponsors: [],
-    ticketCategories: [
-      {
-        id: 1,
-        name: "",
-        price: 0,
-        description: "",
-        benefits: [""],
-        available: true,
-      },
-    ],
+    categoryId: "",
+    venueId: "",
+    organizerId: "",
+    confirmationMessage: "",
+    status: "DRAFT",
   });
 
-  const [sponsorInput, setSponsorInput] = useState("");
+  const [mainImageFile, setMainImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [venues, setVenues] = useState([]);
+  const [loadingCategories, setLoadingCategories] = useState(false);
+  const [loadingVenues, setLoadingVenues] = useState(false);
   const [errors, setErrors] = useState({});
+
+  // Fetch categories and venues when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      fetchCategories();
+      fetchVenues();
+    }
+  }, [isOpen]);
+
+  const fetchCategories = async () => {
+    try {
+      setLoadingCategories(true);
+      const cats = await getCategories();
+      setCategories(Array.isArray(cats) ? cats : []);
+    } catch (err) {
+      console.error("Error fetching categories:", err);
+      setCategories([]);
+    } finally {
+      setLoadingCategories(false);
+    }
+  };
+
+  const fetchVenues = async () => {
+    try {
+      setLoadingVenues(true);
+      const vens = await getVenues();
+      setVenues(Array.isArray(vens) ? vens : []);
+    } catch (err) {
+      console.error("Error fetching venues:", err);
+      setVenues([]);
+    } finally {
+      setLoadingVenues(false);
+    }
+  };
 
   useEffect(() => {
     if (event) {
+      // Edit mode - populate form with event data
       setFormData({
-        ...event,
-        sponsors: event.sponsors || [],
-        ticketCategories: event.ticketCategories || [
-          {
-            id: 1,
-            name: "",
-            price: 0,
-            description: "",
-            benefits: [""],
-            available: true,
-          },
-        ],
+        title: event.title || "",
+        description: event.description || "",
+        categoryId: event.categoryId || "",
+        venueId: event.venueId || "",
+        organizerId: event.organizerId || "",
+        confirmationMessage: event.confirmationMessage || "",
+        status: event.status || "DRAFT",
       });
-      setSponsorInput((event.sponsors || []).join(", "));
+      setImagePreview(event.image || null);
     } else {
-      // Reset form for new event
+      // New event mode - reset form
       setFormData({
         title: "",
-        subtitle: "",
-        category: "nhac-song",
-        location: "Hồ Chí Minh",
-        locationCode: "hcm",
-        address: "",
-        date: "",
-        time: "",
-        price: 0,
-        image: "",
-        organizer: "",
-        isFree: false,
-        featured: false,
         description: "",
-        sponsors: [],
-        ticketCategories: [
-          {
-            id: 1,
-            name: "",
-            price: 0,
-            description: "",
-            benefits: [""],
-            available: true,
-          },
-        ],
+        categoryId: "",
+        venueId: "",
+        organizerId: "",
+        confirmationMessage: "",
+        status: "DRAFT",
       });
-      setSponsorInput("");
+      setMainImageFile(null);
+      setImagePreview(null);
     }
     setErrors({});
   }, [event, isOpen]);
 
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+    const { name, value } = e.target;
     setFormData({
       ...formData,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: value,
     });
+    // Clear error when user starts typing
+    if (errors[name]) {
+      setErrors({
+        ...errors,
+        [name]: "",
+      });
+    }
   };
 
-  const handleLocationChange = (e) => {
-    const locationName = e.target.value;
-    const locationData = LOCATIONS.find((loc) => loc.name === locationName);
-    setFormData({
-      ...formData,
-      location: locationName,
-      locationCode: locationData?.id || "other",
-    });
-  };
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith("image/")) {
+        setErrors({
+          ...errors,
+          mainImage: "Vui lòng chọn file ảnh!",
+        });
+        return;
+      }
 
-  const handleTicketCategoryChange = (index, field, value) => {
-    const updatedCategories = [...formData.ticketCategories];
-    updatedCategories[index] = {
-      ...updatedCategories[index],
-      [field]: value,
-    };
-    setFormData({
-      ...formData,
-      ticketCategories: updatedCategories,
-    });
-  };
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        setErrors({
+          ...errors,
+          mainImage: "Kích thước file không được vượt quá 5MB!",
+        });
+        return;
+      }
 
-  const handleBenefitChange = (categoryIndex, benefitIndex, value) => {
-    const updatedCategories = [...formData.ticketCategories];
-    updatedCategories[categoryIndex].benefits[benefitIndex] = value;
-    setFormData({
-      ...formData,
-      ticketCategories: updatedCategories,
-    });
-  };
+      setMainImageFile(file);
+      setErrors({
+        ...errors,
+        mainImage: "",
+      });
 
-  const addTicketCategory = () => {
-    setFormData({
-      ...formData,
-      ticketCategories: [
-        ...formData.ticketCategories,
-        {
-          id: formData.ticketCategories.length + 1,
-          name: "",
-          price: 0,
-          description: "",
-          benefits: [""],
-          available: true,
-        },
-      ],
-    });
-  };
-
-  const removeTicketCategory = (index) => {
-    const updatedCategories = formData.ticketCategories.filter(
-      (_, i) => i !== index
-    );
-    setFormData({
-      ...formData,
-      ticketCategories: updatedCategories,
-    });
-  };
-
-  const addBenefit = (categoryIndex) => {
-    const updatedCategories = [...formData.ticketCategories];
-    updatedCategories[categoryIndex].benefits.push("");
-    setFormData({
-      ...formData,
-      ticketCategories: updatedCategories,
-    });
-  };
-
-  const removeBenefit = (categoryIndex, benefitIndex) => {
-    const updatedCategories = [...formData.ticketCategories];
-    updatedCategories[categoryIndex].benefits = updatedCategories[
-      categoryIndex
-    ].benefits.filter((_, i) => i !== benefitIndex);
-    setFormData({
-      ...formData,
-      ticketCategories: updatedCategories,
-    });
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const validate = () => {
     const newErrors = {};
 
-    if (!formData.title.trim()) newErrors.title = "Vui lòng nhập tên sự kiện";
-    if (!formData.subtitle.trim())
-      newErrors.subtitle = "Vui lòng nhập mô tả ngắn";
-    if (!formData.address.trim()) newErrors.address = "Vui lòng nhập địa chỉ";
-    if (!formData.date.trim()) newErrors.date = "Vui lòng chọn ngày";
-    if (!formData.time.trim()) newErrors.time = "Vui lòng nhập thời gian";
-    if (!formData.image.trim()) newErrors.image = "Vui lòng nhập URL hình ảnh";
-    if (!formData.organizer.trim())
-      newErrors.organizer = "Vui lòng nhập đơn vị tổ chức";
-    if (!formData.description.trim())
-      newErrors.description = "Vui lòng nhập mô tả chi tiết";
+    if (!formData.title.trim()) {
+      newErrors.title = "Vui lòng nhập tên sự kiện";
+    }
+    if (!formData.description.trim()) {
+      newErrors.description = "Vui lòng nhập mô tả";
+    }
+    if (!formData.categoryId) {
+      newErrors.categoryId = "Vui lòng chọn danh mục";
+    }
+    if (!formData.venueId) {
+      newErrors.venueId = "Vui lòng chọn địa điểm";
+    }
+    if (!formData.organizerId.trim()) {
+      newErrors.organizerId = "Vui lòng nhập ID đơn vị tổ chức";
+    }
+    if (!formData.confirmationMessage.trim()) {
+      newErrors.confirmationMessage = "Vui lòng nhập thông báo xác nhận";
+    }
+    if (!event && !mainImageFile) {
+      // Only require image for new events
+      newErrors.mainImage = "Vui lòng chọn ảnh chính";
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -197,26 +173,15 @@ const EventFormModal = ({ isOpen, onClose, onSave, event }) => {
       return;
     }
 
-    // Process sponsors
-    const sponsorsArray = sponsorInput
-      .split(",")
-      .map((s) => s.trim())
-      .filter((s) => s);
-
-    const eventData = {
-      ...formData,
-      sponsors: sponsorsArray,
-      price: parseFloat(formData.price) || 0,
-    };
-
-    onSave(eventData);
+    // Pass formData and mainImageFile to parent
+    onSave(formData, mainImageFile);
   };
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-gray-900 border border-white/10 rounded-xl">
+      <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-gray-900 border border-white/10 rounded-xl">
         {/* Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 border-b border-white/10 bg-gray-900">
           <h2 className="text-xl font-bold text-white">
@@ -239,6 +204,7 @@ const EventFormModal = ({ isOpen, onClose, onSave, event }) => {
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Title */}
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
                   Tên sự kiện <span className="text-red-400">*</span>
@@ -258,186 +224,28 @@ const EventFormModal = ({ isOpen, onClose, onSave, event }) => {
                 )}
               </div>
 
+              {/* Status */}
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Mô tả ngắn <span className="text-red-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="subtitle"
-                  value={formData.subtitle}
-                  onChange={handleChange}
-                  className={`w-full px-4 py-2 bg-gray-800 border ${
-                    errors.subtitle ? "border-red-500" : "border-white/10"
-                  } rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors`}
-                  placeholder="Nhập mô tả ngắn"
-                />
-                {errors.subtitle && (
-                  <p className="mt-1 text-xs text-red-400">{errors.subtitle}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Danh mục
+                  Trạng thái <span className="text-red-400">*</span>
                 </label>
                 <select
-                  name="category"
-                  value={formData.category}
+                  name="status"
+                  value={formData.status}
                   onChange={handleChange}
                   className="w-full px-4 py-2 bg-gray-800 border border-white/10 rounded-lg text-white focus:outline-none focus:border-green-500 transition-colors"
                 >
-                  {CATEGORIES.filter((cat) => cat.id !== "tat-ca").map(
-                    (cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </option>
-                    )
-                  )}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Thành phố
-                </label>
-                <select
-                  name="location"
-                  value={formData.location}
-                  onChange={handleLocationChange}
-                  className="w-full px-4 py-2 bg-gray-800 border border-white/10 rounded-lg text-white focus:outline-none focus:border-green-500 transition-colors"
-                >
-                  {LOCATIONS.filter((loc) => loc.id !== "all").map((loc) => (
-                    <option key={loc.id} value={loc.name}>
-                      {loc.name}
-                    </option>
-                  ))}
+                  <option value="DRAFT">Draft (Nháp)</option>
+                  <option value="PUBLISHED">Published (Đã xuất bản)</option>
+                  <option value="CANCELLED">Cancelled (Đã hủy)</option>
                 </select>
               </div>
             </div>
 
+            {/* Description */}
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-2">
-                Địa chỉ chi tiết <span className="text-red-400">*</span>
-              </label>
-              <input
-                type="text"
-                name="address"
-                value={formData.address}
-                onChange={handleChange}
-                className={`w-full px-4 py-2 bg-gray-800 border ${
-                  errors.address ? "border-red-500" : "border-white/10"
-                } rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors`}
-                placeholder="Nhập địa chỉ đầy đủ"
-              />
-              {errors.address && (
-                <p className="mt-1 text-xs text-red-400">{errors.address}</p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Ngày <span className="text-red-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="date"
-                  value={formData.date}
-                  onChange={handleChange}
-                  className={`w-full px-4 py-2 bg-gray-800 border ${
-                    errors.date ? "border-red-500" : "border-white/10"
-                  } rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors`}
-                  placeholder="dd/mm/yyyy"
-                />
-                {errors.date && (
-                  <p className="mt-1 text-xs text-red-400">{errors.date}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Thời gian <span className="text-red-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="time"
-                  value={formData.time}
-                  onChange={handleChange}
-                  className={`w-full px-4 py-2 bg-gray-800 border ${
-                    errors.time ? "border-red-500" : "border-white/10"
-                  } rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors`}
-                  placeholder="19:00 - 22:00"
-                />
-                {errors.time && (
-                  <p className="mt-1 text-xs text-red-400">{errors.time}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Giá vé khởi điểm (VNĐ)
-                </label>
-                <input
-                  type="number"
-                  name="price"
-                  value={formData.price}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 bg-gray-800 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors"
-                  placeholder="0"
-                  min="0"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  URL hình ảnh <span className="text-red-400">*</span>
-                </label>
-                <div className="relative">
-                  <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input
-                    type="text"
-                    name="image"
-                    value={formData.image}
-                    onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-2 bg-gray-800 border ${
-                      errors.image ? "border-red-500" : "border-white/10"
-                    } rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors`}
-                    placeholder="https://..."
-                  />
-                </div>
-                {errors.image && (
-                  <p className="mt-1 text-xs text-red-400">{errors.image}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Đơn vị tổ chức <span className="text-red-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="organizer"
-                  value={formData.organizer}
-                  onChange={handleChange}
-                  className={`w-full px-4 py-2 bg-gray-800 border ${
-                    errors.organizer ? "border-red-500" : "border-white/10"
-                  } rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors`}
-                  placeholder="Tên đơn vị tổ chức"
-                />
-                {errors.organizer && (
-                  <p className="mt-1 text-xs text-red-400">
-                    {errors.organizer}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                Mô tả chi tiết <span className="text-red-400">*</span>
+                Mô tả <span className="text-red-400">*</span>
               </label>
               <textarea
                 name="description"
@@ -456,41 +264,168 @@ const EventFormModal = ({ isOpen, onClose, onSave, event }) => {
               )}
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                Nhà tài trợ (cách nhau bởi dấu phẩy)
-              </label>
-              <input
-                type="text"
-                value={sponsorInput}
-                onChange={(e) => setSponsorInput(e.target.value)}
-                className="w-full px-4 py-2 bg-gray-800 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors"
-                placeholder="Nike, Adidas, Coca-Cola"
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Category */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Danh mục <span className="text-red-400">*</span>
+                </label>
+                {loadingCategories ? (
+                  <div className="flex items-center gap-2 px-4 py-2 bg-gray-800 border border-white/10 rounded-lg">
+                    <Loader2 className="w-4 h-4 text-gray-400 animate-spin" />
+                    <span className="text-sm text-gray-400">Đang tải...</span>
+                  </div>
+                ) : (
+                  <select
+                    name="categoryId"
+                    value={formData.categoryId}
+                    onChange={handleChange}
+                    className={`w-full px-4 py-2 bg-gray-800 border ${
+                      errors.categoryId ? "border-red-500" : "border-white/10"
+                    } rounded-lg text-white focus:outline-none focus:border-green-500 transition-colors`}
+                  >
+                    <option value="">-- Chọn danh mục --</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id || cat.categoryId} value={cat.id || cat.categoryId}>
+                        {cat.name || cat.categoryName}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {errors.categoryId && (
+                  <p className="mt-1 text-xs text-red-400">
+                    {errors.categoryId}
+                  </p>
+                )}
+              </div>
+
+              {/* Venue */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Địa điểm <span className="text-red-400">*</span>
+                </label>
+                {loadingVenues ? (
+                  <div className="flex items-center gap-2 px-4 py-2 bg-gray-800 border border-white/10 rounded-lg">
+                    <Loader2 className="w-4 h-4 text-gray-400 animate-spin" />
+                    <span className="text-sm text-gray-400">Đang tải...</span>
+                  </div>
+                ) : (
+                  <select
+                    name="venueId"
+                    value={formData.venueId}
+                    onChange={handleChange}
+                    className={`w-full px-4 py-2 bg-gray-800 border ${
+                      errors.venueId ? "border-red-500" : "border-white/10"
+                    } rounded-lg text-white focus:outline-none focus:border-green-500 transition-colors`}
+                  >
+                    <option value="">-- Chọn địa điểm --</option>
+                    {venues.map((venue) => (
+                      <option key={venue.id || venue.venueId} value={venue.id || venue.venueId}>
+                        {venue.name || venue.venueName}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {errors.venueId && (
+                  <p className="mt-1 text-xs text-red-400">{errors.venueId}</p>
+                )}
+              </div>
             </div>
 
-            <div className="flex gap-6">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Organizer ID */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  ID Đơn vị tổ chức <span className="text-red-400">*</span>
+                </label>
                 <input
-                  type="checkbox"
-                  name="isFree"
-                  checked={formData.isFree}
+                  type="text"
+                  name="organizerId"
+                  value={formData.organizerId}
                   onChange={handleChange}
-                  className="w-4 h-4 text-green-500 bg-gray-800 border-white/10 rounded focus:ring-green-500"
+                  className={`w-full px-4 py-2 bg-gray-800 border ${
+                    errors.organizerId ? "border-red-500" : "border-white/10"
+                  } rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors`}
+                  placeholder="ORGA001"
                 />
-                <span className="text-sm text-gray-300">Sự kiện miễn phí</span>
-              </label>
+                {errors.organizerId && (
+                  <p className="mt-1 text-xs text-red-400">
+                    {errors.organizerId}
+                  </p>
+                )}
+              </div>
 
-              <label className="flex items-center gap-2 cursor-pointer">
+              {/* Confirmation Message */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Thông báo xác nhận <span className="text-red-400">*</span>
+                </label>
                 <input
-                  type="checkbox"
-                  name="featured"
-                  checked={formData.featured}
+                  type="text"
+                  name="confirmationMessage"
+                  value={formData.confirmationMessage}
                   onChange={handleChange}
-                  className="w-4 h-4 text-green-500 bg-gray-800 border-white/10 rounded focus:ring-green-500"
+                  className={`w-full px-4 py-2 bg-gray-800 border ${
+                    errors.confirmationMessage
+                      ? "border-red-500"
+                      : "border-white/10"
+                  } rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors`}
+                  placeholder="Cảm ơn bạn đã đăng ký!"
                 />
-                <span className="text-sm text-gray-300">Sự kiện nổi bật</span>
+                {errors.confirmationMessage && (
+                  <p className="mt-1 text-xs text-red-400">
+                    {errors.confirmationMessage}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Main Image Upload */}
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                Ảnh chính {!event && <span className="text-red-400">*</span>}
               </label>
+              <div className="space-y-3">
+                {/* File Input */}
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    className="hidden"
+                    id="mainImageInput"
+                  />
+                  <label
+                    htmlFor="mainImageInput"
+                    className={`flex items-center justify-center gap-2 px-4 py-3 bg-gray-800 border ${
+                      errors.mainImage
+                        ? "border-red-500"
+                        : "border-white/10"
+                    } rounded-lg text-white cursor-pointer hover:bg-gray-700 transition-colors`}
+                  >
+                    <Upload className="w-5 h-5" />
+                    <span>
+                      {mainImageFile
+                        ? mainImageFile.name
+                        : "Chọn ảnh chính"}
+                    </span>
+                  </label>
+                </div>
+                {errors.mainImage && (
+                  <p className="text-xs text-red-400">{errors.mainImage}</p>
+                )}
+
+                {/* Image Preview */}
+                {imagePreview && (
+                  <div className="relative w-full h-48 rounded-lg overflow-hidden border border-white/10">
+                    <img
+                      src={imagePreview}
+                      alt="Preview"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 

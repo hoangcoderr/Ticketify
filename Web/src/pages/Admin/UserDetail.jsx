@@ -16,14 +16,17 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { MOCK_USERS } from "../../mock/userMockData";
 import { getCurrentUser } from "../../services/authService";
+import { getUserById } from "../../services/userService";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import AdminHeader from "../../components/admin/AdminHeader";
+import { Loader2, AlertCircle } from "lucide-react";
 
 const UserDetail = () => {
   const { userId } = useParams();
   const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [expandedTicket, setExpandedTicket] = useState(null);
   const navigate = useNavigate();
 
@@ -35,25 +38,69 @@ const UserDetail = () => {
       return;
     }
 
-    // Find user
-    const foundUser = MOCK_USERS.find((u) => u.id === parseInt(userId));
-    if (foundUser) {
-      setUser(foundUser);
-    } else {
-      navigate("/admin/users");
+    // Fetch user from API
+    const fetchUser = async () => {
+      try {
+        setLoading(true);
+        setError("");
+        const userData = await getUserById(userId);
+        setUser(userData);
+      } catch (err) {
+        console.error("Error fetching user:", err);
+        setError(err.message || "Không thể tải thông tin người dùng!");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (userId) {
+      fetchUser();
     }
   }, [userId, navigate]);
 
-  if (!user) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-green-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-400">Đang tải...</p>
+          <Loader2 className="w-16 h-16 text-green-500 animate-spin mx-auto mb-4" />
+          <p className="text-gray-400">Đang tải thông tin người dùng...</p>
         </div>
       </div>
     );
   }
+
+  if (error || !user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
+        <div className="bg-gray-800/50 backdrop-blur-sm border border-white/10 rounded-xl p-8 text-center max-w-md">
+          <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          <h3 className="text-xl font-bold text-white mb-3">Lỗi</h3>
+          <p className="text-gray-400 mb-6">{error || "Không tìm thấy người dùng"}</p>
+          <button
+            onClick={() => navigate("/admin/users")}
+            className="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl hover:shadow-lg hover:shadow-green-500/30 transition-all font-semibold"
+          >
+            Quay lại danh sách
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const getRoleBadge = (role) => {
+    // Normalize role: ROLE_ADMIN -> admin, ROLE_USER -> user
+    const normalizedRole = role?.replace("ROLE_", "").toLowerCase() || "user";
+    
+    if (normalizedRole === "admin") {
+      return (
+        <span className="inline-flex items-center gap-1 px-3 py-1 text-sm font-medium rounded-full bg-purple-500/10 text-purple-400">
+          <Shield className="w-4 h-4" />
+          Admin
+        </span>
+      );
+    }
+    return null;
+  };
 
   const getTotalTickets = () => {
     if (!user.tickets || user.tickets.length === 0) return 0;
@@ -108,6 +155,7 @@ const UserDetail = () => {
   };
 
   const getAvatarColor = (email) => {
+    if (!email) email = "";
     const colors = [
       "from-blue-500 to-blue-600",
       "from-green-500 to-emerald-600",
@@ -160,31 +208,38 @@ const UserDetail = () => {
             <div className="flex items-start gap-6">
               <div
                 className={`flex items-center justify-center w-20 h-20 bg-gradient-to-br ${getAvatarColor(
-                  user.email
+                  user.email || ""
                 )} rounded-full text-white font-bold text-2xl flex-shrink-0`}
               >
-                {user.email.charAt(0).toUpperCase()}
+                {(user.fullName || user.email || "U").charAt(0).toUpperCase()}
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-2">
                   <h2 className="text-2xl font-bold text-white">
-                    User #{user.id}
+                    {user.fullName || user.email || `User #${user.userId}`}
                   </h2>
-                  {user.role === "admin" && (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 text-sm font-medium rounded-full bg-purple-500/10 text-purple-400">
-                      <Shield className="w-4 h-4" />
-                      Admin
-                    </span>
-                  )}
+                  {getRoleBadge(user.role)}
                 </div>
                 <div className="space-y-2">
+                  {user.fullName && (
+                    <div className="flex items-center gap-2 text-gray-300">
+                      <UserIcon className="w-4 h-4 text-gray-400" />
+                      <span>{user.fullName}</span>
+                    </div>
+                  )}
                   <div className="flex items-center gap-2 text-gray-300">
                     <Mail className="w-4 h-4 text-gray-400" />
                     <span>{user.email}</span>
                   </div>
+                  {user.phone && (
+                    <div className="flex items-center gap-2 text-gray-300">
+                      <span className="text-gray-400">📞</span>
+                      <span>{user.phone}</span>
+                    </div>
+                  )}
                   <div className="flex items-center gap-2 text-gray-300">
-                    <UserIcon className="w-4 h-4 text-gray-400" />
-                    <span>Tham gia từ {user.createdAt}</span>
+                    <Clock className="w-4 h-4 text-gray-400" />
+                    <span>Tham gia từ {user.createdAtFormatted || (user.createdAt ? new Date(user.createdAt).toLocaleDateString("vi-VN") : "N/A")}</span>
                   </div>
                 </div>
               </div>
@@ -239,7 +294,7 @@ const UserDetail = () => {
             </div>
           </div>
 
-          {/* Ticket History */}
+          {/* Ticket History - Hiện tại API chưa có tickets, sẽ hiển thị empty state */}
           <div className="bg-gray-800/50 backdrop-blur-sm border border-white/10 rounded-xl overflow-hidden">
             <div className="px-6 py-4 border-b border-white/10">
               <h2 className="text-lg font-bold text-white">Lịch sử đặt vé</h2>

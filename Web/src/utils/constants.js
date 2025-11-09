@@ -45,8 +45,17 @@ export const EVENT_TYPE_CONFIG = {
 // API Endpoints
 export const API_ENDPOINTS = {
   EVENTS: "/events",
+  EVENTS_SEARCH: "/events/search", // Search events with filters
   FEATURED_EVENTS: "/events/featured",
   EVENT_DETAIL: (id) => `/events/${id}`,
+  EVENT_CREATE: "/events", // POST - Create new event (multipart/form-data)
+  EVENT_UPDATE: (id) => `/events/${id}`, // PUT - Update event
+  EVENT_DELETE: (id) => `/events/${id}`, // DELETE - Delete event
+  EVENT_ADD_IMAGES: (eventId) => `/events/${eventId}/images`, // POST - Add images to event
+  EVENT_CATEGORIES: "/events/categories", // GET/POST - Categories
+  EVENT_VENUES: "/events/venues", // GET/POST - Venues
+  EVENT_SESSIONS: (eventId) => `/events/${eventId}/sessions`, // POST - Create session
+  EVENT_SESSION_DETAIL: (sessionId) => `/events/sessions/${sessionId}`, // GET - Get session
   BOOKING: "/booking",
   TICKETS: {
     GET_BY_USER: (userId) => `/tickets/users/${userId}`,
@@ -71,9 +80,10 @@ export const API_ENDPOINTS = {
     GET_BY_EMAIL: (email) => `/users/getUserByEmail/${email}`,
     GET_BY_PHONE: (phone) => `/users/getUserByPhone/${phone}`,
     UPDATE: (userId) => `/users/updateUser/${userId}`,
-    SEARCH: "/users/searchUsers",
-    GET_ALL: "/users/getUsers",
-    GET_PAGINATED: "/users/getUsersPaginated",
+    SEARCH: "/users/search", // GET - Search users with query params
+    SEARCH_USERS: "/users/searchUsers", // Alternative endpoint
+    GET_ALL: "/users/getUsers", // GET - Get all users (admin)
+    GET_PAGINATED: "/users/getUsersPaginated", // GET - Get users with pagination
   },
 };
 
