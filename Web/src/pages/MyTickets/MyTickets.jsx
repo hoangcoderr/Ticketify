@@ -1,36 +1,118 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getCurrentUser, getUserFullInfo } from "../../services/authService";
+import { getCurrentUser, getToken, isTokenExpired } from "../../services/authService";
+import { getTicketsByUser } from "../../services/ticketService";
 import RippleButton from "../../components/common/RippleButton";
 import AccountSidebar from "../../components/common/AccountSidebar";
 import MyTicketCard from "../../components/cards/ticket-card/MyTicketCard";
-import { ChevronRight, Search, Filter, Ticket } from "lucide-react";
+import { ChevronRight, Search, Filter, Ticket, Loader2, AlertCircle } from "lucide-react";
 
 function MyTickets() {
   const navigate = useNavigate();
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [currentUser, setCurrentUser] = useState(null);
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTicket, setSelectedTicket] = useState(null);
+  const [pagination, setPagination] = useState({
+    currentPage: 0,
+    totalPages: 0,
+    totalElements: 0,
+    pageSize: 10,
+    hasNext: false,
+    hasPrevious: false,
+  });
 
   useEffect(() => {
     fetchMyTickets();
   }, []);
 
-  const fetchMyTickets = () => {
-    setLoading(true);
-    const userSession = getCurrentUser();
-    if (userSession && userSession.email) {
-      // Lấy thông tin đầy đủ từ MOCK_USERS bằng email
-      const fullUserInfo = getUserFullInfo(userSession.email);
-      if (fullUserInfo) {
-        setCurrentUser(fullUserInfo);
-        setTickets(fullUserInfo.tickets || []);
+  const fetchMyTickets = async (page = 0) => {
+    try {
+      setLoading(true);
+      setError("");
+
+      // Check token first
+      const token = getToken();
+      if (!token) {
+        setError("Vui lòng đăng nhập để xem vé của bạn!");
+        setLoading(false);
+        return;
       }
+
+      if (isTokenExpired(token)) {
+        setError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!");
+        setLoading(false);
+        return;
+      }
+
+      const userSession = getCurrentUser();
+      if (!userSession || !userSession.id) {
+        setError("Vui lòng đăng nhập để xem vé của bạn!");
+        setLoading(false);
+        return;
+      }
+
+      setCurrentUser(userSession);
+
+      // Call API to get tickets
+      const result = await getTicketsByUser(userSession.id, page, 10);
+
+      // Map backend response to frontend format
+      const mappedTickets = result.tickets.map((ticket) => ({
+        id: ticket.id,
+        eventId: ticket.eventId,
+        sessionId: ticket.sessionId,
+        ticketTypeId: ticket.ticketTypeId,
+        orderId: ticket.orderId,
+        eventTitle: `Event ${ticket.eventId}`, // TODO: Fetch event details
+        eventDate: ticket.createdAt ? new Date(ticket.createdAt).toLocaleDateString("vi-VN") : "",
+        eventTime: ticket.createdAt ? new Date(ticket.createdAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "",
+        eventLocation: "N/A", // TODO: Fetch event location
+        eventImage: "https://via.placeholder.com/400x300/666/fff?text=Event", // TODO: Fetch event image
+        ticketCategory: "Standard", // TODO: Fetch ticket type name
+        quantity: 1,
+        totalPrice: 0, // TODO: Fetch ticket price
+        status: mapTicketStatus(ticket.status),
+        qrCodeUrl: ticket.qrCodeUrl,
+        createdAt: ticket.createdAt,
+        updatedAt: ticket.updatedAt,
+      }));
+
+      setTickets(mappedTickets);
+      setPagination({
+        currentPage: result.currentPage,
+        totalPages: result.totalPages,
+        totalElements: result.totalElements,
+        pageSize: result.pageSize,
+        hasNext: result.hasNext,
+        hasPrevious: result.hasPrevious,
+      });
+    } catch (err) {
+      console.error("Error loading tickets:", err);
+      setError(err.message || "Không thể tải danh sách vé!");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
+  };
+
+  // Map backend TicketStatus to frontend status
+  const mapTicketStatus = (status) => {
+    if (!status) return "pending";
+    const statusStr = String(status).toUpperCase();
+    switch (statusStr) {
+      case "SOLD":
+      case "ACTIVE":
+        return "confirmed";
+      case "CANCELLED":
+      case "REFUNDED":
+        return "cancelled";
+      case "PENDING":
+      default:
+        return "pending";
+    }
   };
 
   const filterTickets = () => {
@@ -64,9 +146,9 @@ function MyTickets() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-green-900/20 to-gray-900 flex items-center justify-center">
+      <div className="pt-20 min-h-screen bg-gradient-to-br from-gray-900 via-green-900/20 to-gray-900 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-green-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <Loader2 className="w-12 h-12 text-green-500 animate-spin mx-auto mb-4" />
           <p className="text-white text-lg">Đang tải danh sách vé...</p>
         </div>
       </div>
@@ -107,6 +189,14 @@ function MyTickets() {
                 Quản lý và theo dõi tất cả vé sự kiện của bạn
               </p>
             </div>
+
+            {/* Error Message */}
+            {error && (
+              <div className="mb-6 flex items-center gap-2 p-4 bg-red-500/10 border border-red-500/30 rounded-xl">
+                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
+                <p className="text-sm text-red-400">{error}</p>
+              </div>
+            )}
 
             {/* Search and Filter */}
             <div className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-4 mb-6">
@@ -187,6 +277,29 @@ function MyTickets() {
                     onViewTicket={() => setSelectedTicket(ticket)}
                   />
                 ))}
+
+                {/* Pagination */}
+                {pagination.totalPages > 1 && (
+                  <div className="flex items-center justify-center gap-2 mt-6">
+                    <button
+                      onClick={() => fetchMyTickets(pagination.currentPage - 1)}
+                      disabled={!pagination.hasPrevious}
+                      className="px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-white disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/10 transition-all"
+                    >
+                      Trước
+                    </button>
+                    <span className="px-4 py-2 text-gray-400">
+                      Trang {pagination.currentPage + 1} / {pagination.totalPages}
+                    </span>
+                    <button
+                      onClick={() => fetchMyTickets(pagination.currentPage + 1)}
+                      disabled={!pagination.hasNext}
+                      className="px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-white disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white/10 transition-all"
+                    >
+                      Sau
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-12 text-center">

@@ -49,6 +49,13 @@ export const API_ENDPOINTS = {
   EVENT_DETAIL: (id) => `/events/${id}`,
   BOOKING: "/booking",
   TICKETS: {
+    GET_BY_USER: (userId) => `/tickets/users/${userId}`,
+    GET_BY_ORDER: (orderId) => `/tickets/orders/${orderId}`,
+    GET_DETAIL: (id) => `/tickets/${id}`,
+    GET_INFO: (id) => `/tickets/${id}/info`,
+    REFUND: "/tickets/refund",
+    QR_CODE: (id) => `/tickets/${id}/qr-code`,
+    // Legacy endpoints (for backward compatibility)
     MY_TICKETS: "/tickets/my-tickets",
     TICKET_DETAIL: (id) => `/tickets/${id}`,
     CANCEL_TICKET: (id) => `/tickets/${id}/cancel`,

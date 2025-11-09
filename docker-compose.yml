@@ -105,6 +105,7 @@ services:
       - SPRING_APPLICATION_NAME=event-service
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=event-service # Hostname cho Eureka registration
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/event_service?useSSL=false&allowPublicKeyRetrieval=true
       - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
@@ -129,6 +130,7 @@ services:
       - SPRING_APPLICATION_NAME=ticket-service
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=ticket-service # Hostname cho Eureka registration
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/ticket_service?useSSL=false&allowPublicKeyRetrieval=true
       - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
@@ -156,11 +158,11 @@ services:
       - SPRING_APPLICATION_NAME=payment-service
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=payment-service # Hostname cho Eureka registration
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/payment_service?useSSL=false&allowPublicKeyRetrieval=true
       - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
       - SEPAY_WEBHOOK_KEY=${SEPAY_WEBHOOK_KEY:-YOUR_DEFAULT_WEBHOOK_KEY}
-
       - SERVER_PORT=8083
     depends_on:
       rabbitmq:
@@ -188,6 +190,7 @@ services:
       - SPRING_APPLICATION_NAME=order-service
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=order-service # Hostname cho Eureka registration
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/order_service?useSSL=false&allowPublicKeyRetrieval=true
       - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
@@ -213,6 +216,7 @@ services:
       - SPRING_APPLICATION_NAME=notification-service
       - SPRING_RABBITMQ_HOST=rabbitmq
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=notification-service # Hostname cho Eureka registration
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/notification_service?useSSL=false&allowPublicKeyRetrieval=true
       - SPRING_DATASOURCE_USERNAME=${DB_USERNAME}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
@@ -267,6 +271,7 @@ services:
     environment:
       - SPRING_APPLICATION_NAME=api-gateway
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=api-gateway # Hostname cho Eureka registration
       - SERVER_PORT=8000
       # (Thêm cấu hình JWT validation cho Gateway ở đây nếu bạn chuyển Security lên Gateway)
     depends_on: # Gateway cần Eureka và các service backend khởi động trước
