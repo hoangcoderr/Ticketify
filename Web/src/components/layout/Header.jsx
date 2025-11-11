@@ -10,7 +10,7 @@ import { CircleUserRound } from "lucide-react";
 import TicketIcon from "../icons/TicketIcon";
 import ProfileIcon from "../icons/ProfileIcon";
 import { getCurrentUser, logout } from "../../services/authService";
-import { Drama, EqualNot, LogOut, Volleyball } from "lucide-react";
+import { Drama, EqualNot, LogOut, Volleyball, Plus } from "lucide-react";
 
 const primaryNavLinks = [
   {
@@ -19,8 +19,8 @@ const primaryNavLinks = [
     icon: <HomeIcon />,
   },
   {
-    to: "/search?category=nhac-song",
-    label: "Nhạc sống",
+    to: "/search?category=am-nhac",
+    label: "Âm nhạc",
     icon: <TvIcon />,
   },
   {
@@ -145,6 +145,15 @@ function Header() {
 
           {/* Right Actions */}
           <div className="flex items-center gap-3">
+            {currentUser && (
+              <Link
+                to="/create-event"
+                className="hidden items-center gap-2 px-4 py-2 text-sm font-semibold text-white transition-colors border-2 border-white/30 rounded-full md:flex hover:bg-white/10 hover:border-white/50"
+              >
+                <Plus className="w-4 h-4" />
+                Tạo sự kiện
+              </Link>
+            )}
             <Link
               to="/vip"
               className="hidden px-4 py-2 text-sm font-semibold text-black transition-colors bg-[#22c55e] rounded-full md:flex hover:bg-[#22c55e]/90"

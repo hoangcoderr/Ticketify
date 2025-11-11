@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface EventRepository extends JpaRepository<EventEntity, String> {
 
@@ -74,4 +76,27 @@ public interface EventRepository extends JpaRepository<EventEntity, String> {
 
     // Find events by category
     Page<EventEntity> findByCategoryId(String categoryId, Pageable pageable);
+
+    // Search events excluding specific categories (for "khac" category)
+    @Query("SELECT e FROM EventEntity e " +
+           "JOIN CategoryEntity c ON e.categoryId = c.id " +
+           "JOIN VenueEntity v ON e.venueId = v.id " +
+           "WHERE (:q IS NULL OR LOWER(e.title) LIKE LOWER(CONCAT('%', :q, '%')) " +
+           "       OR LOWER(e.description) LIKE LOWER(CONCAT('%', :q, '%'))) " +
+           "AND (e.categoryId NOT IN :excludedCategories) " +
+           "AND (:province IS NULL OR v.province = :province) " +
+           "AND (:district IS NULL OR v.district = :district) " +
+           "AND (:status IS NULL OR e.status = :status) " +
+           "AND (:startDate IS NULL OR e.createdAt >= :startDate) " +
+           "AND (:endDate IS NULL OR e.createdAt <= :endDate)")
+    Page<EventEntity> searchEventsExcludingCategories(
+            @Param("q") String q,
+            @Param("excludedCategories") List<String> excludedCategories,
+            @Param("province") String province,
+            @Param("district") String district,
+            @Param("status") EventEntity.EventStatus status,
+            @Param("startDate") java.time.LocalDateTime startDate,
+            @Param("endDate") java.time.LocalDateTime endDate,
+            Pageable pageable
+    );
 }

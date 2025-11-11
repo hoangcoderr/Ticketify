@@ -11,7 +11,7 @@ export const mockFeaturedEvents = MOCK_EVENTS.filter(
 
 // Mock data cho sự kiện đặc biệt
 export const mockSpecialEvents = MOCK_EVENTS.filter(
-  (event) => event.category === "nhac-song" || event.category === "san-khau"
+  (event) => event.category === "am-nhac" || event.category === "san-khau"
 ).slice(0, 6);
 
 // Mock data cho sự kiện xu hướng
@@ -30,7 +30,7 @@ export const mockWeekendEvents = MOCK_EVENTS.slice(0, 4);
 
 // Mock data cho LiveMusic - Lấy events nhạc sống
 export const mockLiveMusicEvents = MOCK_EVENTS.filter(
-  (event) => event.category === "nhac-song"
+  (event) => event.category === "am-nhac"
 ).slice(0, 4);
 
 // Mock data cho Sân khấu & Nghệ thuật - Lấy events sân khấu

@@ -8,3 +8,4 @@ public enum SePayWebhookResult {
     IGNORED_ALREADY_FAILED, PROCESSED_FAILURE, IGNORED_DIRECTION
 }
 
+

@@ -41,7 +41,7 @@ function Profile() {
           return;
         }
         
-        const userSession = getCurrentUser();
+    const userSession = getCurrentUser();
         if (!userSession || !userSession.id) {
           setError("Vui lòng đăng nhập để xem thông tin!");
           setLoading(false);

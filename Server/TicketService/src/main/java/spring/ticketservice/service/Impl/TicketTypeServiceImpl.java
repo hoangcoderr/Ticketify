@@ -28,13 +28,7 @@ public class TicketTypeServiceImpl implements TicketTypeService {
 
     @Override
     public TicketTypeResponse createTicketType(TicketTypeCreateRequest request) {
-        LocalDateTime now = LocalDateTime.now();
-        if (request.getSaleStartDatetime().isBefore(now)) {
-            throw new IllegalArgumentException("Thời điểm bắt đầu bán vé phải ở tương lai.");
-        }
-        if (request.getSaleEndDatetime().isBefore(request.getSaleStartDatetime())) {
-            throw new IllegalArgumentException("Thời điểm kết thúc bán vé phải sau thời điểm bắt đầu.");
-        }
+        // Bỏ validate sale window ở TicketType; session chịu trách nhiệm
         boolean exists = ticketTypeRepository.existsByEventIdAndSessionIdAndTicketName(
                 request.getEventId(), request.getSessionId(), request.getTicketName());
         if (exists) {
@@ -50,13 +44,7 @@ public class TicketTypeServiceImpl implements TicketTypeService {
 
     @Override
     public TicketTypeResponse updateTicketType(String ticketTypeId, TicketTypeUpdateRequest request) {
-        LocalDateTime now = LocalDateTime.now();
-        if (request.getSaleStartDatetime().isBefore(now)) {
-            throw new IllegalArgumentException("Thời điểm bắt đầu bán vé phải ở tương lai.");
-        }
-        if (request.getSaleEndDatetime().isBefore(request.getSaleStartDatetime())) {
-            throw new IllegalArgumentException("Thời điểm kết thúc bán vé phải sau thời điểm bắt đầu.");
-        }
+        // Bỏ validate sale window ở TicketType; session chịu trách nhiệm
         TicketTypeEntity entity = ticketTypeRepository.findById(ticketTypeId)
                 .orElseThrow(() -> new TicketTypeNotFoundException(ticketTypeId));
         ticketTypeMapper.updateEntity(request, entity);

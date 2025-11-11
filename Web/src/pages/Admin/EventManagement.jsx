@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   Calendar,
   Users,
-  Plus,
   Search,
   Edit2,
   Trash2,
@@ -17,7 +16,7 @@ import {
 } from "lucide-react";
 import { MOCK_EVENTS, CATEGORIES, LOCATIONS } from "../../mock/mockData";
 import { getCurrentUser } from "../../services/authService";
-import { getAllEvents, deleteEvent, createEvent } from "../../services/adminService";
+import { getAllEvents, deleteEvent, updateEvent } from "../../services/adminService";
 import EventFormModal from "../../components/admin/EventFormModal";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import AdminHeader from "../../components/admin/AdminHeader";
@@ -103,32 +102,29 @@ const EventManagement = () => {
     setFilteredEvents(filtered);
   }, [events, searchTerm, selectedCategory, selectedLocation]);
 
-  const handleAddEvent = () => {
-    setEditingEvent(null);
-    setIsModalOpen(true);
-  };
-
   const handleEditEvent = (event) => {
     setEditingEvent(event);
     setIsModalOpen(true);
   };
 
   const handleDeleteEvent = async (eventId) => {
-    if (window.confirm("Bạn có chắc chắn muốn xóa sự kiện này?")) {
-      try {
-        setLoading(true);
-        await deleteEvent(eventId);
-        // Refresh events list
-        const response = await getAllEvents(currentPage, pageSize);
-        setEvents(Array.isArray(response.events) ? response.events : []);
-        setTotalPages(response.totalPages || 0);
-        setTotalElements(response.totalElements || 0);
-      } catch (err) {
-        console.error("Error deleting event:", err);
-        alert(err.message || "Không thể xóa sự kiện!");
-      } finally {
-        setLoading(false);
-      }
+    if (!window.confirm("Bạn có chắc chắn muốn xóa sự kiện này? Hành động này không thể hoàn tác!")) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await deleteEvent(eventId);
+      // Refresh events list
+      const response = await getAllEvents(currentPage, pageSize);
+      setEvents(Array.isArray(response.events) ? response.events : []);
+      setTotalPages(response.totalPages || 0);
+      setTotalElements(response.totalElements || 0);
+    } catch (err) {
+      console.error("Error deleting event:", err);
+      alert(err.message || "Không thể xóa sự kiện!");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -136,14 +132,19 @@ const EventManagement = () => {
     try {
       setLoading(true);
       
-      if (editingEvent) {
-        // Update existing event - sẽ implement sau khi có API
-        alert("Tính năng cập nhật sự kiện đang được phát triển!");
-        // await updateEvent(editingEvent.id, eventData);
-      } else {
-        // Create new event với API
-        await createEvent(eventData, mainImageFile);
-        alert("Tạo sự kiện thành công!");
+      if (!editingEvent) {
+        alert("Chỉ có thể chỉnh sửa sự kiện. Để tạo sự kiện mới, vui lòng sử dụng trang tạo sự kiện.");
+        return;
+      }
+      
+      // Update existing event
+      const eventId = editingEvent.eventId || editingEvent.id;
+      await updateEvent(eventId, eventData);
+      
+      // If new image is provided, add it using addEventImages
+      if (mainImageFile) {
+        const { addEventImages } = await import("../../services/adminService");
+        await addEventImages(eventId, mainImageFile);
       }
       
       // Refresh events list
@@ -152,6 +153,7 @@ const EventManagement = () => {
       setTotalPages(response.totalPages || 0);
       setTotalElements(response.totalElements || 0);
       setIsModalOpen(false);
+      setEditingEvent(null);
     } catch (err) {
       console.error("Error saving event:", err);
       alert(err.message || "Không thể lưu sự kiện!");
@@ -179,15 +181,7 @@ const EventManagement = () => {
           title="Quản lý sự kiện"
           subtitle={`Tổng cộng ${filteredEvents.length} sự kiện`}
           showStatus={false}
-        >
-          <button
-            onClick={handleAddEvent}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-medium rounded-lg hover:from-green-600 hover:to-emerald-700 transition-all"
-          >
-            <Plus className="w-5 h-5" />
-            Thêm sự kiện mới
-          </button>
-        </AdminHeader>
+        />
 
         {/* Content */}
         <div className="p-8">
@@ -260,7 +254,7 @@ const EventManagement = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
             {filteredEvents.map((event) => (
               <div
-                key={event.id}
+                key={event.eventId || event.id}
                 className="bg-gray-800/50 backdrop-blur-sm border border-white/10 rounded-xl overflow-hidden hover:border-white/20 transition-all group"
               >
                 {/* Event Image */}
@@ -319,11 +313,11 @@ const EventManagement = () => {
                   {/* Action Buttons */}
                   <div className="flex gap-2 pt-4 border-t border-white/10">
                     <Link
-                      to={`/event/${event.id}`}
-                      className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-gray-700/50 text-gray-300 text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors"
+                      to={`/admin/events/${event.eventId || event.id}`}
+                      className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-green-500/10 text-green-400 text-sm font-medium rounded-lg hover:bg-green-500/20 transition-colors"
                     >
                       <Eye className="w-4 h-4" />
-                      Xem
+                      Quản lý
                     </Link>
                     <button
                       onClick={() => handleEditEvent(event)}
@@ -333,7 +327,7 @@ const EventManagement = () => {
                       Sửa
                     </button>
                     <button
-                      onClick={() => handleDeleteEvent(event.id)}
+                      onClick={() => handleDeleteEvent(event.eventId || event.id)}
                       className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-red-500/10 text-red-400 text-sm font-medium rounded-lg hover:bg-red-500/20 transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -354,15 +348,8 @@ const EventManagement = () => {
                 Không tìm thấy sự kiện
               </h3>
               <p className="text-sm text-gray-400 mb-6">
-                Thử thay đổi bộ lọc hoặc tạo sự kiện mới
+                Thử thay đổi bộ lọc
               </p>
-              <button
-                onClick={handleAddEvent}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-medium rounded-lg hover:from-green-600 hover:to-emerald-700 transition-all"
-              >
-                <Plus className="w-5 h-5" />
-                Thêm sự kiện mới
-              </button>
             </div>
           )}
 

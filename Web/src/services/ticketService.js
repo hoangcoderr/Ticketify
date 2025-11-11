@@ -7,7 +7,7 @@ import { API_ENDPOINTS } from "../utils/constants";
  * Requires: Authentication (Bearer token)
  */
 export const getTicketsByUser = async (userId, page = 0, size = 10) => {
-  try {
+    try {
     const response = await apiClient.get(
       `${API_ENDPOINTS.TICKETS.GET_BY_USER(userId)}?page=${page}&size=${size}`
     );
@@ -30,7 +30,7 @@ export const getTicketsByUser = async (userId, page = 0, size = 10) => {
       hasNext: !pageData.last || false,
       hasPrevious: !pageData.first || false,
     };
-  } catch (error) {
+    } catch (error) {
     if (error.response) {
       const status = error.response.status;
       const errorData = error.response.data;
@@ -66,7 +66,7 @@ export const getTicketsByUser = async (userId, page = 0, size = 10) => {
  * Requires: Authentication (Bearer token)
  */
 export const getTicketDetail = async (ticketId) => {
-  try {
+    try {
     const response = await apiClient.get(
       API_ENDPOINTS.TICKETS.GET_DETAIL(ticketId)
     );
@@ -79,7 +79,7 @@ export const getTicketDetail = async (ticketId) => {
     }
 
     return response.data;
-  } catch (error) {
+    } catch (error) {
     if (error.response) {
       const status = error.response.status;
       const errorData = error.response.data;
@@ -115,7 +115,7 @@ export const getTicketDetail = async (ticketId) => {
  * Requires: Authentication (Bearer token)
  */
 export const getTicketInfo = async (ticketId) => {
-  try {
+    try {
     const response = await apiClient.get(
       API_ENDPOINTS.TICKETS.GET_INFO(ticketId)
     );
@@ -128,7 +128,7 @@ export const getTicketInfo = async (ticketId) => {
     }
 
     return response.data;
-  } catch (error) {
+    } catch (error) {
     if (error.response) {
       const status = error.response.status;
       const errorData = error.response.data;
@@ -164,7 +164,7 @@ export const getTicketInfo = async (ticketId) => {
  * Requires: Authentication (Bearer token)
  */
 export const getTicketsByOrder = async (orderId) => {
-  try {
+    try {
     const response = await apiClient.get(
       API_ENDPOINTS.TICKETS.GET_BY_ORDER(orderId)
     );
@@ -177,7 +177,7 @@ export const getTicketsByOrder = async (orderId) => {
     }
 
     return response.data || [];
-  } catch (error) {
+    } catch (error) {
     if (error.response) {
       const status = error.response.status;
       const errorData = error.response.data;

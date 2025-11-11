@@ -37,12 +37,8 @@ public class TicketTypeCreateRequest {
     @Min(1)
     private Integer totalQuantity;
 
-    @NotNull
-    @Future(message = "Thời điểm bắt đầu bán vé phải ở tương lai") // <-- THÊM VÀO
+    // Bỏ quản lý thời gian mở/đóng bán ở TicketType. Session sẽ quản lý window bán.
     private LocalDateTime saleStartDatetime;
-
-    @NotNull
-    @Future(message = "Thời điểm kết thúc bán vé phải ở tương lai") // <-- THÊM VÀO
     private LocalDateTime saleEndDatetime;
 
     private Boolean isActive = true;

@@ -12,12 +12,16 @@ const EventDetail = lazy(() => import("./pages/EventDetail/EventDetail"));
 const Payment = lazy(() => import("./pages/Payment/payment"));
 const MyTickets = lazy(() => import("./pages/MyTickets/MyTickets"));
 const Profile = lazy(() => import("./pages/Profile/Profile"));
+const CreateEvent = lazy(() => import("./pages/CreateEvent/CreateEvent"));
+const EditEvent = lazy(() => import("./pages/EditEvent/EditEvent"));
 
 // Admin pages
 const AdminDashboard = lazy(() => import("./pages/Admin/AdminDashboard"));
 const EventManagement = lazy(() => import("./pages/Admin/EventManagement"));
 const UserManagement = lazy(() => import("./pages/Admin/UserManagement"));
 const UserDetail = lazy(() => import("./pages/Admin/UserDetail"));
+const CategoryManagement = lazy(() => import("./pages/Admin/CategoryManagement"));
+const AdminEventDetail = lazy(() => import("./pages/Admin/EventDetail"));
 
 // Loading component
 function PageLoader() {
@@ -130,6 +134,22 @@ function AppContent() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/create-event"
+              element={
+                <ProtectedRoute>
+                    <CreateEvent />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/create-event/edit/:eventId"
+              element={
+                <ProtectedRoute>
+                  <EditEvent />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Admin routes without Header & Footer - Require admin role */}
             <Route
@@ -149,6 +169,14 @@ function AppContent() {
               }
             />
             <Route
+              path="/admin/events/:eventId"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminEventDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/admin/users"
               element={
                 <ProtectedRoute requiredRole="admin">
@@ -161,6 +189,14 @@ function AppContent() {
               element={
                 <ProtectedRoute requiredRole="admin">
                   <UserDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/categories"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <CategoryManagement />
                 </ProtectedRoute>
               }
             />

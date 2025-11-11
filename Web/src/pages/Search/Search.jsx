@@ -285,15 +285,15 @@ function Search() {
           ) : filteredEvents.length > 0 ? (
             <>
               <div className="grid grid-cols-2 gap-4 mb-8 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                {filteredEvents.map((event) => (
-                  <EventCard
-                    key={event.id}
-                    event={event}
-                    variant="grid"
-                    onClick={handleEventClick}
-                  />
-                ))}
-              </div>
+              {filteredEvents.map((event) => (
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  variant="grid"
+                  onClick={handleEventClick}
+                />
+              ))}
+            </div>
 
               {/* Pagination */}
               {totalPages > 1 && (

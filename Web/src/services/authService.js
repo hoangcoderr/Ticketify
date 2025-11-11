@@ -128,7 +128,7 @@ export const login = async (email, password) => {
 
     if (!token) {
       throw new Error("Không nhận được token từ server!");
-    }
+      }
 
     // Save token
     setToken(token);
@@ -140,15 +140,15 @@ export const login = async (email, password) => {
     }
 
     // Create user session
-    const userSession = {
+      const userSession = {
       id: decoded.id,
       email: decoded.email,
       role: normalizeRole(decoded.role),
       createdAt: expiredIn ? new Date(expiredIn).toISOString() : new Date().toISOString(),
-    };
+      };
 
     // Save user session
-    setCurrentUser(userSession);
+      setCurrentUser(userSession);
 
     return userSession;
   } catch (error) {
@@ -248,9 +248,9 @@ export const register = async (userData) => {
           errorMessage.toLowerCase().includes("email_already_exists")
         ) {
           throw {
-            message: "Email đã được sử dụng! Vui lòng sử dụng email khác.",
+          message: "Email đã được sử dụng! Vui lòng sử dụng email khác.",
           };
-        }
+      }
         throw {
           message: errorData?.description || "Lỗi server. Vui lòng thử lại sau!",
         };
@@ -266,7 +266,7 @@ export const register = async (userData) => {
       // Network error or other error
       if (error.isNetworkError || error.message.includes("fetch")) {
         throw {
-          message:
+        message:
             "Không thể kết nối đến server. Vui lòng kiểm tra kết nối mạng!",
         };
       }

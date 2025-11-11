@@ -502,6 +502,15 @@
 							"request": {
 								"method": "POST",
 								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"eventId\": \"EVEN001\",\r\n  \"sessionId\": \"SESS001\",\r\n  \"ticketName\": \"VIP\",\r\n  \"ticketDescription\": \"Khu vực VIP gần sân khấu\",\r\n  \"price\": 500000,\r\n  \"currency\": \"VND\",\r\n  \"totalQuantity\": 100,\r\n  \"isActive\": true\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
 								"url": {
 									"raw": "{{baseURL}}/api/ticket-types",
 									"host": [
@@ -520,6 +529,15 @@
 							"request": {
 								"method": "PUT",
 								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"ticketName\": \"VIP Plus\",\r\n  \"ticketDescription\": \"Khu vực VIP kèm đồ uống\",\r\n  \"price\": 650000,\r\n  \"currency\": \"VND\",\r\n  \"totalQuantity\": 120,\r\n  \"isActive\": true\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
 								"url": {
 									"raw": "{{baseURL}}/api/ticket-types/{ticketTypeId}",
 									"host": [
@@ -682,6 +700,10 @@
 					"request": {
 						"method": "POST",
 						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"name\": \"Nhà hát thành phố\",\r\n  \"venueName\": \"Nha Hat Thanh Pho\",\r\n  \"province\": \"TP.HCM\",\r\n  \"district\": \"Quận 1\",\r\n  \"ward\": \"Phường Bến Nghé\",\r\n  \"streetAddress\": \"07 Công trường Lam Sơn\"\r\n}"
+						},
 						"url": {
 							"raw": "http://localhost:8000/api/events/venues",
 							"protocol": "http",
@@ -846,7 +868,7 @@
 						"header": [],
 						"body": {
 							"mode": "raw",
-							"raw": "{\r\n    \"sessionName\":\"Buổi Diễn Matinee Cuối Tuần\",\r\n    \"startDatetime\":\"2027-02-17T14:00:00Z\",\r\n    \"endDatetime\": \"2027-02-18T17:00:00Z\",\r\n    \"saleStartDatetime\":\"2027-01-15T09:00:00Z\",\r\n    \"saleEndDatetime\": \"2027-02-17T13:00:00Z\"\r\n}",
+							"raw": "{\r\n  \"sessionName\": \"Buổi Diễn Matinee Cuối Tuần\",\r\n  \"startDatetime\": \"2027-02-17T14:00\",\r\n  \"endDatetime\": \"2027-02-18T17:00\",\r\n  \"saleStartDatetime\": \"2027-01-15T09:00\",\r\n  \"saleEndDatetime\": \"2027-02-17T13:00\"\r\n}",
 							"options": {
 								"raw": {
 									"language": "json"

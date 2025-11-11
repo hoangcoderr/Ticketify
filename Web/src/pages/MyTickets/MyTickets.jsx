@@ -31,7 +31,7 @@ function MyTickets() {
 
   const fetchMyTickets = async (page = 0) => {
     try {
-      setLoading(true);
+    setLoading(true);
       setError("");
 
       // Check token first
@@ -48,7 +48,7 @@ function MyTickets() {
         return;
       }
 
-      const userSession = getCurrentUser();
+    const userSession = getCurrentUser();
       if (!userSession || !userSession.id) {
         setError("Vui lòng đăng nhập để xem vé của bạn!");
         setLoading(false);
@@ -94,7 +94,7 @@ function MyTickets() {
       console.error("Error loading tickets:", err);
       setError(err.message || "Không thể tải danh sách vé!");
     } finally {
-      setLoading(false);
+    setLoading(false);
     }
   };
 

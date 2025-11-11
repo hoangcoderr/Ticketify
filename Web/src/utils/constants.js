@@ -56,6 +56,74 @@ export const API_ENDPOINTS = {
   EVENT_VENUES: "/events/venues", // GET/POST - Venues
   EVENT_SESSIONS: (eventId) => `/events/${eventId}/sessions`, // POST - Create session
   EVENT_SESSION_DETAIL: (sessionId) => `/events/sessions/${sessionId}`, // GET - Get session
+  CATEGORIES: {
+    GET_ALL: "/events/categories",
+    CREATE: "/events/categories",
+    UPDATE: (id) => `/events/categories/${id}`,
+    DELETE: (id) => `/events/categories/${id}`,
+  },
+  VENUES: {
+    GET_ALL: "/events/venues",
+    CREATE: "/events/venues",
+    UPDATE: (id) => `/events/venues/${id}`,
+    DELETE: (id) => `/events/venues/${id}`,
+  },
+  SESSIONS: {
+    GET_BY_EVENT: (eventId) => `/events/${eventId}/sessions`,
+    CREATE: (eventId) => `/events/${eventId}/sessions`,
+    GET: (sessionId) => `/events/sessions/${sessionId}`,
+    UPDATE: (sessionId) => `/events/sessions/${sessionId}`,
+    DELETE: (sessionId) => `/events/sessions/${sessionId}`,
+  },
+  TICKET_TYPES: {
+    GET_ALL: "/ticket-types",
+    CREATE: "/ticket-types",
+    GET: (id) => `/ticket-types/${id}`,
+    UPDATE: (id) => `/ticket-types/${id}`,
+    ADJUST_QUANTITY: (id) => `/ticket-types/${id}/quantity`,
+    GET_BY_EVENT: (eventId) => `/ticket-types/event/${eventId}`,
+    GET_BY_SESSION: (sessionId) => `/ticket-types/session/${sessionId}`,
+    DELETE: (id) => `/ticket-types/${id}`,
+  },
+  RESERVATIONS: {
+    GET_ALL: "/reservations",
+    CREATE: "/reservations",
+    GET: (groupId) => `/reservations/${groupId}`,
+    GET_BY_USER: (userId) => `/reservations/users/${userId}/active`,
+    CANCEL: (groupId) => `/reservations/${groupId}/cancel`,
+    CONVERT: (groupId) => `/reservations/${groupId}/convert`,
+    EXPIRE: "/reservations/expire",
+  },
+  TICKETS_ADMIN: {
+    GET_ALL: "/tickets",
+    GET: (id) => `/tickets/${id}`,
+    GET_BY_USER: (userId) => `/tickets/users/${userId}`,
+    GET_BY_ORDER: (orderId) => `/tickets/orders/${orderId}`,
+    REFUND: "/tickets/refund",
+    GET_INFO: (id) => `/tickets/${id}/info`,
+    QR_CODE: {
+      GET: (id) => `/tickets/${id}/qr-code`,
+      GENERATE: (id) => `/tickets/${id}/qr-code`,
+    },
+  },
+  TICKET_SCANS: {
+    SCAN: "/ticket-scans/",
+    GET_TICKET_HISTORY: (ticketId) => `/ticket-scans/tickets/${ticketId}`,
+    GET_EVENT_HISTORY: (eventId) => `/ticket-scans/events/${eventId}`,
+  },
+  ORDERS: {
+    GET_ALL: "/orders",
+    GET: (orderId) => `/orders/${orderId}`,
+    CREATE: "/orders",
+  },
+  ORGANIZERS: {
+    CREATE: "/events/organizers",
+    GET_BY_USER: (userId) => `/events/organizers/user/${userId}`,
+    GET: (id) => `/events/organizers/${id}`,
+    UPDATE: (id) => `/events/organizers/${id}`,
+    DELETE: (id) => `/events/organizers/${id}`,
+    LIST: "/events/organizers",
+  },
   BOOKING: "/booking",
   TICKETS: {
     GET_BY_USER: (userId) => `/tickets/users/${userId}`,

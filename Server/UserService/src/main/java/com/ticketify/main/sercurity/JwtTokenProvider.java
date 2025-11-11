@@ -62,12 +62,12 @@ public class JwtTokenProvider {
 
     private Claims extractAllClaims(String token) {
         try {
-            return Jwts
-                    .parser()
-                    .verifyWith(getSignKey())
-                    .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
+        return Jwts
+                .parser()
+                .verifyWith(getSignKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
         } catch (Exception e) {
             log.error("Error parsing JWT token: {}", e.getMessage());
             throw e;
@@ -76,7 +76,7 @@ public class JwtTokenProvider {
 
     public boolean isTokenExpired(String token) {
         try {
-            return extractExpiration(token).before(new Date());
+        return extractExpiration(token).before(new Date());
         } catch (Exception e) {
             log.error("Error checking token expiration: {}", e.getMessage());
             return true; // Consider expired if we can't parse

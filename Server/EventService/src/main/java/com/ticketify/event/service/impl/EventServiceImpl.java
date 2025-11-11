@@ -674,7 +674,7 @@ public class EventServiceImpl implements EventService {
                                           Pageable pageable) {
         LocalDateTime startDateTime = null;
         LocalDateTime endDateTime = null;
-        
+
         // Parse date strings if provided
         if (startDate != null && !startDate.trim().isEmpty()) {
             try {
@@ -683,7 +683,7 @@ public class EventServiceImpl implements EventService {
                 throw new RuntimeException("Invalid startDate format. Use YYYY-MM-DD");
             }
         }
-        
+
         if (endDate != null && !endDate.trim().isEmpty()) {
             try {
                 endDateTime = LocalDateTime.parse(endDate + "T23:59:59");
@@ -692,8 +692,16 @@ public class EventServiceImpl implements EventService {
             }
         }
 
-        Page<EventEntity> eventPage = eventRepository.searchEvents(
-                q, categoryId, province, district, status, startDateTime, endDateTime, pageable);
+        Page<EventEntity> eventPage;
+
+        // Handle special category "khac" - return events NOT in main categories
+        if ("khac".equals(categoryId)) {
+            eventPage = eventRepository.searchEventsExcludingCategories(
+                    q, List.of("am-nhac", "san-khau", "the-thao"), province, district, status, startDateTime, endDateTime, pageable);
+        } else {
+            eventPage = eventRepository.searchEvents(
+                    q, categoryId, province, district, status, startDateTime, endDateTime, pageable);
+        }
 
         List<EventResponse> events = eventPage.getContent().stream()
                 .map(this::buildEventResponse)

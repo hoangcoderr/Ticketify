@@ -21,14 +21,14 @@ class ApiClient {
       }
     }
     
-    const config = {
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...options.headers,
-      },
-      ...options,
+    const isFormData = options && options.body instanceof FormData;
+    const baseHeaders = {
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...options.headers,
     };
+    // Only set JSON content-type when not sending FormData
+    const headers = isFormData ? baseHeaders : { 'Content-Type': 'application/json', ...baseHeaders };
+    const config = { ...options, headers };
 
     try {
       const response = await fetch(url, config);

@@ -37,14 +37,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 // Validate token và check expiration
                 if (!jwtTokenProvider.isTokenExpired(token)) {
-                    String userId = jwtTokenProvider.extractUserId(token);
+            String userId = jwtTokenProvider.extractUserId(token);
                     if (userId != null && !userId.isEmpty()) {
-                        UserDetails userDetails = customUserDetailService.loadUserById(userId);
-                        
+            UserDetails userDetails = customUserDetailService.loadUserById(userId);
+
                         UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
                             userDetails, null, userDetails.getAuthorities());
-                        authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                        SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+            authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+            SecurityContextHolder.getContext().setAuthentication(authenticationToken);
                     } else {
                         log.warn("Token does not contain valid userId");
                     }
