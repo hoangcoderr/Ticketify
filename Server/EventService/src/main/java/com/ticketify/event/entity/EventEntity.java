@@ -55,6 +55,12 @@ public class EventEntity {
     @Column(name = "published_at")
     private LocalDateTime publishedAt;
 
+    @Column(name = "is_featured", nullable = false)
+    private boolean isFeatured = false;
+
+    @Column(name = "last_session_end")
+    private LocalDateTime lastSessionEnd;
+
     public enum EventStatus {
         DRAFT, PENDING_REVIEW, REJECTED, PUBLISHED, CANCELLED, COMPLETED, POSTPONED
     }

@@ -175,4 +175,10 @@ public class EventController {
         
         return ResponseFactory.ok(events);
     }
+
+    @GetMapping("/trending")
+    public ResponseEntity<BaseResponse<EventsListResponse>> getTrendingEvents() {
+        EventsListResponse events = eventService.getTrendingEvents();
+        return ResponseFactory.ok(events);
+    }
 }

@@ -54,4 +54,10 @@ public interface EventService {
     ProvincesListResponse getProvinces();
     DistrictsListResponse getDistricts(String province);
     WardsListResponse getWards(String province, String district);
+
+     EventsListResponse getTrendingEvents();
+
+    EventsListResponse getFeaturedEvents();
+    EventDetailResponse setEventFeatured(String eventId);
+    EventDetailResponse removeEventFeatured(String eventId);
 }

@@ -34,7 +34,7 @@ public class JwtTokenProvider {
         return Jwts.builder()
                 .setClaims(claims)
                 .setSubject(user.getId())
-                .claim("role", roleName)
+                .claim("role", roleName) // Single role claim
                 .setIssuer("Ticketify.com")
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(expirationThirtyMinutes)

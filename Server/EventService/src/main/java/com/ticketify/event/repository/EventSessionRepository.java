@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
@@ -35,4 +36,7 @@ public interface EventSessionRepository extends JpaRepository<EventSessionEntity
     boolean existsSessionInDateRange(@Param("eventId") String eventId, 
                                    @Param("startDate") java.time.LocalDateTime startDate, 
                                    @Param("endDate") java.time.LocalDateTime endDate);
+
+    @Query("SELECT MAX(s.endDatetime) FROM EventSessionEntity s WHERE s.eventId = :eventId")
+    LocalDateTime findMaxEndDatetimeByEventId(@Param("eventId") String eventId);
 }

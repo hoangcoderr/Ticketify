@@ -28,11 +28,6 @@ CREATE TABLE ticket_types (
     reserved_quantity INT DEFAULT 0, -- Temporarily reserved during checkout
 
     sold_quantity INT DEFAULT 0,
- 
-    -- Sales period (inherited from session but can be overridden)
-    sale_start_datetime DATETIME NOT NULL, -- Thời gian bắt đầu bán vé
-    sale_end_datetime DATETIME NOT NULL, -- Thời gian kết thúc bán vé
-    
     -- Status
     is_active BOOLEAN DEFAULT TRUE,
     
@@ -41,7 +36,6 @@ CREATE TABLE ticket_types (
     
     INDEX idx_event_id (event_id),
     INDEX idx_session_id (session_id),
-    INDEX idx_sale_period (sale_start_datetime, sale_end_datetime),
     INDEX idx_active (is_active)
 );
 

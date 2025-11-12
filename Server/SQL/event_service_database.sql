@@ -69,9 +69,23 @@ CREATE TABLE events (
                         cancellation_reason VARCHAR(255) NULL,
                         created_at DATETIME NOT NULL,
                         updated_at DATETIME NULL,
-                        published_at DATETIME NULL
+                        published_at DATETIME NULL,
+                        last_session_end DATETIME NULL DEFAULT NULL,
+                        is_featured BOOLEAN NOT NULL DEFAULT FALSE
     -- Lưu ý: Không thêm khóa ngoại vì chúng không được định nghĩa trong Entity
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE INDEX `idx_featured_status`
+    ON `events` (`is_featured`, `status`);
+
+-- 2. Tạo bảng mới để log lượt xem
+CREATE TABLE `event_view_logs` (
+                                   `id` BIGINT NOT NULL AUTO_INCREMENT,
+                                   `event_id` VARCHAR(255) NOT NULL,
+                                   `viewed_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                   PRIMARY KEY (`id`),
+                                   INDEX `idx_event_id_viewed_at` (`event_id` ASC, `viewed_at` ASC)
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci;
 
 -- Khớp với EventSessionEntity
 CREATE TABLE event_sessions (

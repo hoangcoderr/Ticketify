@@ -3,6 +3,7 @@ package com.ticketify.event.controller;
 import com.ticketify.event.dto.request.EventCancelRequest;
 import com.ticketify.event.dto.request.RejectEventRequest;
 import com.ticketify.event.dto.response.BaseResponse;
+import com.ticketify.event.dto.response.EventDetailResponse;
 import com.ticketify.event.dto.response.EventStatusResponse;
 import com.ticketify.event.dto.response.ResponseFactory;
 import com.ticketify.event.service.EventService;
@@ -64,6 +65,22 @@ public class EventStatusController {
     @PutMapping("/{eventId}/complete")
     public ResponseEntity<BaseResponse<EventStatusResponse>> completeEvent(@PathVariable String eventId) {
         EventStatusResponse response = eventService.completeEvent(eventId);
+        return ResponseFactory.ok(response);
+    }
+
+    @PutMapping("/{eventId}/feature")
+    public ResponseEntity<BaseResponse<EventDetailResponse>> setFeatured(
+            @PathVariable String eventId
+    ) {
+        EventDetailResponse response = eventService.setEventFeatured(eventId);
+        return ResponseFactory.ok(response);
+    }
+
+    @DeleteMapping("/{eventId}/feature")
+    public ResponseEntity<BaseResponse<EventDetailResponse>> removeFeatured(
+            @PathVariable String eventId) {
+
+        EventDetailResponse response = eventService.removeEventFeatured(eventId);
         return ResponseFactory.ok(response);
     }
 }

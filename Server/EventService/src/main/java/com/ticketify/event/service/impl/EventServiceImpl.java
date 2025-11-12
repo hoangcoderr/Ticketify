@@ -14,30 +14,28 @@ import com.ticketify.event.entity.EventSessionEntity;
 import com.ticketify.event.entity.OrganizerEntity;
 import com.ticketify.event.entity.VenueEntity;
 import com.ticketify.event.exception.*;
-import com.ticketify.event.repository.CategoryRepository;
-import com.ticketify.event.repository.EventImageRepository;
-import com.ticketify.event.repository.EventRepository;
-import com.ticketify.event.repository.EventSessionRepository;
-import com.ticketify.event.repository.OrganizerRepository;
-import com.ticketify.event.repository.VenueRepository;
+import com.ticketify.event.repository.*;
 import com.ticketify.event.service.EventService;
 import com.ticketify.event.service.FileUploadService;
+import com.ticketify.event.service.TrendingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import server.commonevents.events.evencommon.EventCancelledEvent;
+import server.commonevents.events.evencommon.EventViewedEvent;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -53,6 +51,8 @@ public class EventServiceImpl implements EventService {
     private final EventImageRepository eventImageRepository;
     private final EventSessionRepository eventSessionRepository;
     private final RabbitTemplate rabbitTemplate;
+    private final TrendingService trendingService;
+    private final EventViewLogRepository eventViewLogRepository;
 
     private final FileUploadService fileUploadService;
     @Override
@@ -134,6 +134,21 @@ public class EventServiceImpl implements EventService {
     public EventDetailResponse getEventById(String id) {
         EventEntity event = eventRepository.findById(id)
                 .orElseThrow(() -> new EventNotFoundException(id));
+
+        try {
+            EventViewedEvent viewEvent = EventViewedEvent.builder()
+                    .eventId(id)
+                    .viewedAt(Instant.now())
+                    .build();
+            rabbitTemplate.convertAndSend(
+                    RabbitMQConfig.EVENT_EXCHANGE_NAME,
+                    RabbitMQConfig.EVENT_VIEWED_ROUTING_KEY,
+                    viewEvent
+            );
+        } catch (Exception e) {
+            log.error("Không thể gửi sự kiện event.viewed: {}", e.getMessage());
+        }
+
         return buildEventDetailResponse(event);
     }
 
@@ -656,6 +671,8 @@ public class EventServiceImpl implements EventService {
 
     EventSessionEntity savedSession = eventSessionRepository.save(sessionEntity);
 
+        updateEventLastSessionEnd(eventId);
+
     return new EventSessionResponse(
         savedSession.getId(),
         savedSession.getEventId(), savedSession.getEventName(),
@@ -667,6 +684,18 @@ public class EventServiceImpl implements EventService {
         savedSession.getCreatedAt(),
         savedSession.getUpdatedAt()
     );
+    }
+
+    private void updateEventLastSessionEnd(String eventId) {
+        EventEntity event = eventRepository.findById(eventId)
+                .orElse(null); // Không ném lỗi nếu event lỡ bị xóa
+        if (event == null) return;
+
+        // Tìm ngày kết thúc session xa nhất
+        LocalDateTime maxEndDate = eventSessionRepository.findMaxEndDatetimeByEventId(eventId);
+
+        event.setLastSessionEnd(maxEndDate);
+        eventRepository.save(event);
     }
 
     @Override
@@ -927,5 +956,78 @@ public class EventServiceImpl implements EventService {
                 .collect(Collectors.toList());
         
         return new WardsListResponse(wards);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EventsListResponse getTrendingEvents() {
+        log.debug("Đang lấy Top Trending từ cache");
+
+        // 1. Lấy danh sách ID đã tính toán từ cache
+        List<String> trendingEventIds = trendingService.getCachedTrendingEventIds();
+
+        if (trendingEventIds == null || trendingEventIds.isEmpty()) {
+            log.debug("Cache rỗng, trả về danh sách rỗng.");
+            return new EventsListResponse(new ArrayList<>(), null);
+        }
+
+        // 2. Lấy thông tin chi tiết của các Event từ DB
+        List<EventEntity> events = eventRepository.findAllById(trendingEventIds);
+
+        // 3. Sắp xếp lại 'events' theo đúng thứ tự 'trendingEventIds'
+        Map<String, EventEntity> eventMap = events.stream()
+                .collect(Collectors.toMap(EventEntity::getId, e -> e));
+
+        List<EventResponse> sortedEvents = trendingEventIds.stream()
+                .map(eventMap::get)
+                .filter(Objects::nonNull)
+                .map(this::buildEventResponse)
+                .collect(Collectors.toList());
+
+        return new EventsListResponse(sortedEvents, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EventsListResponse getFeaturedEvents() {
+        log.info("Đang lấy danh sách Sự kiện Đặc biệt (Featured Events)...");
+
+        int limit = 10;
+        Pageable pageable = PageRequest.of(0, limit, Sort.by(Sort.Order.desc("publishedAt")));
+
+        List<EventEntity> featuredEvents = eventRepository.findByIsFeaturedTrueAndStatus(
+                EventEntity.EventStatus.PUBLISHED,
+                pageable
+        );
+        List<EventResponse> events = featuredEvents.stream()
+                .map(this::buildEventResponse)
+                .collect(Collectors.toList());
+
+        return new EventsListResponse(events, null);
+    }
+
+    @Override
+    @Transactional
+    public EventDetailResponse setEventFeatured(String eventId) {
+        EventEntity event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException(eventId));
+        if (event.getStatus() != EventEntity.EventStatus.PUBLISHED) {
+            throw new RuntimeException("Chỉ có thể đánh dấu Đặc biệt cho sự kiện đã Đăng bán (PUBLISHED).");
+        }
+        log.info("Đánh dấu sự kiện {} là Đặc biệt.", eventId);
+        event.setFeatured(true);
+        EventEntity savedEvent = eventRepository.save(event);
+        return buildEventDetailResponse(savedEvent);
+    }
+
+    @Override
+    @Transactional
+    public EventDetailResponse removeEventFeatured(String eventId) {
+        EventEntity event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new EventNotFoundException(eventId));
+        log.info("Gỡ đánh dấu Đặc biệt cho sự kiện {}.", eventId);
+        event.setFeatured(false);
+        EventEntity savedEvent = eventRepository.save(event);
+        return buildEventDetailResponse(savedEvent);
     }
 }

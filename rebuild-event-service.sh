@@ -35,5 +35,5 @@ docker-compose up -d event-service
 echo ""
 echo "[3/3] Showing logs (Press Ctrl+C to exit)..."
 sleep 3
-docker logs event-service-app --tail 50 -f
+docker logs event-service-app --ta  il 50 -f
 
