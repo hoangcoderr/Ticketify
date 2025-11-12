@@ -44,7 +44,6 @@ const CreateEvent = () => {
     venueId: "",
     organizerId: "",
     confirmationMessage: "Cảm ơn bạn đã đăng ký sự kiện!",
-    status: "DRAFT",
   });
 
   // Organizer form (for creating new organizer)
@@ -626,7 +625,7 @@ const fetchMyEventsAndTickets = async () => {
         venueId: formData.venueId,
         organizerId: formData.organizerId,
         confirmationMessage: formData.confirmationMessage,
-        status: formData.status,
+        // Status is always DRAFT when creating - removed from request
       };
 
       const createdEvent = await createEvent(eventData, mainImageFile);
@@ -980,20 +979,7 @@ const fetchMyEventsAndTickets = async () => {
                 )}
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                        Trạng thái
-                </label>
-                <select
-                  name="status"
-                  value={formData.status}
-                  onChange={handleInputChange}
-                        className="w-full rounded-lg border border-white/10 bg-gray-950/70 px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
-                >
-                  <option value="DRAFT">Draft (Nháp)</option>
-                        <option value="PUBLISHED">Published (Xuất bản)</option>
-                </select>
-              </div>
+              {/* Status removed - events are always created as DRAFT */}
 
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-300 mb-2">

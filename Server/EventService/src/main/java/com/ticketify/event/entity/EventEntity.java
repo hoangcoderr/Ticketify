@@ -56,7 +56,7 @@ public class EventEntity {
     private LocalDateTime publishedAt;
 
     public enum EventStatus {
-        DRAFT, PUBLISHED, CANCELLED, COMPLETED, POSTPONED
+        DRAFT, PENDING_REVIEW, REJECTED, PUBLISHED, CANCELLED, COMPLETED, POSTPONED
     }
 
     @PrePersist

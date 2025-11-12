@@ -14,32 +14,54 @@ import { getToken } from "./authService";
  */
 export const getAllEvents = async (page = 0, size = 20) => {
   try {
+    // Backend uses 1-based page, so convert from 0-based
+    const backendPage = page + 1;
     const response = await apiClient.get(API_ENDPOINTS.EVENTS, {
-      params: { page, size },
+      params: { page: backendPage, limit: size },
     });
 
     if (!response || response.status !== "100") {
       throw new Error(response?.description || "Không thể lấy danh sách sự kiện!");
     }
 
-    // Handle different response formats
+    console.log("getAllEvents response:", response);
+
+    // Handle response structure: { status: "100", data: { events: [...], pagination: {...} } }
     let eventsArray = [];
+    let pagination = null;
+    
     if (response.data) {
+      // Check if data has events array directly
       if (Array.isArray(response.data)) {
         eventsArray = response.data;
       } else if (Array.isArray(response.data.content)) {
+        // Spring Page format
         eventsArray = response.data.content;
+        pagination = {
+          currentPage: response.data.number + 1,
+          totalPages: response.data.totalPages,
+          totalItems: response.data.totalElements,
+        };
       } else if (response.data.events && Array.isArray(response.data.events)) {
+        // EventsListResponse format: { events: [...], pagination: {...} }
         eventsArray = response.data.events;
+        pagination = response.data.pagination;
       }
     }
 
+    // Extract pagination info
+    const totalElements = pagination?.totalItems || response.data?.totalElements || eventsArray.length;
+    const totalPages = pagination?.totalPages || response.data?.totalPages || (eventsArray.length > 0 ? 1 : 0);
+    const currentPageNum = pagination?.currentPage || response.data?.number + 1 || backendPage;
+
+    console.log("Parsed events:", eventsArray.length, "pagination:", pagination);
+
     return {
       events: eventsArray,
-      totalElements: response.data?.totalElements || eventsArray.length,
-      totalPages: response.data?.totalPages || (eventsArray.length > 0 ? 1 : 0),
-      currentPage: response.data?.number || page,
-      pageSize: response.data?.size || size,
+      totalElements: totalElements,
+      totalPages: totalPages,
+      currentPage: currentPageNum - 1, // Convert back to 0-based for frontend
+      pageSize: size,
     };
   } catch (error) {
     console.error("Error fetching all events:", error);
@@ -83,6 +105,7 @@ export const createEvent = async (eventData, mainImageFile) => {
     const formData = new FormData();
     
     // Add event data as JSON string
+    // Status is always DRAFT - backend will set it automatically
     formData.append("eventData", JSON.stringify({
       title: eventData.title,
       description: eventData.description,
@@ -90,7 +113,6 @@ export const createEvent = async (eventData, mainImageFile) => {
       venueId: eventData.venueId,
       organizerId: eventData.organizerId,
       confirmationMessage: eventData.confirmationMessage || "",
-      status: eventData.status || "DRAFT",
     }));
     
     // Add main image if provided
@@ -181,6 +203,71 @@ export const deleteEvent = async (eventId) => {
     console.error("Error deleting event:", error);
     throw {
       message: error.message || "Không thể xóa sự kiện. Vui lòng thử lại!",
+    };
+  }
+};
+
+/**
+ * Submit event for review (Creator)
+ * API: PUT /api/events/{eventId}/submit-for-review
+ */
+export const submitEventForReview = async (eventId) => {
+  try {
+    const response = await apiClient.put(API_ENDPOINTS.EVENT_SUBMIT_FOR_REVIEW(eventId));
+
+    if (!response || response.status !== "100") {
+      throw new Error(response?.description || "Không thể gửi sự kiện để duyệt!");
+    }
+
+    return response.data;
+  } catch (error) {
+    console.error("Error submitting event for review:", error);
+    throw {
+      message: error.message || "Không thể gửi sự kiện để duyệt. Vui lòng thử lại!",
+    };
+  }
+};
+
+/**
+ * Approve event (Admin)
+ * API: PUT /api/events/{eventId}/approve
+ */
+export const approveEvent = async (eventId) => {
+  try {
+    const response = await apiClient.put(API_ENDPOINTS.EVENT_APPROVE(eventId));
+
+    if (!response || response.status !== "100") {
+      throw new Error(response?.description || "Không thể duyệt sự kiện!");
+    }
+
+    return response.data;
+  } catch (error) {
+    console.error("Error approving event:", error);
+    throw {
+      message: error.message || "Không thể duyệt sự kiện. Vui lòng thử lại!",
+    };
+  }
+};
+
+/**
+ * Reject event (Admin)
+ * API: PUT /api/events/{eventId}/reject
+ */
+export const rejectEvent = async (eventId, rejectionReason) => {
+  try {
+    const response = await apiClient.put(API_ENDPOINTS.EVENT_REJECT(eventId), {
+      rejectionReason: rejectionReason || "Event rejected by admin",
+    });
+
+    if (!response || response.status !== "100") {
+      throw new Error(response?.description || "Không thể từ chối sự kiện!");
+    }
+
+    return response.data;
+  } catch (error) {
+    console.error("Error rejecting event:", error);
+    throw {
+      message: error.message || "Không thể từ chối sự kiện. Vui lòng thử lại!",
     };
   }
 };
@@ -586,11 +673,28 @@ export const createSession = async (eventId, sessionData) => {
     return response.data;
   } catch (error) {
     console.error("Error creating session:", error);
+    
+    // Extract detailed error message from response
+    let errorMessage = "Không thể tạo session. Vui lòng thử lại!";
+    
+    if (error?.response?.data) {
+      const errorData = error.response.data;
+      // Check for validation error details
+      if (errorData.details && typeof errorData.details === 'object') {
+        const detailMessages = Object.values(errorData.details).join(', ');
+        errorMessage = detailMessages || errorData.message || errorMessage;
+      } else if (errorData.message) {
+        errorMessage = errorData.message;
+      } else if (errorData.description) {
+        errorMessage = errorData.description;
+      }
+    } else if (error?.message) {
+      errorMessage = error.message;
+    }
+    
     throw {
-      message:
-        error?.response?.data?.description ||
-        error?.message ||
-        "Không thể tạo session. Vui lòng thử lại!",
+      message: errorMessage,
+      response: error?.response,
     };
   }
 };

@@ -59,7 +59,12 @@ public class EventServiceImpl implements EventService {
     public EventCreateResponse createEvent(EventRequest request, MultipartFile mainImageFile) {
         // Validate references exist
         validateReferences(request.getCategoryId(), request.getVenueId(), request.getOrganizerId());
-        String mainImageUrl = fileUploadService.uploadFile(mainImageFile);
+        
+        // Upload main image if provided (optional for draft events)
+        String mainImageUrl = null;
+        if (mainImageFile != null && !mainImageFile.isEmpty()) {
+            mainImageUrl = fileUploadService.uploadFile(mainImageFile);
+        }
 
         EventEntity event = new EventEntity();
         event.setId(generateEventId());
@@ -68,16 +73,10 @@ public class EventServiceImpl implements EventService {
         event.setCategoryId(request.getCategoryId());
         event.setVenueId(request.getVenueId());
         event.setOrganizerId(request.getOrganizerId());
-//        event.setMainImageUrl(request.getMainImageUrl());
         event.setMainImageUrl(mainImageUrl);
         event.setConfirmationMessage(request.getConfirmationMessage());
-        event.setStatus(request.getStatus());
-
-
-
-        if (request.getStatus() == EventEntity.EventStatus.PUBLISHED) {
-            event.setPublishedAt(LocalDateTime.now());
-        }
+        // Always create as DRAFT
+        event.setStatus(EventEntity.EventStatus.DRAFT);
 
         EventEntity savedEvent = eventRepository.save(event);
 
@@ -119,14 +118,9 @@ public class EventServiceImpl implements EventService {
         if (request.getConfirmationMessage() != null) {
             event.setConfirmationMessage(request.getConfirmationMessage());
         }
-        if (request.getStatus() != null) {
-            // If changing to PUBLISHED and not already published, set publishedAt
-            if (request.getStatus() == EventEntity.EventStatus.PUBLISHED && 
-                event.getStatus() != EventEntity.EventStatus.PUBLISHED) {
-                event.setPublishedAt(LocalDateTime.now());
-            }
-            event.setStatus(request.getStatus());
-        }
+        // Status changes should only be done through dedicated endpoints
+        // (submitForReview, approveEvent, rejectEvent, publishEvent, etc.)
+        // Do not allow status changes through updateEvent
         if (request.getCancellationReason() != null) {
             event.setCancellationReason(request.getCancellationReason());
         }
@@ -253,9 +247,22 @@ public class EventServiceImpl implements EventService {
             ));
         }
 
-        // TODO: Set sessionsCount and upcomingSessions when Session entities are implemented
-        response.setSessionsCount(0);
-        response.setUpcomingSessions(new ArrayList<>());
+        // Set sessionsCount and upcomingSessions
+        List<EventSessionEntity> sessions = eventSessionRepository.findByEventIdOrderByStartDatetimeAsc(event.getId());
+        response.setSessionsCount(sessions.size());
+        
+        // Get upcoming sessions (sessions with startDatetime in the future)
+        LocalDateTime now = LocalDateTime.now();
+        List<EventResponse.SessionInfo> upcomingSessions = sessions.stream()
+                .filter(session -> session.getStartDatetime().isAfter(now))
+                .map(session -> new EventResponse.SessionInfo(
+                        session.getId(),
+                        session.getSessionName(),
+                        session.getStartDatetime(),
+                        session.getEndDatetime()
+                ))
+                .collect(Collectors.toList());
+        response.setUpcomingSessions(upcomingSessions);
 
         return response;
     }
@@ -316,6 +323,92 @@ public class EventServiceImpl implements EventService {
     }
 
     // Status management methods
+
+    @Override
+    public EventStatusResponse submitForReview(String id) {
+        EventEntity event = eventRepository.findById(id)
+                .orElseThrow(() -> new EventNotFoundException(id));
+        
+        // Only DRAFT or REJECTED events can be submitted for review
+        if (event.getStatus() != EventEntity.EventStatus.DRAFT && 
+            event.getStatus() != EventEntity.EventStatus.REJECTED) {
+            throw new InvalidEventStateException("Chỉ có thể gửi duyệt sự kiện ở trạng thái Nháp hoặc Đã từ chối.");
+        }
+        
+        // Validate that event has required data before submission
+        // Check if event has at least one session
+        long sessionCount = eventSessionRepository.countByEventId(id);
+        if (sessionCount == 0) {
+            throw new InvalidEventStateException("Sự kiện phải có ít nhất một phiên trước khi gửi duyệt.");
+        }
+        
+        // Check if event has main image
+        if (event.getMainImageUrl() == null || event.getMainImageUrl().trim().isEmpty()) {
+            throw new InvalidEventStateException("Sự kiện phải có ảnh đại diện trước khi gửi duyệt.");
+        }
+        
+        event.setStatus(EventEntity.EventStatus.PENDING_REVIEW);
+        
+        EventEntity savedEvent = eventRepository.save(event);
+        
+        return new EventStatusResponse(
+                savedEvent.getId(),
+                savedEvent.getStatus().name(),
+                null,
+                null,
+                savedEvent.getUpdatedAt()
+        );
+    }
+
+    @Override
+    public EventStatusResponse approveEvent(String id) {
+        EventEntity event = eventRepository.findById(id)
+                .orElseThrow(() -> new EventNotFoundException(id));
+        
+        // Only PENDING_REVIEW events can be approved
+        if (event.getStatus() != EventEntity.EventStatus.PENDING_REVIEW) {
+            throw new RuntimeException("Only PENDING_REVIEW events can be approved");
+        }
+        
+        // Approve = publish the event
+        event.setStatus(EventEntity.EventStatus.PUBLISHED);
+        event.setPublishedAt(LocalDateTime.now());
+        
+        EventEntity savedEvent = eventRepository.save(event);
+        
+        return new EventStatusResponse(
+                savedEvent.getId(),
+                savedEvent.getStatus().name(),
+                savedEvent.getPublishedAt(),
+                null,
+                savedEvent.getUpdatedAt()
+        );
+    }
+
+    @Override
+    public EventStatusResponse rejectEvent(String id, String rejectionReason) {
+        EventEntity event = eventRepository.findById(id)
+                .orElseThrow(() -> new EventNotFoundException(id));
+        
+        // Only PENDING_REVIEW events can be rejected
+        if (event.getStatus() != EventEntity.EventStatus.PENDING_REVIEW) {
+            throw new RuntimeException("Only PENDING_REVIEW events can be rejected");
+        }
+        
+        event.setStatus(EventEntity.EventStatus.REJECTED);
+        // Store rejection reason in cancellation_reason field (reusing existing field)
+        event.setCancellationReason(rejectionReason);
+        
+        EventEntity savedEvent = eventRepository.save(event);
+        
+        return new EventStatusResponse(
+                savedEvent.getId(),
+                savedEvent.getStatus().name(),
+                null,
+                savedEvent.getCancellationReason(),
+                savedEvent.getUpdatedAt()
+        );
+    }
 
     @Override
     public EventStatusResponse publishEvent(String id) {
@@ -538,8 +631,8 @@ public class EventServiceImpl implements EventService {
         EventEntity eventEntity = eventRepository.findById(eventId).orElseThrow(() -> new EventNotFoundException(eventId));
 
 
-        // Validate datetime logic
-        validateSessionDates(request);
+        // Validate datetime logic (pass event status to allow past dates for draft events)
+        validateSessionDates(request, eventEntity.getStatus());
 
         // Check for conflicting sessions
         if (eventSessionRepository.existsSessionInDateRange(eventId, 
@@ -599,8 +692,10 @@ public class EventServiceImpl implements EventService {
     EventSessionEntity session = eventSessionRepository.findById(sessionId)
         .orElseThrow(() -> new SessionNotFoundException(sessionId));
 
-        // Validate datetime logic
-        validateSessionDates(request);
+        // Validate datetime logic (pass event status to allow past dates for draft events)
+        EventEntity event = eventRepository.findById(session.getEventId()).orElse(null);
+        EventEntity.EventStatus eventStatus = event != null ? event.getStatus() : EventEntity.EventStatus.DRAFT;
+        validateSessionDates(request, eventStatus);
 
         // Update session data
         session.setSessionName(request.getSessionName());
@@ -642,10 +737,10 @@ public class EventServiceImpl implements EventService {
         return String.format("SESS%03d", nextNumber);
     }
 
-    private void validateSessionDates(EventSessionRequest request) {
+    private void validateSessionDates(EventSessionRequest request, EventEntity.EventStatus eventStatus) {
         LocalDateTime now = LocalDateTime.now();
         
-        // Start datetime must be after end datetime
+        // Start datetime must be before end datetime
         if (request.getStartDatetime().isAfter(request.getEndDatetime())) {
             throw new InvalidSessionTimeException("Start datetime must be before end datetime");
         }
@@ -660,8 +755,12 @@ public class EventServiceImpl implements EventService {
             throw new InvalidSalePeriodException("Sale end datetime should be before session start");
         }
         
-        // Sale dates should be in the future (for new sessions)
-        if (request.getSaleStartDatetime().isBefore(now)) {
+        // Sale dates should be in the future (only enforce for non-draft events)
+        // For DRAFT, REJECTED, or PENDING_REVIEW events, allow past dates since event isn't published yet
+        if (eventStatus != EventEntity.EventStatus.DRAFT && 
+            eventStatus != EventEntity.EventStatus.REJECTED && 
+            eventStatus != EventEntity.EventStatus.PENDING_REVIEW &&
+            request.getSaleStartDatetime().isBefore(now)) {
             throw new InvalidSalePeriodException("Sale start datetime must be in the future");
         }
     }

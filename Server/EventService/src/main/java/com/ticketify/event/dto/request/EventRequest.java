@@ -1,8 +1,6 @@
     package com.ticketify.event.dto.request;
     
-    import com.ticketify.event.entity.EventEntity;
     import jakarta.validation.constraints.NotBlank;
-    import jakarta.validation.constraints.NotNull;
     import lombok.AllArgsConstructor;
     import lombok.Data;
     import lombok.NoArgsConstructor;
@@ -27,7 +25,4 @@
         private String organizerId;
     
         private String confirmationMessage;
-    
-        @NotNull(message = "Status is required")
-        private EventEntity.EventStatus status;
     }

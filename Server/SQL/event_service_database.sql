@@ -65,7 +65,7 @@ CREATE TABLE events (
                         organizer_id VARCHAR(255) NOT NULL,
                         main_image_url VARCHAR(255) NULL,
                         confirmation_message TEXT NULL,
-                        status ENUM('DRAFT', 'PUBLISHED', 'CANCELLED', 'COMPLETED', 'POSTPONED') NOT NULL,
+                        status ENUM('DRAFT', 'PENDING_REVIEW', 'REJECTED', 'PUBLISHED', 'CANCELLED', 'COMPLETED', 'POSTPONED') NOT NULL,
                         cancellation_reason VARCHAR(255) NULL,
                         created_at DATETIME NOT NULL,
                         updated_at DATETIME NULL,

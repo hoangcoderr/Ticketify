@@ -54,7 +54,7 @@ public class EventController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<BaseResponse<EventCreateResponse>> createEvent(
             @RequestParam("eventData") String eventDataJson,
-            @RequestPart("mainImage") MultipartFile mainImageFile
+            @RequestPart(value = "mainImage", required = false) MultipartFile mainImageFile
     ) {
         try {
             ObjectMapper mapper = new ObjectMapper();

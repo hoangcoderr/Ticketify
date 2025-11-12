@@ -52,6 +52,9 @@ export const API_ENDPOINTS = {
   EVENT_UPDATE: (id) => `/events/${id}`, // PUT - Update event
   EVENT_DELETE: (id) => `/events/${id}`, // DELETE - Delete event
   EVENT_ADD_IMAGES: (eventId) => `/events/${eventId}/images`, // POST - Add images to event
+  EVENT_SUBMIT_FOR_REVIEW: (eventId) => `/events/${eventId}/submit-for-review`, // PUT - Submit event for review
+  EVENT_APPROVE: (eventId) => `/events/${eventId}/approve`, // PUT - Approve event (admin)
+  EVENT_REJECT: (eventId) => `/events/${eventId}/reject`, // PUT - Reject event (admin)
   EVENT_CATEGORIES: "/events/categories", // GET/POST - Categories
   EVENT_VENUES: "/events/venues", // GET/POST - Venues
   EVENT_SESSIONS: (eventId) => `/events/${eventId}/sessions`, // POST - Create session

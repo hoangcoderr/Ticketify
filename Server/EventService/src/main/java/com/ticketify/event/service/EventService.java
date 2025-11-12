@@ -21,6 +21,9 @@ public interface EventService {
     void deleteEvent(String id);
     EventInfoResponse getEventInfoById(String id);
     // Status management methods
+    EventStatusResponse submitForReview(String id);
+    EventStatusResponse approveEvent(String id);
+    EventStatusResponse rejectEvent(String id, String rejectionReason);
     EventStatusResponse publishEvent(String id);
     EventStatusResponse cancelEvent(String id, EventCancelRequest request);
     EventStatusResponse postponeEvent(String id);

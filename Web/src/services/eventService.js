@@ -3,10 +3,12 @@ import { API_ENDPOINTS } from '../utils/constants';
 import { SEARCH_EVENTS } from '../mock/mockData';
 
 class EventService {
-  // Get all events
+  // Get all events (public - only PUBLISHED)
   async getEvents(params = {}) {
     try {
-      return await apiClient.get(API_ENDPOINTS.EVENTS, { params });
+      // Only show PUBLISHED events to public users
+      const publicParams = { ...params, status: "PUBLISHED" };
+      return await apiClient.get(API_ENDPOINTS.EVENTS, { params: publicParams });
     } catch (error) {
       console.error('Error fetching events:', error);
       // Fallback to mock data
@@ -51,6 +53,9 @@ class EventService {
       // Add pagination
       params.page = filters.page || 0;
       params.size = filters.size || 20;
+      
+      // Only show PUBLISHED events to public users
+      params.status = "PUBLISHED";
 
       // Thử dùng endpoint /events/search trước, nếu không có thì fallback về /events
       const response = await apiClient.get(API_ENDPOINTS.EVENTS_SEARCH, { params });
@@ -79,6 +84,8 @@ class EventService {
           if (filters.location && filters.location !== 'all') params.location = filters.location;
           params.page = filters.page || 0;
           params.size = filters.size || 20;
+          // Only show PUBLISHED events to public users
+          params.status = "PUBLISHED";
           
           const response = await apiClient.get(API_ENDPOINTS.EVENTS, { params });
           

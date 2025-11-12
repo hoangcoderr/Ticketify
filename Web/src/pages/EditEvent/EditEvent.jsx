@@ -29,6 +29,7 @@ import {
   addEventImages,
   getEventImages,
   deleteEventImage,
+  submitEventForReview,
 } from "../../services/adminService";
 
 const formatDateTime = (value) => {
@@ -123,6 +124,8 @@ const EditEvent = () => {
   });
   const [savingContent, setSavingContent] = useState(false);
   const [contentError, setContentError] = useState("");
+  const [submittingForReview, setSubmittingForReview] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [showEditSessionModal, setShowEditSessionModal] = useState(false);
   const [editSessionError, setEditSessionError] = useState("");
   const [editSessionForm, setEditSessionForm] = useState({
@@ -556,6 +559,43 @@ const EditEvent = () => {
     setIsRefreshing(false);
   };
 
+  const handleSubmitForReview = async () => {
+    if (!eventId) return;
+    
+    setSubmitError("");
+    
+    // Check if event has required data
+    if (!eventDetail?.mainImageUrl) {
+      setSubmitError("Sự kiện phải có ảnh đại diện trước khi gửi duyệt!");
+      return;
+    }
+    
+    if (sessions.length === 0) {
+      setSubmitError("Sự kiện phải có ít nhất một phiên trước khi gửi duyệt!");
+      return;
+    }
+    
+    if (!window.confirm("Bạn có chắc muốn gửi sự kiện này để duyệt? Sau khi gửi, bạn sẽ không thể chỉnh sửa cho đến khi được duyệt hoặc từ chối.")) {
+      return;
+    }
+    
+    setSubmittingForReview(true);
+    try {
+      await submitEventForReview(eventId);
+      await fetchEventData({ silent: true });
+      alert("Đã gửi sự kiện để duyệt thành công!");
+    } catch (err) {
+      console.error("Submit for review error:", err);
+      setSubmitError(
+        err?.message ||
+          err?.response?.data?.description ||
+          "Không thể gửi sự kiện để duyệt. Vui lòng thử lại!"
+      );
+    } finally {
+      setSubmittingForReview(false);
+    }
+  };
+
   const statusValue = (
     eventDetail?.status ||
     eventDetail?.eventStatus ||
@@ -567,6 +607,10 @@ const EditEvent = () => {
   const statusLabel =
     statusValue === "PUBLISHED"
       ? "Đã xuất bản"
+      : statusValue === "PENDING_REVIEW"
+      ? "Đang chờ duyệt"
+      : statusValue === "REJECTED"
+      ? "Đã từ chối"
       : statusValue === "CANCELLED" || statusValue === "CANCELED"
       ? "Đã hủy"
       : "Nháp";
@@ -574,6 +618,10 @@ const EditEvent = () => {
   const statusClasses =
     statusValue === "PUBLISHED"
       ? "bg-emerald-500/10 text-emerald-300 border border-emerald-500/30"
+      : statusValue === "PENDING_REVIEW"
+      ? "bg-blue-500/10 text-blue-300 border border-blue-500/30"
+      : statusValue === "REJECTED"
+      ? "bg-red-500/10 text-red-300 border border-red-500/30"
       : statusValue === "CANCELLED" || statusValue === "CANCELED"
       ? "bg-red-500/10 text-red-300 border border-red-500/30"
       : "bg-yellow-500/10 text-yellow-300 border border-yellow-500/20";
@@ -654,9 +702,29 @@ const EditEvent = () => {
           </div>
         </div>
         <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
+          {(statusValue === "DRAFT" || statusValue === "REJECTED") && (
+            <button
+              onClick={handleSubmitForReview}
+              disabled={submittingForReview}
+              className="inline-flex items-center gap-2 rounded-full border border-blue-500/40 bg-blue-500/15 px-4 py-1.5 text-xs font-semibold text-blue-200 transition hover:bg-blue-500/25 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {submittingForReview ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Đang gửi...
+                </>
+              ) : (
+                "Gửi duyệt"
+              )}
+            </button>
+          )}
+          {submitError && (
+            <div className="text-xs text-red-400">{submitError}</div>
+          )}
           <button
             onClick={openEditEventModal}
-            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-semibold text-gray-200 transition hover:bg-white/10"
+            disabled={statusValue === "PENDING_REVIEW" || statusValue === "PUBLISHED"}
+            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-semibold text-gray-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <PencilLine className="h-4 w-4" />
             Chỉnh sửa
