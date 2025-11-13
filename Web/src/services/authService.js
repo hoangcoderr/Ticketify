@@ -1,6 +1,6 @@
 import { MOCK_USERS } from "../mock/userMockData";
 import { apiClient } from "./api";
-import { API_ENDPOINTS } from "../utils/constants";
+import { API_ENDPOINTS, GOOGLE_OAUTH_CONFIG, GOOGLE_AUTH_URL } from "../utils/constants";
 
 const CURRENT_USER_KEY = "ticketbox_current_user";
 const TOKEN_KEY = "ticketbox_jwt_token";
@@ -24,6 +24,137 @@ export const getCurrentUser = () => {
     }
   }
   return null;
+};
+
+export const getGoogleAuthUrl = () => {
+  const params = new URLSearchParams({
+    client_id: GOOGLE_OAUTH_CONFIG.CLIENT_ID,
+    redirect_uri: GOOGLE_OAUTH_CONFIG.REDIRECT_URI,
+    response_type: GOOGLE_OAUTH_CONFIG.RESPONSE_TYPE,
+    scope: GOOGLE_OAUTH_CONFIG.SCOPE,
+    access_type: GOOGLE_OAUTH_CONFIG.ACCESS_TYPE,
+    prompt: GOOGLE_OAUTH_CONFIG.PROMPT,
+  });
+
+  return `${GOOGLE_AUTH_URL}?${params.toString()}`;
+};
+
+/**
+ * Xử lý Google callback với authorization code
+ * API: POST http://localhost:8000/api/users/auth/oauth2/google/callback
+ */
+export const handleGoogleCallback = async (code) => {
+  try {
+    console.log("🔐 Sending authorization code to backend:", code);
+    
+    const response = await apiClient.post(
+      API_ENDPOINTS.AUTH.GOOGLE_CALLBACK,
+      { code }
+    );
+
+    console.log("✅ Backend response:", response);
+
+    if (!response || response.status !== "100" || !response.data) {
+      throw new Error(
+        response?.description || "Đăng nhập Google thất bại!"
+      );
+    }
+
+    const { token, expiredIn, userId, email, fullName, role, profilePicture, isNewUser } = response.data;
+
+    if (!token) {
+      throw new Error("Không nhận được token từ server!");
+    }
+
+    // Save token
+    setToken(token);
+
+    // Decode token to get full user info
+    const decoded = decodeJWT(token);
+    if (!decoded) {
+      throw new Error("Không thể decode token!");
+    }
+
+    // Create user session
+    const userSession = {
+      id: userId || decoded.id,
+      email: email || decoded.email,
+      fullName: fullName || decoded.name,
+      role: normalizeRole(role || decoded.role),
+      profilePicture: profilePicture,
+      createdAt: expiredIn ? new Date(expiredIn).toISOString() : new Date().toISOString(),
+    };
+
+    // Save user session
+    setCurrentUser(userSession);
+
+    console.log("✅ User session created:", userSession);
+    console.log("✅ Is new user:", isNewUser);
+
+    return {
+      user: userSession,
+      isNewUser
+    };
+  } catch (error) {
+    console.error("❌ Google callback error:", error);
+    
+    if (error.response) {
+      const errorData = error.response.data;
+      throw new Error(
+        errorData?.description || "Đăng nhập Google thất bại!"
+      );
+    } else if (error.message) {
+      throw new Error(error.message);
+    } else {
+      throw new Error("Đăng nhập Google thất bại. Vui lòng thử lại!");
+    }
+  }
+};
+
+/**
+ * Đăng nhập bằng Google (Alternative flow - using access token directly)
+ * API: POST http://localhost:8000/api/users/auth/oauth2/google
+ */
+export const loginWithGoogleToken = async (accessToken) => {
+  try {
+    const response = await apiClient.post(
+      API_ENDPOINTS.AUTH.GOOGLE_TOKEN,
+      { accessToken }
+    );
+
+    if (!response || response.status !== "100" || !response.data) {
+      throw new Error(
+        response?.description || "Đăng nhập Google thất bại!"
+      );
+    }
+
+    const { token, expiredIn } = response.data;
+
+    if (!token) {
+      throw new Error("Không nhận được token từ server!");
+    }
+
+    // Save token
+    setToken(token);
+
+    // Fetch user info
+    const user = await getCurrentUser();
+
+    return user;
+  } catch (error) {
+    console.error("❌ Google login error:", error);
+    
+    if (error.response) {
+      const errorData = error.response.data;
+      throw new Error(
+        errorData?.description || "Đăng nhập Google thất bại!"
+      );
+    } else if (error.message) {
+      throw new Error(error.message);
+    } else {
+      throw new Error("Đăng nhập Google thất bại. Vui lòng thử lại!");
+    }
+  }
 };
 
 // Lưu thông tin user vào localStorage

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import RippleButton from "../common/RippleButton";
 import { Mail, Lock, Eye, EyeOff, Chrome, AlertCircle } from "lucide-react";
-import { login } from "../../services/authService";
+import { login, getGoogleAuthUrl } from "../../services/authService";
 
 function LoginForm({
   onClose,
@@ -38,7 +38,18 @@ function LoginForm({
   };
 
   const handleGoogleLogin = () => {
-    // Chỉ hiển thị
+    try {
+      // Generate Google OAuth URL
+      const googleAuthUrl = getGoogleAuthUrl();
+      
+      console.log("Redirecting to Google OAuth:", googleAuthUrl);
+      
+      // Redirect to Google
+      window.location.href = googleAuthUrl;
+    } catch (error) {
+      console.error("Error generating Google OAuth URL:", error);
+      setError("Không thể kết nối đến Google. Vui lòng thử lại!");
+    }
   };
 
   return (

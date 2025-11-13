@@ -25,4 +25,8 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
     Page<UserEntity> searchUsers(@Param("searchTerm") String searchTerm, Pageable pageable);
 
     long countByRole(Role role);
+
+    // OAuth methods
+    Optional<UserEntity> findByGoogleId(String googleId);
+    Optional<UserEntity> findByEmailOrGoogleId(String email, String googleId);
 }

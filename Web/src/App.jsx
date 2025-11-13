@@ -1,9 +1,12 @@
 import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
-import { lazy, Suspense, useState, useEffect, useRef } from "react";
+import React, { Suspense, lazy, useEffect, useState, useRef } from "react";
 import PublicLayout from "./components/layout/PublicLayout";
 import ProtectedRoute from "./components/common/ProtectedRoute";
 import RockConcertIntro from "./components/common/RockConcertIntro";
 import "./App.css";
+import { getCurrentUser } from "./services/authService";
+import Header from "./components/layout/Header";
+import Footer from "./components/layout/Footer";
 
 // Lazy load pages
 const Home = lazy(() => import("./pages/Home/home"));
@@ -22,6 +25,10 @@ const UserManagement = lazy(() => import("./pages/Admin/UserManagement"));
 const UserDetail = lazy(() => import("./pages/Admin/UserDetail"));
 const CategoryManagement = lazy(() => import("./pages/Admin/CategoryManagement"));
 const AdminEventDetail = lazy(() => import("./pages/Admin/EventDetail"));
+const GoogleCallback = lazy(() => {
+  console.log("🔥 GoogleCallback component is being loaded!");
+  return import("./pages/Auth/GoogleCallback");
+});
 
 // Loading component
 function PageLoader() {
@@ -45,26 +52,20 @@ function AppContent() {
   const hasCheckedIntro = useRef(false);
 
   useEffect(() => {
-    // Only check intro on initial page load, not on route changes
     if (hasCheckedIntro.current) {
       return;
     }
-
-    // Check if intro has been shown in this session
     const introShownThisSession = sessionStorage.getItem("ticketbox_introShownThisSession") === "true";
-    
     if (!introShownThisSession) {
       setShowIntro(true);
       setIntroCompleted(false);
-      // Mark as shown in this session
       sessionStorage.setItem("ticketbox_introShownThisSession", "true");
     } else {
       setShowIntro(false);
       setIntroCompleted(true);
     }
-
     hasCheckedIntro.current = true;
-  }, []); // Empty dependency array - only run once on mount
+  }, []); 
 
   const handleIntroComplete = () => {
     setShowIntro(false);
@@ -134,6 +135,7 @@ function AppContent() {
                 </ProtectedRoute>
               }
             />
+             <Route path="/auth/google/callback" element={<GoogleCallback />} />
             <Route
               path="/create-event"
               element={

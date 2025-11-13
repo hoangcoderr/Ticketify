@@ -141,11 +141,13 @@ export const API_ENDPOINTS = {
     CANCEL_TICKET: (id) => `/tickets/${id}/cancel`,
     DOWNLOAD_TICKET: (id) => `/tickets/${id}/download`,
   },
-  AUTH: {
-    LOGIN: "/users/auth/login",
-    REGISTER: "/users/auth/signup",
-    PROFILE: "/auth/profile",
-  },
+    AUTH: {
+      LOGIN: "/users/auth/login",
+      REGISTER: "/users/auth/signup",
+      PROFILE: "/auth/profile",
+      GOOGLE_CALLBACK: "/users/auth/oauth2/google/callback", // New
+      GOOGLE_TOKEN: "/users/auth/oauth2/google", // Alternative
+    },
   USERS: {
     GET_BY_ID: (userId) => `/users/getUserById/${userId}`,
     GET_BY_EMAIL: (email) => `/users/getUserByEmail/${email}`,
@@ -165,6 +167,18 @@ export const UI_CONSTANTS = {
   DEBOUNCE_DELAY: 300,
   ANIMATION_DURATION: 300,
 };
+
+// Google OAuth Configuration
+export const GOOGLE_OAUTH_CONFIG = {
+  CLIENT_ID: import.meta.env.VITE_GOOGLE_CLIENT_ID || "170863518585-k1i3jogni4jh3m847c3a6mjdr64inomi.apps.googleusercontent.com",
+  REDIRECT_URI: import.meta.env.VITE_GOOGLE_REDIRECT_URI || "http://localhost:3000/auth/google/callback",
+  SCOPE: "profile email",
+  RESPONSE_TYPE: "code",
+  ACCESS_TYPE: "offline",
+  PROMPT: "consent",
+};
+
+export const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 
 // Image paths - ảnh chính cho slider
 export const EVENT_IMAGES = {

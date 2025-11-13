@@ -39,6 +39,17 @@ public class UserEntity {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+
+    // OAuth fields
+    @Column(name = "google_id", unique = true)
+    private String googleId;
+
+    @Column(name = "profile_picture")
+    private String profilePicture;
+
+    @Column(name = "oauth_provider")
+    private String oauthProvider;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

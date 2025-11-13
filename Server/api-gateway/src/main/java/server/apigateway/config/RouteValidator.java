@@ -21,6 +21,7 @@ public class RouteValidator {
     public static final List<String> publicApiEndpoints = List.of(
             "/api/users/auth/login",
             "/api/users/auth/signup",
+            "/api/users/auth/oauth2/**",
             "/api/events",
             "/api/events/search",
             "/api/events/featured", // API "Sự kiện Đặc biệt"

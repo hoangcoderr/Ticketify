@@ -1,4 +1,4 @@
-package com.ticketify.main.sercurity;
+package com.ticketify.main.security;
 
 import com.ticketify.main.service.CustomUserDetailService;
 import jakarta.servlet.FilterChain;

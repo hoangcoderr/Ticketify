@@ -3,7 +3,7 @@ package com.ticketify.main.config;
 
 import com.ticketify.main.exception.CustomAccessDeniedHandler;
 import com.ticketify.main.exception.CustomAuthenticationEntryPoint;
-import com.ticketify.main.sercurity.JwtAuthenticationFilter;
+import com.ticketify.main.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;

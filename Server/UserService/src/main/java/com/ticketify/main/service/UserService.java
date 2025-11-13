@@ -3,6 +3,7 @@ package com.ticketify.main.service;
 import com.ticketify.main.dto.request.UserCreationRequest;
 import com.ticketify.main.dto.request.UserRequest;
 import com.ticketify.main.dto.request.UserUpdateRequest;
+import com.ticketify.main.dto.response.GoogleUserInfo;
 import com.ticketify.main.dto.response.UserResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;

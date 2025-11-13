@@ -3,6 +3,7 @@ package com.ticketify.main.service.Impl;
 import com.ticketify.main.config.RabbitMQConfig;
 import com.ticketify.main.dto.request.UserCreationRequest;
 import com.ticketify.main.dto.request.UserUpdateRequest;
+import com.ticketify.main.dto.response.GoogleUserInfo;
 import com.ticketify.main.dto.response.UserResponse;
 import com.ticketify.main.entity.UserEntity;
 import com.ticketify.main.exception.EmailAlreadyExistsException;
@@ -169,4 +170,6 @@ public class UserServiceImpl implements UserService {
     public long getTotalUserCount() {
         return userRepository.count();
     }
+
+
 }
