@@ -88,6 +88,18 @@ export const API_ENDPOINTS = {
     GET_BY_SESSION: (sessionId) => `/ticket-types/session/${sessionId}`,
     DELETE: (id) => `/ticket-types/${id}`,
   },
+  ORDERS: {
+    CREATE: "/orders",
+    GET_BY_ID: (orderId) => `/orders/${orderId}`,
+    CANCEL: (orderId) => `/orders/${orderId}/cancel`,
+  },
+  PAYMENTS: {
+    CREATE: "/payments/create",
+    GET_BY_ID: (paymentId) => `/payments/${paymentId}`,
+    GET_BY_REFERENCE: (reference) => `/payments/reference/${reference}`,
+    GET_BY_ORDER: (orderId) => `/payments/order/${orderId}`,
+    CANCEL: (paymentId) => `/payments/${paymentId}/cancel`,
+  },
   RESERVATIONS: {
     GET_ALL: "/reservations",
     CREATE: "/reservations",

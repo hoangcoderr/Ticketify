@@ -83,9 +83,13 @@ function EventTabs({ event, onBuyTicket }) {
                 </h3>
                 <div className="overflow-hidden rounded-lg">
                   <img
-                    src={event.image}
+                    src={event.image || event.mainImageUrl || "/placeholder-event.jpg"}
                     alt={event.title}
                     className="object-cover w-full h-auto"
+                    onError={(e) => {
+                      console.error("[EventTabs] Image load error:", e.target.src);
+                      e.target.src = "/placeholder-event.jpg";
+                    }}
                   />
                 </div>
               </div>

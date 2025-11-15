@@ -18,7 +18,7 @@ function EventDetailsCard({ event, onBuyTicket }) {
         <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-green-500/15 border border-green-500/40 rounded-full mb-3">
           <Star className="w-3.5 h-3.5 text-green-500" />
           <span className="text-xs font-medium text-green-400">
-            {event.category}
+            {event.categoryName || event.category || "Sự kiện"}
           </span>
         </div>
         <h1 className="mb-2 text-2xl font-bold leading-tight text-white sm:text-3xl">
@@ -38,9 +38,9 @@ function EventDetailsCard({ event, onBuyTicket }) {
             <span className="text-xs text-gray-400">Thời gian</span>
           </div>
           <p className="text-sm text-white font-semibold leading-tight mb-0.5">
-            {event.date}
+            {event.date || "Chưa có lịch"}
           </p>
-          <p className="text-xs text-gray-300">{event.time}</p>
+          <p className="text-xs text-gray-300">{event.time || ""}</p>
         </div>
 
         {/* Location */}
@@ -52,7 +52,7 @@ function EventDetailsCard({ event, onBuyTicket }) {
             <span className="text-xs text-gray-400">Địa điểm</span>
           </div>
           <p className="text-sm font-semibold leading-tight text-white">
-            {event.location}
+            {event.venue?.fullAddress || event.venue?.name || event.location || "Chưa có địa điểm"}
           </p>
         </div>
 
@@ -65,7 +65,7 @@ function EventDetailsCard({ event, onBuyTicket }) {
             <span className="text-xs text-gray-400">Tổ chức</span>
           </div>
           <p className="text-sm font-semibold leading-tight text-white">
-            {event.organizer}
+            {event.organizer?.organizerName || event.organizer || "Chưa có thông tin"}
           </p>
         </div>
       </div>

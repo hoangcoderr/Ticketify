@@ -2,10 +2,14 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getCurrentUser, getToken, isTokenExpired } from "../../services/authService";
 import { getTicketsByUser } from "../../services/ticketService";
+import { eventService } from "../../services/eventService";
+import { getTicketType } from "../../services/adminService";
 import RippleButton from "../../components/common/RippleButton";
 import AccountSidebar from "../../components/common/AccountSidebar";
 import MyTicketCard from "../../components/cards/ticket-card/MyTicketCard";
+import ViewTicketModal from "../../components/modals/ViewTicketModal";
 import { ChevronRight, Search, Filter, Ticket, Loader2, AlertCircle } from "lucide-react";
+import { APP_CONFIG } from "../../utils/constants";
 
 function MyTickets() {
   const navigate = useNavigate();
@@ -59,27 +63,130 @@ function MyTickets() {
 
       // Call API to get tickets
       const result = await getTicketsByUser(userSession.id, page, 10);
+      console.log("[MyTickets] API result:", result);
+      console.log("[MyTickets] Tickets array:", result.tickets);
+      console.log("[MyTickets] Total elements:", result.totalElements);
 
-      // Map backend response to frontend format
-      const mappedTickets = result.tickets.map((ticket) => ({
-        id: ticket.id,
-        eventId: ticket.eventId,
-        sessionId: ticket.sessionId,
-        ticketTypeId: ticket.ticketTypeId,
-        orderId: ticket.orderId,
-        eventTitle: `Event ${ticket.eventId}`, // TODO: Fetch event details
-        eventDate: ticket.createdAt ? new Date(ticket.createdAt).toLocaleDateString("vi-VN") : "",
-        eventTime: ticket.createdAt ? new Date(ticket.createdAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "",
-        eventLocation: "N/A", // TODO: Fetch event location
-        eventImage: "https://via.placeholder.com/400x300/666/fff?text=Event", // TODO: Fetch event image
-        ticketCategory: "Standard", // TODO: Fetch ticket type name
-        quantity: 1,
-        totalPrice: 0, // TODO: Fetch ticket price
-        status: mapTicketStatus(ticket.status),
-        qrCodeUrl: ticket.qrCodeUrl,
-        createdAt: ticket.createdAt,
-        updatedAt: ticket.updatedAt,
-      }));
+      // Fetch additional details for each ticket (event and ticket type)
+      const mappedTickets = await Promise.all(
+        (result.tickets || []).map(async (ticket) => {
+          let eventData = null;
+          let ticketTypeData = null;
+          
+          // Fetch event details
+          try {
+            const eventResponse = await eventService.getEventDetail(ticket.eventId);
+            if (eventResponse && eventResponse.data) {
+              eventData = eventResponse.data;
+              console.log("[MyTickets] Event data for", ticket.eventId, ":", eventData);
+            }
+          } catch (err) {
+            console.warn("[MyTickets] Could not fetch event details for", ticket.eventId, ":", err);
+          }
+          
+          // Fetch ticket type details
+          try {
+            ticketTypeData = await getTicketType(ticket.ticketTypeId);
+            console.log("[MyTickets] Ticket type data for", ticket.ticketTypeId, ":", ticketTypeData);
+          } catch (err) {
+            console.warn("[MyTickets] Could not fetch ticket type details for", ticket.ticketTypeId, ":", err);
+          }
+          
+          // Process event image URL
+          const getImageUrl = (imagePath) => {
+            if (!imagePath) return null;
+            if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+              return imagePath;
+            }
+            const apiBase = APP_CONFIG.API_BASE_URL || "";
+            if (imagePath.startsWith("/uploads")) {
+              const eventOrigin = apiBase.includes("localhost:8000") 
+                ? "http://localhost:8081"
+                : apiBase.replace(/\/api\/?$/, "");
+              return `${eventOrigin}${imagePath}`;
+            }
+            if (imagePath.startsWith('/')) {
+              const baseUrl = apiBase.replace('/api', '');
+              return `${baseUrl}${imagePath}`;
+            }
+            return imagePath;
+          };
+          
+          // Process event date/time from sessions
+          let eventDate = "";
+          let eventTime = "";
+          if (eventData && eventData.sessions && eventData.sessions.length > 0) {
+            const sortedSessions = [...eventData.sessions].sort((a, b) => {
+              const dateA = new Date(a.startDatetime || a.startDatetime);
+              const dateB = new Date(b.startDatetime || b.startDatetime);
+              return dateA - dateB;
+            });
+            const firstSession = sortedSessions[0];
+            const lastSession = sortedSessions[sortedSessions.length - 1];
+            
+            if (firstSession && firstSession.startDatetime && lastSession && lastSession.endDatetime) {
+              const startDate = new Date(firstSession.startDatetime);
+              const endDate = new Date(lastSession.endDatetime);
+              
+              if (!isNaN(startDate.getTime()) && !isNaN(endDate.getTime())) {
+                if (startDate.toDateString() === endDate.toDateString()) {
+                  eventDate = startDate.toLocaleDateString('vi-VN', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                  });
+                } else {
+                  eventDate = `${startDate.toLocaleDateString('vi-VN', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                  })} - ${endDate.toLocaleDateString('vi-VN', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                  })}`;
+                }
+                
+                eventTime = `${startDate.toLocaleTimeString('vi-VN', {
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })} - ${endDate.toLocaleTimeString('vi-VN', {
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })}`;
+              }
+            }
+          }
+          
+          // Get ticket price
+          let ticketPrice = 0;
+          if (ticketTypeData && ticketTypeData.price) {
+            ticketPrice = typeof ticketTypeData.price === 'number' 
+              ? ticketTypeData.price 
+              : parseFloat(ticketTypeData.price);
+          }
+          
+          return {
+            id: ticket.id,
+            eventId: ticket.eventId,
+            sessionId: ticket.sessionId,
+            ticketTypeId: ticket.ticketTypeId,
+            orderId: ticket.orderId,
+            eventTitle: eventData?.title || `Event ${ticket.eventId}`,
+            eventDate: eventDate || (ticket.createdAt ? new Date(ticket.createdAt).toLocaleDateString("vi-VN") : ""),
+            eventTime: eventTime || (ticket.createdAt ? new Date(ticket.createdAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : ""),
+            eventLocation: eventData?.venue?.fullAddress || eventData?.venue?.name || "N/A",
+            eventImage: getImageUrl(eventData?.mainImageUrl) || getImageUrl(eventData?.images?.[0]?.imageUrl) || "/placeholder-event.jpg",
+            ticketCategory: ticketTypeData?.ticketName || ticketTypeData?.name || "Standard",
+            quantity: 1,
+            totalPrice: ticketPrice || 0,
+            status: mapTicketStatus(ticket.status),
+            qrCodeUrl: ticket.qrCodeUrl,
+            createdAt: ticket.createdAt,
+            updatedAt: ticket.updatedAt,
+          };
+        })
+      );
 
       setTickets(mappedTickets);
       setPagination({
@@ -140,6 +247,61 @@ function MyTickets() {
       cancelled: "Đã hủy",
     };
     return statusMap[status] || status;
+  };
+
+  const handleDownloadTicket = async (ticket) => {
+    try {
+      const { getTicketQrCode, generateTicketQrCode } = await import("../../services/ticketService");
+      let ticketInfo;
+      
+      // Try to fetch QR code, if not exists, generate it
+      try {
+        ticketInfo = await getTicketQrCode(ticket.id, true);
+        console.log("[MyTickets] Fetched QR code:", ticketInfo);
+      } catch (fetchError) {
+        console.log("[MyTickets] QR code not found, generating...", fetchError);
+        ticketInfo = await generateTicketQrCode(ticket.id, true);
+        console.log("[MyTickets] Generated QR code:", ticketInfo);
+      }
+      
+      if (!ticketInfo || !ticketInfo.qrImageBase64) {
+        alert("Không có QR code để tải xuống!");
+        return;
+      }
+
+      // Extract base64 string (remove data:image/png;base64, prefix if exists)
+      let base64String = ticketInfo.qrImageBase64;
+      if (base64String.startsWith('data:image/png;base64,')) {
+        base64String = base64String.replace('data:image/png;base64,', '');
+      }
+
+      // Convert base64 to blob
+      try {
+        const byteCharacters = atob(base64String);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        const blob = new Blob([byteArray], { type: "image/png" });
+
+        // Create download link
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `ticket-${ticket.id}-qr.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      } catch (blobError) {
+        console.error("Error creating blob:", blobError);
+        alert("Không thể tạo file tải xuống!");
+      }
+    } catch (err) {
+      console.error("Error downloading ticket:", err);
+      alert("Không thể tải xuống QR code: " + (err.message || "Lỗi không xác định"));
+    }
   };
 
   const filteredTickets = filterTickets();
@@ -275,6 +437,7 @@ function MyTickets() {
                     key={ticket.id}
                     ticket={ticket}
                     onViewTicket={() => setSelectedTicket(ticket)}
+                    onDownload={() => handleDownloadTicket(ticket)}
                   />
                 ))}
 
@@ -333,6 +496,13 @@ function MyTickets() {
           </div>
         </div>
       </div>
+
+      {/* View Ticket Modal */}
+      <ViewTicketModal
+        ticket={selectedTicket}
+        isOpen={!!selectedTicket}
+        onClose={() => setSelectedTicket(null)}
+      />
     </div>
   );
 }

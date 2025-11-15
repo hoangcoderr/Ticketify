@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { getCurrentUser } from "../../services/authService";
-import { User, Settings, FileText, Calendar, Ticket } from "lucide-react";
+import { User, Settings, Ticket } from "lucide-react";
 
 function AccountSidebar({ tickets = [] }) {
   const navigate = useNavigate();
@@ -21,18 +21,6 @@ function AccountSidebar({ tickets = [] }) {
       path: "/my-tickets",
       icon: Ticket,
       label: "Vé của tôi",
-    },
-    {
-      id: "my-events",
-      path: "#",
-      icon: Calendar,
-      label: "Sự kiện của tôi",
-    },
-    {
-      id: "reports",
-      path: "#",
-      icon: FileText,
-      label: "Báo cáo",
     },
     {
       id: "settings",

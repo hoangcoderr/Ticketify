@@ -13,6 +13,7 @@ const Home = lazy(() => import("./pages/Home/home"));
 const Search = lazy(() => import("./pages/Search/Search"));
 const EventDetail = lazy(() => import("./pages/EventDetail/EventDetail"));
 const Payment = lazy(() => import("./pages/Payment/payment"));
+const QRCodePayment = lazy(() => import("./pages/Payment/QRCodePayment"));
 const MyTickets = lazy(() => import("./pages/MyTickets/MyTickets"));
 const Profile = lazy(() => import("./pages/Profile/Profile"));
 const CreateEvent = lazy(() => import("./pages/CreateEvent/CreateEvent"));
@@ -112,6 +113,14 @@ function AppContent() {
               element={
                 <ProtectedRoute>
                   <Payment />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/payment/qr"
+              element={
+                <ProtectedRoute>
+                  <QRCodePayment />
                 </ProtectedRoute>
               }
             />

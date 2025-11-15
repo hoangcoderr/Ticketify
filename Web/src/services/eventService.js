@@ -2,6 +2,64 @@ import { apiClient } from './api';
 import { API_ENDPOINTS } from '../utils/constants';
 import { SEARCH_EVENTS } from '../mock/mockData';
 
+// Category name to slug ID mapping
+const CATEGORY_NAME_TO_SLUG = {
+  'Âm nhạc': 'am-nhac',
+  'Sân khấu': 'san-khau',
+  'Thể thao': 'the-thao',
+  'Khác': 'khac',
+};
+
+// Cache for category mapping (slug ID -> database ID)
+let categoryIdCache = null;
+
+/**
+ * Map slug category ID (e.g., "am-nhac") to database category ID (e.g., "CATE001")
+ * Fetches categories from API and matches by name
+ */
+async function mapCategorySlugToId(slugId) {
+  // If it's already a database ID format (starts with "CATE"), return as is
+  if (slugId && slugId.startsWith('CATE')) {
+    return slugId;
+  }
+
+  // If cache is not available, fetch categories
+  if (!categoryIdCache) {
+    try {
+      const response = await apiClient.get(API_ENDPOINTS.CATEGORIES.GET_ALL);
+      let categories = [];
+      
+      // Handle different response formats
+      if (response && response.status === "100") {
+        if (response.data?.categories && Array.isArray(response.data.categories)) {
+          categories = response.data.categories;
+        } else if (Array.isArray(response.data)) {
+          categories = response.data;
+        }
+      }
+      
+      categoryIdCache = {};
+      
+      // Build mapping: slug ID -> database ID
+      categories.forEach(cat => {
+        const slugId = CATEGORY_NAME_TO_SLUG[cat.name];
+        if (slugId) {
+          categoryIdCache[slugId] = cat.id;
+        }
+        // Also map by direct ID match (in case database uses slug IDs)
+        categoryIdCache[cat.id] = cat.id;
+      });
+    } catch (error) {
+      console.error('Error fetching categories for mapping:', error);
+      // If fetch fails, return the slug ID as-is (maybe database uses slug IDs)
+      return slugId;
+    }
+  }
+
+  // Return mapped ID or original slug ID if not found
+  return categoryIdCache[slugId] || slugId;
+}
+
 class EventService {
   // Get all events (public - only PUBLISHED)
   async getEvents(params = {}) {
@@ -17,24 +75,36 @@ class EventService {
   }
 
   // Search events with filters
-  // API: GET /api/events/search?title=...&category=...&location=...&startDate=...&endDate=...&page=0&size=20
+  // API: GET /api/events/search?q=...&categoryId=...&province=...&district=...&startDate=...&endDate=...&page=1&limit=20
   async searchEvents(filters = {}) {
     try {
       const params = {};
       
-      // Add search query (title)
+      // Add search query (backend expects 'q', not 'title')
       if (filters.query) {
-        params.title = filters.query;
+        params.q = filters.query;
       }
       
-      // Add category filter (không thêm nếu là "tat-ca")
+      // Add category filter (backend expects 'categoryId', not 'category')
+      // Không thêm nếu là "tat-ca"
       if (filters.category && filters.category !== 'tat-ca') {
-        params.category = filters.category;
+        // Map slug ID to database ID if needed
+        params.categoryId = await mapCategorySlugToId(filters.category);
       }
       
-      // Add location filter (không thêm nếu là "all")
+      // Add location filter (backend expects 'province' and 'district' separately)
+      // For now, if location is provided, we'll need to parse it or handle it differently
+      // TODO: Update to handle province/district separately if needed
       if (filters.location && filters.location !== 'all') {
-        params.location = filters.location;
+        // If location format is "province,district", split it
+        // Otherwise, treat as province
+        const locationParts = filters.location.split(',');
+        if (locationParts.length === 2) {
+          params.province = locationParts[0].trim();
+          params.district = locationParts[1].trim();
+        } else {
+          params.province = filters.location;
+        }
       }
       
       // Add date range filter
@@ -45,14 +115,14 @@ class EventService {
         params.endDate = filters.endDate; // Format: YYYY-MM-DD
       }
       
-      // Add free only filter
-      if (filters.freeOnly) {
-        params.isFree = true;
-      }
+      // Add free only filter (backend doesn't have this, skip for now)
+      // if (filters.freeOnly) {
+      //   params.isFree = true;
+      // }
       
-      // Add pagination
-      params.page = filters.page || 0;
-      params.size = filters.size || 20;
+      // Add pagination (backend expects 1-based page and 'limit' instead of 'size')
+      params.page = (filters.page || 0) + 1; // Convert 0-based to 1-based
+      params.limit = filters.size || 20;
       
       // Only show PUBLISHED events to public users
       params.status = "PUBLISHED";
@@ -65,12 +135,15 @@ class EventService {
         throw new Error(response?.description || "Không thể tìm kiếm sự kiện!");
       }
 
+      // Backend returns EventsListResponse with events and pagination
+      // PaginationResponse has: currentPage (1-based), totalPages, totalItems
+      const pagination = response.data?.pagination || {};
       return {
-        events: response.data?.content || response.data || [],
-        totalElements: response.data?.totalElements || 0,
-        totalPages: response.data?.totalPages || 0,
-        currentPage: response.data?.number || 0,
-        pageSize: response.data?.size || params.size,
+        events: response.data?.events || response.data?.content || response.data || [],
+        totalElements: pagination.totalItems || response.data?.totalElements || 0,
+        totalPages: pagination.totalPages || response.data?.totalPages || 0,
+        currentPage: (pagination.currentPage || response.data?.number || 1) - 1, // Convert back to 0-based
+        pageSize: params.limit || 20,
       };
     } catch (error) {
       console.error('Error searching events:', error);
@@ -79,11 +152,21 @@ class EventService {
       if (error.response && error.response.status === 404) {
         try {
           const params = {};
-          if (filters.query) params.title = filters.query;
-          if (filters.category && filters.category !== 'tat-ca') params.category = filters.category;
-          if (filters.location && filters.location !== 'all') params.location = filters.location;
-          params.page = filters.page || 0;
-          params.size = filters.size || 20;
+          if (filters.query) params.q = filters.query;
+          if (filters.category && filters.category !== 'tat-ca') {
+            params.categoryId = await mapCategorySlugToId(filters.category);
+          }
+          if (filters.location && filters.location !== 'all') {
+            const locationParts = filters.location.split(',');
+            if (locationParts.length === 2) {
+              params.province = locationParts[0].trim();
+              params.district = locationParts[1].trim();
+            } else {
+              params.province = filters.location;
+            }
+          }
+          params.page = (filters.page || 0) + 1;
+          params.limit = filters.size || 20;
           // Only show PUBLISHED events to public users
           params.status = "PUBLISHED";
           
@@ -93,12 +176,13 @@ class EventService {
             throw new Error(response?.description || "Không thể tìm kiếm sự kiện!");
           }
 
+          const pagination = response.data?.pagination || {};
           return {
-            events: response.data?.content || response.data || [],
-            totalElements: response.data?.totalElements || 0,
-            totalPages: response.data?.totalPages || 0,
-            currentPage: response.data?.number || 0,
-            pageSize: response.data?.size || params.size,
+            events: response.data?.events || response.data?.content || response.data || [],
+            totalElements: pagination.totalItems || response.data?.totalElements || 0,
+            totalPages: pagination.totalPages || response.data?.totalPages || 0,
+            currentPage: (pagination.currentPage || response.data?.number || 1) - 1,
+            pageSize: params.limit || 20,
           };
         } catch (fallbackError) {
           console.error('Error in fallback search:', fallbackError);
@@ -127,12 +211,17 @@ class EventService {
   // Get event detail
   async getEventDetail(id) {
     try {
-      return await apiClient.get(API_ENDPOINTS.EVENT_DETAIL.replace(':id', id));
+      const response = await apiClient.get(API_ENDPOINTS.EVENT_DETAIL(id));
+      
+      // Check response format
+      if (!response || response.status !== "100") {
+        throw new Error(response?.description || "Không thể lấy thông tin sự kiện!");
+      }
+      
+      return response;
     } catch (error) {
       console.error('Error fetching event detail:', error);
-      // Fallback to mock data
-      const event = SEARCH_EVENTS.find(e => e.id === parseInt(id));
-      return { data: event };
+      throw error; // Re-throw để component có thể xử lý
     }
   }
 

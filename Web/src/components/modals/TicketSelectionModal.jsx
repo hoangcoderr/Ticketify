@@ -1,22 +1,106 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import RippleButton from "../common/RippleButton";
 import { X, Ticket, Plus, Minus } from "lucide-react";
 import {
-  TICKET_TYPES_CONFIG,
   calculateTotalPrice,
   calculateTotalTickets,
   updateTicketQuantity,
   validateTicketSelection,
 } from "../../utils/ticketHelpers";
 import { isAuthenticated } from "../../services/authService";
+import { getTicketTypesByEvent } from "../../services/adminService";
 
 function TicketSelectionModal({ isOpen, onClose, event }) {
   const navigate = useNavigate();
   const [selectedTickets, setSelectedTickets] = useState({});
+  const [ticketTypes, setTicketTypes] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  // Get ticket types based on event price
-  const ticketTypes = TICKET_TYPES_CONFIG(event?.price || 100000);
+  // Fetch ticket types from API
+  useEffect(() => {
+    if (isOpen && event?.id) {
+      fetchTicketTypes();
+    } else {
+      // Reset when modal closes
+      setSelectedTickets({});
+      setTicketTypes([]);
+      setError("");
+    }
+  }, [isOpen, event?.id]);
+
+  const fetchTicketTypes = async () => {
+    try {
+      setLoading(true);
+      setError("");
+      
+      // First try to use ticketCategories from event (already fetched)
+      if (event?.ticketCategories && event.ticketCategories.length > 0) {
+        const mappedTickets = event.ticketCategories
+          .filter(t => {
+            // Only show available tickets with valid price
+            const price = typeof t.price === 'number' ? t.price : parseFloat(t.price) || 0;
+            const available = t.available !== false && (t.availableQuantity || (t.available ? 999 : 0) || 0) > 0;
+            return price > 0 && available;
+          })
+          .map(t => {
+            const price = typeof t.price === 'number' ? t.price : parseFloat(t.price) || 0;
+            return {
+              id: t.id,
+              name: t.name,
+              price: price,
+              available: t.availableQuantity || (t.available ? 999 : 0) || 0,
+              description: t.description || "",
+              benefits: t.benefits || [],
+              badge: t.badge || null,
+            };
+          });
+        setTicketTypes(mappedTickets);
+        setLoading(false);
+        return;
+      }
+
+      // If no ticketCategories, fetch from API
+      const ticketTypesData = await getTicketTypesByEvent(event.id);
+      console.log("[TicketSelectionModal] Fetched ticket types:", ticketTypesData);
+      
+      if (!ticketTypesData || ticketTypesData.length === 0) {
+        setError("Sự kiện này chưa có vé. Vui lòng thử lại sau!");
+        setTicketTypes([]);
+        return;
+      }
+
+      // Map API response to modal format
+      const mappedTickets = ticketTypesData
+        .filter(t => t.isActive !== false && (t.availableQuantity || 0) > 0) // Only show active and available tickets
+        .map(t => {
+          const price = t.price;
+          const priceNum = price != null
+            ? (typeof price === 'number' ? price : parseFloat(price))
+            : 0;
+
+          return {
+            id: t.id,
+            name: t.ticketName || t.name || "Vé",
+            price: isNaN(priceNum) ? 0 : priceNum,
+            available: t.availableQuantity || 0,
+            description: t.ticketDescription || t.description || "",
+            benefits: t.benefits || [],
+            badge: null, // Can be added later if needed
+            sessionId: t.sessionId, // Keep sessionId for reference
+          };
+        });
+
+      setTicketTypes(mappedTickets);
+    } catch (err) {
+      console.error("[TicketSelectionModal] Error fetching ticket types:", err);
+      setError(err.message || "Không thể tải danh sách vé. Vui lòng thử lại!");
+      setTicketTypes([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleQuantityChange = (ticketId, change) => {
     setSelectedTickets((prev) => updateTicketQuantity(prev, ticketId, change));
@@ -46,15 +130,25 @@ function TicketSelectionModal({ isOpen, onClose, event }) {
       return;
     }
 
-    const firstSelectedEntry = Object.entries(selectedTickets)[0];
-    const firstTicket = ticketTypes.find((t) => t.id === firstSelectedEntry[0]);
+    // Build order items from selected tickets
+    const orderItems = Object.entries(selectedTickets).map(([ticketId, quantity]) => {
+      const ticket = ticketTypes.find((t) => t.id === ticketId);
+      return {
+        ticketId: ticket.id,
+        ticketName: ticket.name,
+        quantity: quantity,
+        price: ticket.price,
+        subtotal: ticket.price * quantity,
+        sessionId: ticket.sessionId, // Include sessionId if available
+      };
+    });
 
     navigate("/payment", {
       state: {
         event,
-        ticketType: firstTicket.name,
-        quantity: firstSelectedEntry[1],
+        orderItems: orderItems,
         totalPrice: getTotalPrice(),
+        totalTickets: getTotalTickets(),
       },
     });
   };
@@ -93,8 +187,31 @@ function TicketSelectionModal({ isOpen, onClose, event }) {
             scrollbarColor: "#22c55e #111827",
           }}
         >
-          <div className="space-y-4">
-            {ticketTypes.map((ticket) => {
+          {loading && (
+            <div className="flex items-center justify-center py-12">
+              <div className="text-center">
+                <div className="w-8 h-8 border-4 border-green-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <p className="text-gray-400">Đang tải danh sách vé...</p>
+              </div>
+            </div>
+          )}
+
+          {error && !loading && (
+            <div className="bg-red-500/10 border border-red-500/50 rounded-xl p-4 mb-4">
+              <p className="text-red-400 text-sm">{error}</p>
+            </div>
+          )}
+
+          {!loading && !error && ticketTypes.length === 0 && (
+            <div className="text-center py-12">
+              <Ticket className="w-12 h-12 text-gray-600 mx-auto mb-4" />
+              <p className="text-gray-400">Sự kiện này chưa có vé</p>
+            </div>
+          )}
+
+          {!loading && ticketTypes.length > 0 && (
+            <div className="space-y-4">
+              {ticketTypes.map((ticket) => {
               const quantity = selectedTickets[ticket.id] || 0;
               const isSelected = quantity > 0;
 
@@ -145,9 +262,24 @@ function TicketSelectionModal({ isOpen, onClose, event }) {
                               </p>
                             )}
                           </div>
+                          {ticket.description && (
+                            <p className="mt-1 text-sm text-gray-400">
+                              {ticket.description}
+                            </p>
+                          )}
                           <p className="mt-1 text-xs text-gray-500">
                             Còn lại: {ticket.available} vé
                           </p>
+                          {ticket.benefits && ticket.benefits.length > 0 && (
+                            <ul className="mt-2 space-y-1">
+                              {ticket.benefits.map((benefit, idx) => (
+                                <li key={idx} className="text-xs text-gray-500 flex items-center gap-1">
+                                  <span className="text-green-500">•</span>
+                                  {benefit}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -175,7 +307,7 @@ function TicketSelectionModal({ isOpen, onClose, event }) {
                         </span>
                         <RippleButton
                           onClick={() => handleQuantityChange(ticket.id, 1)}
-                          disabled={quantity >= 10}
+                          disabled={quantity >= ticket.available || quantity >= 10}
                           className="p-2 transition-all duration-300 rounded-lg bg-green-600/30 hover:bg-green-600/50 disabled:opacity-30 disabled:cursor-not-allowed"
                         >
                           <Plus className="w-5 h-5 text-green-500" />
@@ -185,8 +317,9 @@ function TicketSelectionModal({ isOpen, onClose, event }) {
                   </div>
                 </div>
               );
-            })}
-          </div>
+              })}
+            </div>
+          )}
         </div>
 
         {/* Footer - Fixed at bottom */}

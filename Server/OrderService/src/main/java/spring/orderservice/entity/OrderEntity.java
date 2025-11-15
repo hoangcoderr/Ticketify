@@ -89,7 +89,7 @@ public class OrderEntity {
     private OrderStatus status = OrderStatus.PENDING;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "payment_method", length = 20)
+    @Column(name = "payment_method", length = 32)
     private PaymentMethod paymentMethod;
 
     @Column(name = "expires_at")

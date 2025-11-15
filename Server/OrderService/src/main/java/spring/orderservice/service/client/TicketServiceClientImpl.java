@@ -133,19 +133,30 @@ public class TicketServiceClientImpl implements TicketServiceClient{
     private RuntimeException handleWebClientError(WebClientResponseException e, String operation) {
         HttpStatusCode status = e.getStatusCode();
         String errorBody = e.getResponseBodyAsString();
+        
+        log.error("Lỗi khi gọi TicketService (operation: {}): Status={}, Body={}", 
+                operation, status, errorBody != null ? errorBody.substring(0, Math.min(500, errorBody.length())) : "null");
 
         // Cố gắng parse body lỗi sang cấu trúc BaseResponse
         BaseResponse<?> errorResponse = null;
         try {
+            // Kiểm tra nếu body là HTML (thường là error page từ load balancer)
+            if (errorBody != null && (errorBody.contains("<html") || errorBody.contains("LoadBalancer"))) {
+                log.error("TicketService không khả dụng. Có thể service chưa chạy hoặc chưa đăng ký với Eureka.");
+                return new IntegrationException("TicketService", 
+                    "TicketService không khả dụng. Vui lòng kiểm tra service đã chạy và đăng ký với Eureka chưa.");
+            }
+            
             // Sử dụng bodyToMono để WebClient tự parse lỗi dựa trên Jackson
             errorResponse = e.getResponseBodyAs(ERROR_RESPONSE);
         } catch (Exception parseEx) {
-            log.warn("Không thể parse body lỗi từ TicketService: {}", errorBody, parseEx);
+            log.warn("Không thể parse body lỗi từ TicketService: {}", 
+                    errorBody != null ? errorBody.substring(0, Math.min(200, errorBody.length())) : "null", parseEx);
         }
 
         String errorMessage = (errorResponse != null && errorResponse.getDescription() != null)
                 ? errorResponse.getDescription()
-                : "Lỗi không xác định";
+                : (errorBody != null && !errorBody.isEmpty() ? errorBody.substring(0, Math.min(200, errorBody.length())) : "Lỗi không xác định");
         String errorCode = (errorResponse != null && errorResponse.getStatus() != null)
                 ? errorResponse.getStatus()
                 : "UNKNOWN_ERROR";

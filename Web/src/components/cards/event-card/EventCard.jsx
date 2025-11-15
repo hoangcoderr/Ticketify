@@ -1,10 +1,55 @@
 import React, { useState, useRef, useEffect, memo } from "react";
+import { APP_CONFIG } from "../../../utils/constants";
+
+// Helper function to get full image URL
+const getImageUrl = (imagePath) => {
+  if (!imagePath) {
+    return null;
+  }
+  
+  // If already a full URL (starts with http:// or https://), return as is
+  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+    return imagePath;
+  }
+  
+  const apiBase = APP_CONFIG.API_BASE_URL || "";
+  
+  // If imagePath is a relative path starting with /uploads/, serve via event-service directly in dev
+  // or via gateway in production
+  if (imagePath.startsWith("/uploads")) {
+    // In dev mode, connect directly to event-service (port 8081)
+    // In production, use gateway
+    const eventOrigin = apiBase.includes("localhost:8000") 
+      ? "http://localhost:8081"  // Direct to event-service in dev
+      : apiBase.replace(/\/api\/?$/, ""); // Gateway in production
+    return `${eventOrigin}${imagePath}`;
+  } else if (imagePath.startsWith("uploads/")) {
+    const eventOrigin = apiBase.includes("localhost:8000") 
+      ? "http://localhost:8081"
+      : apiBase.replace(/\/api\/?$/, "");
+    return `${eventOrigin}/${imagePath}`;
+  }
+  
+  // If relative path (starts with /), prepend API base URL
+  if (imagePath.startsWith('/')) {
+    // Remove /api from base URL if present, then add the image path
+    const baseUrl = apiBase.replace('/api', '');
+    return `${baseUrl}${imagePath}`;
+  }
+  
+  // Otherwise return as is
+  return imagePath;
+};
 
 const EventCard = memo(({ event, onClick, variant = "home" }) => {
   const [imageError, setImageError] = useState(false);
   const cardRef = useRef(null);
 
   if (!event) return null;
+  
+  // Get image URL with proper base URL
+  const imageUrl = getImageUrl(event.mainImageUrl || event.image);
+  
 
   if (variant === "home") {
     return (
@@ -22,11 +67,19 @@ const EventCard = memo(({ event, onClick, variant = "home" }) => {
               src={
                 imageError
                   ? "https://via.placeholder.com/640x360/1a1a1a/666?text=No+Image"
-                  : event.image
+                  : imageUrl || "https://via.placeholder.com/640x360/1a1a1a/666?text=No+Image"
               }
               alt={event.title || "Sự kiện"}
               className="object-cover w-full h-full transition-transform duration-500 group-hover/card:scale-110"
-              onError={() => setImageError(true)}
+              onError={(e) => {
+                console.error(`[EventCard] Image load error for event ${event.id}:`, {
+                  src: e.target.src,
+                  mainImageUrl: event.mainImageUrl,
+                  image: event.image,
+                  finalUrl: imageUrl
+                });
+                setImageError(true);
+              }}
               loading="lazy"
             />
 
@@ -64,7 +117,7 @@ const EventCard = memo(({ event, onClick, variant = "home" }) => {
             src={
               imageError
                 ? "https://via.placeholder.com/300x400/1a1a1a/666?text=No+Image"
-                : event.image
+                : imageUrl || "https://via.placeholder.com/300x400/1a1a1a/666?text=No+Image"
             }
             alt={event.title || "Sự kiện"}
             className="object-cover w-full h-full transition-transform duration-500 transform group-hover:scale-110"

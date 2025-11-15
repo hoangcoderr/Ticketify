@@ -35,6 +35,7 @@ import spring.orderservice.enums.PaymentMethod;
 import spring.orderservice.exception.*;
 
 // Components khác
+import spring.orderservice.config.RequestContext;
 import spring.orderservice.mapper.OrderMapper;
 import spring.orderservice.repository.OrderItemRepository;
 import spring.orderservice.repository.OrderRepository;
@@ -228,21 +229,73 @@ public class OrderServiceImpl implements OrderService {
         if (order.getStatus() != OrderStatus.PENDING) {
             throw new InvalidOrderStatusException("Không thể hoàn thành đơn hàng ở trạng thái " + order.getStatus());
         }
-        ReservationGroupConvertRequest convertRequest = new ReservationGroupConvertRequest(
-                order.getId(),
-                order.getCustomerUserId(),
-                order.getCustomerEmail(),
-                order.getCustomerName(),
-                order.getCustomerPhone()
-        );
+        
+        // Set RequestContext với thông tin từ order để WebClient có headers khi gọi TicketService
         try {
-            ticketServiceClient.convertReservation(order.getReservationGroupId(), convertRequest);
-        } catch (Exception e) {
-            throw new IntegrationException("TicketService", "Không thể cấp vé: " + e.getMessage());
+            RequestContext.setUserId(order.getCustomerUserId());
+            RequestContext.setUserEmail(order.getCustomerEmail());
+            RequestContext.setUserName(order.getCustomerName());
+            
+            // Validate và sanitize email
+            String customerEmail = order.getCustomerEmail();
+            if (customerEmail == null || customerEmail.trim().isEmpty()) {
+                // Nếu không có email, dùng email mặc định
+                customerEmail = order.getCustomerUserId() + "@ticketify.local";
+                log.warn("Order {} has no customer email, using default: {}", order.getId(), customerEmail);
+            } else {
+                customerEmail = customerEmail.trim();
+                // Validate email format với regex đơn giản
+                String emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
+                if (!customerEmail.matches(emailRegex)) {
+                    // Email không hợp lệ, dùng email mặc định
+                    log.warn("Order {} has invalid email format '{}', using default", order.getId(), customerEmail);
+                    customerEmail = order.getCustomerUserId() + "@ticketify.local";
+                }
+            }
+            
+            ReservationGroupConvertRequest convertRequest = new ReservationGroupConvertRequest(
+                    order.getId(),
+                    order.getCustomerUserId(),
+                    customerEmail.trim(),
+                    order.getCustomerName() != null ? order.getCustomerName() : "Customer",
+                    order.getCustomerPhone()
+            );
+            try {
+                ticketServiceClient.convertReservation(order.getReservationGroupId(), convertRequest);
+            } catch (Exception e) {
+                throw new IntegrationException("TicketService", "Không thể cấp vé: " + e.getMessage());
+            }
+        } finally {
+            // Clear RequestContext sau khi xong
+            RequestContext.clear();
         }
         order.setStatus(OrderStatus.COMPLETED);
         order.setPaidAt(event.getPaidAt().atZone(ZoneOffset.UTC).toLocalDateTime());
-        order.setPaymentMethod(PaymentMethod.valueOf(event.getPaymentMethod().toUpperCase()));
+        
+        // Map payment method từ event, với fallback
+        try {
+            String paymentMethodStr = event.getPaymentMethod() != null 
+                ? event.getPaymentMethod().toUpperCase().trim() 
+                : "QR_CODE";
+            log.debug("Mapping payment method from event: '{}'", paymentMethodStr);
+            
+            // Map "SEPAY" hoặc "QR_CODE" sang enum
+            PaymentMethod mappedMethod;
+            if ("SEPAY".equals(paymentMethodStr) || "QR_CODE".equals(paymentMethodStr) || "QR".equals(paymentMethodStr)) {
+                mappedMethod = PaymentMethod.QR_CODE;
+            } else if ("BANK_TRANSFER".equals(paymentMethodStr) || "BANK".equals(paymentMethodStr)) {
+                mappedMethod = PaymentMethod.BANK_TRANSFER;
+            } else {
+                mappedMethod = PaymentMethod.valueOf(paymentMethodStr);
+            }
+            
+            log.debug("Mapped payment method: {} -> {}", paymentMethodStr, mappedMethod);
+            order.setPaymentMethod(mappedMethod);
+        } catch (IllegalArgumentException e) {
+            log.warn("Unknown payment method '{}', defaulting to QR_CODE. Error: {}", event.getPaymentMethod(), e.getMessage());
+            order.setPaymentMethod(PaymentMethod.QR_CODE);
+        }
+        
         orderRepository.save(order);
         List<OrderItemEntity> items = orderItemRepository.findByOrderId(order.getId());
         List<OrderItemDetail> itemDetails = items.stream()

@@ -7,14 +7,49 @@ import EventDetailsCard from "../../components/events/EventDetailsCard";
 import EventTabs from "../../components/events/EventTabs";
 import EventGrid from "../../components/events/EventGrid";
 import TicketSelectionModal from "../../components/modals/TicketSelectionModal";
-import { getEventById, getRecommendedEvents } from "../../mock/mockData";
-import backgroundImage from "../../assets/background.jpg";
+import { eventService } from "../../services/eventService";
+import { getRecommendedEvents } from "../../mock/mockData";
+import { APP_CONFIG } from "../../utils/constants";
+import { getTicketTypesByEvent } from "../../services/adminService";
+
+// Helper function to get full image URL
+const getImageUrl = (imagePath) => {
+  if (!imagePath) return null;
+  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+    return imagePath;
+  }
+  
+  const apiBase = APP_CONFIG.API_BASE_URL || "";
+  
+  // If imagePath is a relative path starting with /uploads/, serve via event-service directly in dev
+  // or via gateway in production
+  if (imagePath.startsWith("/uploads")) {
+    // In dev mode, connect directly to event-service (port 8081)
+    // In production, use gateway
+    const eventOrigin = apiBase.includes("localhost:8000") 
+      ? "http://localhost:8081"  // Direct to event-service in dev
+      : apiBase.replace(/\/api\/?$/, ""); // Gateway in production
+    return `${eventOrigin}${imagePath}`;
+  } else if (imagePath.startsWith("uploads/")) {
+    const eventOrigin = apiBase.includes("localhost:8000") 
+      ? "http://localhost:8081"
+      : apiBase.replace(/\/api\/?$/, "");
+    return `${eventOrigin}/${imagePath}`;
+  }
+  
+  if (imagePath.startsWith('/')) {
+    const baseUrl = apiBase.replace('/api', '');
+    return `${baseUrl}${imagePath}`;
+  }
+  return imagePath;
+};
 
 function EventDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [recommendedEvents, setRecommendedEvents] = useState([]);
   const [showTicketModal, setShowTicketModal] = useState(false);
 
@@ -31,7 +66,7 @@ function EventDetail() {
     setShowTicketModal(true);
   };
 
-  // Fetch event detail from mock data
+  // Fetch event detail from API
   useEffect(() => {
     // Scroll to top immediately to show loading spinner
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -39,31 +74,201 @@ function EventDetail() {
     // Reset loading state when ID changes
     setLoading(true);
     setEvent(null);
+    setError(null);
 
     const fetchEventDetail = async () => {
       try {
-        // Simulate API delay
-        await new Promise((resolve) => setTimeout(resolve, 800));
-
-        // Get event by ID from mock data
-        const eventData = getEventById(id);
-
-        if (eventData) {
-          setEvent(eventData);
-          // Get recommended events (exclude current)
+        // Call API to get event detail
+        const response = await eventService.getEventDetail(id);
+        console.log("[EventDetail] API Response:", response);
+        
+        if (response && response.data) {
+          const eventData = response.data;
+          console.log("[EventDetail] Event Data:", eventData);
+          
+          // Fetch ticket types to calculate price
+          let ticketTypes = [];
+          let minPrice = 0;
+          let isFree = false;
+          try {
+            ticketTypes = await getTicketTypesByEvent(id);
+            console.log("[EventDetail] Ticket Types:", ticketTypes);
+            
+            if (ticketTypes && ticketTypes.length > 0) {
+              // Find minimum price (price is BigDecimal, convert to number)
+              const prices = ticketTypes
+                .map(t => {
+                  const price = t.price;
+                  if (price == null) return null;
+                  // Handle BigDecimal or number
+                  return typeof price === 'number' ? price : parseFloat(price);
+                })
+                .filter(p => p != null && !isNaN(p) && p > 0);
+              
+              if (prices.length > 0) {
+                minPrice = Math.min(...prices);
+                isFree = minPrice === 0;
+              } else {
+                isFree = true;
+              }
+            } else {
+              isFree = true;
+            }
+          } catch (ticketError) {
+            console.warn("[EventDetail] Could not fetch ticket types:", ticketError);
+            // Continue without ticket types
+          }
+          
+          // Process sessions for date/time
+          const sessions = eventData.sessions || [];
+          console.log("[EventDetail] Sessions:", sessions);
+          console.log("[EventDetail] Sessions length:", sessions.length);
+          
+          let dateStr = "";
+          let timeStr = "";
+          
+          if (sessions && sessions.length > 0) {
+            try {
+              // Sort sessions by startDatetime
+              const sortedSessions = [...sessions].sort((a, b) => {
+                const dateA = new Date(a.startDatetime || a.startDatetime);
+                const dateB = new Date(b.startDatetime || b.startDatetime);
+                return dateA - dateB;
+              });
+              
+              console.log("[EventDetail] Sorted sessions:", sortedSessions);
+              
+              const firstSession = sortedSessions[0];
+              const lastSession = sortedSessions[sortedSessions.length - 1];
+              
+              console.log("[EventDetail] First session:", firstSession);
+              console.log("[EventDetail] Last session:", lastSession);
+              
+              if (firstSession && firstSession.startDatetime && lastSession && lastSession.endDatetime) {
+                // Date: from first session start date to last session end date
+                const startDate = new Date(firstSession.startDatetime);
+                const endDate = new Date(lastSession.endDatetime);
+                
+                console.log("[EventDetail] Start date:", startDate);
+                console.log("[EventDetail] End date:", endDate);
+                
+                // Check if dates are valid
+                if (!isNaN(startDate.getTime()) && !isNaN(endDate.getTime())) {
+                  if (startDate.toDateString() === endDate.toDateString()) {
+                    // Same day
+                    dateStr = startDate.toLocaleDateString('vi-VN', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric'
+                    });
+                  } else {
+                    // Different days
+                    dateStr = `${startDate.toLocaleDateString('vi-VN', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric'
+                    })} - ${endDate.toLocaleDateString('vi-VN', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric'
+                    })}`;
+                  }
+                  
+                  // Time: from first session start time to last session end time
+                  timeStr = `${startDate.toLocaleTimeString('vi-VN', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })} - ${endDate.toLocaleTimeString('vi-VN', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}`;
+                  
+                  console.log("[EventDetail] Date string:", dateStr);
+                  console.log("[EventDetail] Time string:", timeStr);
+                } else {
+                  console.warn("[EventDetail] Invalid dates:", startDate, endDate);
+                }
+              } else {
+                console.warn("[EventDetail] Missing datetime in sessions");
+              }
+            } catch (dateError) {
+              console.error("[EventDetail] Error processing dates:", dateError);
+            }
+          } else {
+            console.warn("[EventDetail] No sessions found");
+          }
+          
+          // Transform ticket types to ticketCategories format
+          const ticketCategories = ticketTypes.map(ticket => {
+            const price = ticket.price;
+            const priceNum = price != null 
+              ? (typeof price === 'number' ? price : parseFloat(price))
+              : 0;
+            
+            return {
+              id: ticket.id,
+              name: ticket.ticketName || ticket.name || "Vé",
+              description: ticket.ticketDescription || ticket.description || "",
+              price: isNaN(priceNum) ? 0 : priceNum,
+              available: (ticket.availableQuantity || 0) > 0,
+              benefits: ticket.benefits || []
+            };
+          });
+          
+          // Transform API response to match frontend format
+          const imageUrl = getImageUrl(eventData.mainImageUrl);
+          console.log("[EventDetail] MainImageUrl from API:", eventData.mainImageUrl);
+          console.log("[EventDetail] Processed image URL:", imageUrl);
+          
+          const transformedEvent = {
+            id: eventData.id,
+            title: eventData.title,
+            description: eventData.description || "",
+            subtitle: "", // Not in API response
+            category: eventData.category?.name || eventData.categoryId || "",
+            categoryId: eventData.category?.id || eventData.categoryId,
+            categoryName: eventData.category?.name || "",
+            venue: eventData.venue,
+            organizer: eventData.organizer,
+            location: eventData.venue?.fullAddress || eventData.venue?.name || "",
+            image: imageUrl || getImageUrl(eventData.images?.[0]?.imageUrl) || "/placeholder-event.jpg",
+            mainImageUrl: eventData.mainImageUrl,
+            price: minPrice,
+            isFree: isFree,
+            status: eventData.status,
+            sessions: sessions,
+            images: eventData.images || [],
+            ticketCategories: ticketCategories,
+            sponsors: [], // Not in API response
+            date: dateStr,
+            time: timeStr,
+            createdAt: eventData.createdAt,
+            updatedAt: eventData.updatedAt,
+            publishedAt: eventData.publishedAt,
+          };
+          
+          setEvent(transformedEvent);
+          
+          // Get recommended events (exclude current) - TODO: Replace with API call
           const recommended = getRecommendedEvents(id, 8);
           setRecommendedEvents(recommended);
         } else {
+          console.warn("[EventDetail] No data in response:", response);
           setEvent(null);
+          setError("Sự kiện không tồn tại");
         }
       } catch (error) {
         console.error("Error fetching event detail:", error);
+        setError(error.message || error.response?.data?.description || "Không thể tải thông tin sự kiện");
+        setEvent(null);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchEventDetail();
+    if (id) {
+      fetchEventDetail();
+    }
   }, [id]);
 
   if (loading) {
@@ -75,7 +280,7 @@ function EventDetail() {
     );
   }
 
-  if (!event) {
+  if (!loading && !event) {
     return (
       <div className="pt-20 min-h-screen bg-black flex flex-col items-center justify-center p-8 font-['Inter',sans-serif]">
         <div className="space-y-6 text-center">
@@ -86,7 +291,7 @@ function EventDetail() {
             Sự kiện không tồn tại
           </h2>
           <p className="text-gray-400">
-            Rất tiếc, chúng tôi không tìm thấy sự kiện bạn đang tìm kiếm.
+            {error || "Rất tiếc, chúng tôi không tìm thấy sự kiện bạn đang tìm kiếm."}
           </p>
           <RippleButton
             onClick={() => navigate("/")}
@@ -116,9 +321,13 @@ function EventDetail() {
                 <div className="relative group">
                   <div className="aspect-[3/4] rounded-xl overflow-hidden border border-gray-800/40 shadow-2xl shadow-black/60">
                     <img
-                      src={event.image}
+                      src={event.image || event.mainImageUrl || "/placeholder-event.jpg"}
                       alt={event.title}
                       className="object-cover w-full h-full transition-transform duration-500 transform group-hover:scale-105"
+                      onError={(e) => {
+                        console.error("[EventDetail] Image load error:", e.target.src);
+                        e.target.src = "/placeholder-event.jpg";
+                      }}
                     />
                     <div className="absolute inset-0 transition-opacity duration-300 opacity-0 bg-gradient-to-t from-black/80 via-transparent to-transparent group-hover:opacity-100"></div>
                   </div>
@@ -128,9 +337,11 @@ function EventDetail() {
                 <div className="p-4 border shadow-lg bg-black/70 backdrop-blur-md border-green-500/30 rounded-xl shadow-green-500/10">
                   <div className="flex items-end justify-between mb-4">
                     <div>
-                      <p className="mb-1 text-xs text-gray-400">Giá vé từ</p>
+                      <p className="mb-1 text-xs text-gray-400">
+                        {event.isFree ? "Giá vé" : "Giá vé từ"}
+                      </p>
                       <p className="text-2xl font-bold text-green-500">
-                        {event.price.toLocaleString()}₫
+                        {event.isFree ? "Miễn phí" : `${event.price.toLocaleString('vi-VN')}₫`}
                       </p>
                     </div>
                   </div>

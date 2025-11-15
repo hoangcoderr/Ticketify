@@ -2,7 +2,6 @@ package spring.orderservice.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.codec.json.Jackson2JsonDecoder;
@@ -22,7 +21,8 @@ public class WebClientConfig {
     private String gatewayBaseUrl;
 
     @Bean
-    @LoadBalanced
+    // KHÔNG dùng @LoadBalanced vì OrderService gọi trực tiếp đến API Gateway (URL cố định)
+    // LoadBalancer chỉ cần khi Gateway gọi đến các services khác
     public WebClient.Builder webClientBuilder(ObjectMapper objectMapper) {
         // Cấu hình để WebClient sử dụng Jackson
         // để xử lý chính xác các kiểu dữ liệu như LocalDateTime

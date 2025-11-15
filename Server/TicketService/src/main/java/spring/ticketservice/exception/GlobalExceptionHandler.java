@@ -27,4 +27,12 @@ public class GlobalExceptionHandler {
         BaseResponse<Object> response = ResponseFactory.error("VALIDATION_ERROR", msg);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<BaseResponse<Object>> handleGenericException(Exception ex) {
+        log.error("Unexpected error occurred", ex);
+        String message = ex.getMessage() != null ? ex.getMessage() : "Lỗi không xác định";
+        BaseResponse<Object> response = ResponseFactory.error("INTERNAL_ERROR", message);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+    }
 }

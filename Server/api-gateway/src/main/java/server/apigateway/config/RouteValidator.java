@@ -30,7 +30,8 @@ public class RouteValidator {
             "/api/events/categories", // Lấy danh mục
             "/api/events/.*", // Cho phép xem chi tiết sự kiện
             "/api/ticket-types/session/.*", // LRes
-            "/api/payments/sepay/webhook" // Webhook của SePay
+            "/api/payments/sepay/webhook", // Webhook của SePay
+            "/uploads/**" // Static files (images, etc.)
     );
 
     // (2) Danh sách các API yêu cầu ADMIN (Regex/Ant Pattern)

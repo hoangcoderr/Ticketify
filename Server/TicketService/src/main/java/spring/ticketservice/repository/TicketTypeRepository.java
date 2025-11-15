@@ -24,7 +24,8 @@ public interface TicketTypeRepository extends JpaRepository<TicketTypeEntity, St
 
     @Query("SELECT tt FROM TicketTypeEntity tt " +
             "WHERE tt.id = :ticketTypeId AND tt.isActive = true " +
-            "AND tt.saleStartDatetime <= :currentTime AND tt.saleEndDatetime >= :currentTime " +
+            "AND (tt.saleStartDatetime IS NULL OR tt.saleStartDatetime <= :currentTime) " +
+            "AND (tt.saleEndDatetime IS NULL OR tt.saleEndDatetime >= :currentTime) " +
             "AND tt.availableQuantity >= :requestedQuantity")
     Optional<TicketTypeEntity> findSaleableForQuantity(@Param("ticketTypeId") String ticketTypeId,
                                                        @Param("requestedQuantity") Integer requestedQuantity,

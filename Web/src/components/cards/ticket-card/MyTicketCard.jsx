@@ -11,7 +11,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-function MyTicketCard({ ticket, onViewTicket }) {
+function MyTicketCard({ ticket, onViewTicket, onDownload }) {
   const getStatusColor = (status) => {
     switch (status) {
       case "confirmed":
@@ -125,10 +125,14 @@ function MyTicketCard({ ticket, onViewTicket }) {
                   Xem vé
                 </button>
                 <div className="flex gap-2">
-                  <button className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-white/5 border border-white/10 text-gray-300 rounded-xl hover:bg-white/10 transition-all">
+                  <button 
+                    onClick={() => onDownload && onDownload(ticket)}
+                    className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-white/5 border border-white/10 text-gray-300 rounded-xl hover:bg-white/10 transition-all"
+                    title="Tải xuống QR code"
+                  >
                     <Download className="w-4 h-4" />
                   </button>
-                  <button className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-white/5 border border-white/10 text-gray-300 rounded-xl hover:bg-white/10 transition-all">
+                  <button className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-white/5 border border-white/10 text-gray-300 rounded-xl hover:bg-white/10 transition-all" title="Chia sẻ">
                     <Share2 className="w-4 h-4" />
                   </button>
                 </div>

@@ -1,33 +1,12 @@
-import { CreditCard, Wallet, Building2, QrCode } from "lucide-react";
+import { QrCode } from "lucide-react";
 
-// Payment methods configuration
+// Payment methods configuration - chỉ hỗ trợ quét mã QR
 export const PAYMENT_METHODS = [
-  {
-    id: "credit_card",
-    name: "Thẻ tín dụng/Ghi nợ",
-    icon: CreditCard,
-    description: "Visa, Mastercard, JCB",
-    color: "blue",
-  },
-  {
-    id: "e_wallet",
-    name: "Ví điện tử",
-    icon: Wallet,
-    description: "MoMo, ZaloPay, VNPay",
-    color: "purple",
-  },
-  {
-    id: "bank_transfer",
-    name: "Chuyển khoản ngân hàng",
-    icon: Building2,
-    description: "Internet Banking",
-    color: "green",
-  },
   {
     id: "qr_code",
     name: "Quét mã QR",
     icon: QrCode,
-    description: "Thanh toán nhanh",
+    description: "Thanh toán nhanh qua MoMo, ZaloPay, VNPay",
     color: "orange",
   },
 ];
@@ -99,30 +78,53 @@ export const processPayment = async (paymentData) => {
 };
 
 // Create order object
+// Supports both new format (orderItems) and legacy format (ticketType, quantity)
 export const createOrderData = (
   event,
-  ticketType,
-  quantity,
+  orderItems, // Array of { ticketId, ticketName, quantity, price, subtotal, sessionId? }
   totalPrice,
+  totalTickets,
   formData,
   paymentMethod
 ) => {
+  // Backward compatibility: if orderItems is not an array, treat as legacy format
+  let items = [];
+  if (Array.isArray(orderItems) && orderItems.length > 0) {
+    items = orderItems;
+  } else {
+    // Legacy format - this should not happen with new code, but kept for safety
+    const legacyTicketType = arguments[1]; // ticketType in old signature
+    const legacyQuantity = arguments[2]; // quantity in old signature
+    if (legacyTicketType && legacyQuantity) {
+      items = [{
+        ticketId: "legacy",
+        ticketName: legacyTicketType,
+        quantity: legacyQuantity,
+        price: totalPrice / legacyQuantity,
+        subtotal: totalPrice,
+      }];
+    }
+  }
+
   return {
     orderId: `ORD${Date.now()}`,
     event: {
       id: event.id,
       title: event.title,
-      image: event.image,
+      image: event.image || event.mainImageUrl,
       date: event.date,
       time: event.time,
-      location: event.location,
+      location: event.location || event.venue?.fullAddress || event.venue?.name,
     },
-    ticket: {
-      type: ticketType,
-      quantity,
-      unitPrice: totalPrice / quantity,
-      totalPrice,
-    },
+    items: items, // Array of order items
+    ticket: items.length === 1 ? { // Keep legacy ticket field for backward compatibility
+      type: items[0].ticketName,
+      quantity: items[0].quantity,
+      unitPrice: items[0].price,
+      totalPrice: items[0].subtotal,
+    } : null,
+    totalTickets: totalTickets || items.reduce((sum, item) => sum + item.quantity, 0),
+    totalPrice: totalPrice,
     customer: {
       fullName: formData.fullName,
       email: formData.email,

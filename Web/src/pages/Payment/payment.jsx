@@ -11,14 +11,16 @@ import {
   ChevronLeft,
   Ticket,
   Wallet,
+  XCircle,
 } from "lucide-react";
-import { getCurrentUser, getUserFullInfo } from "../../services/authService";
+import { getCurrentUser, getUserFullInfo, isAuthenticated } from "../../services/authService";
+import { getUserById } from "../../services/userService";
+import { createOrder } from "../../services/orderService";
+import { createPayment } from "../../services/paymentService";
+import { getSessionsByEvent } from "../../services/adminService";
 import {
   PAYMENT_METHODS,
   validatePaymentForm,
-  processPayment,
-  createOrderData,
-  saveOrderToLocalStorage,
 } from "../../utils/paymentHelpers";
 import backgroundImage from "../../assets/background.jpg";
 
@@ -26,30 +28,86 @@ function Payment() {
   const location = useLocation();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState("credit_card");
-  const [showSuccess, setShowSuccess] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("qr_code"); // Default to QR code
   const [errors, setErrors] = useState({});
 
-  const { event, ticketType, quantity, totalPrice } = location.state || {};
+  const { event, orderItems, totalPrice, totalTickets } = location.state || {};
+  
+  // Backward compatibility: support old format (ticketType, quantity)
+  const legacyTicketType = location.state?.ticketType;
+  const legacyQuantity = location.state?.quantity;
 
   // Get current user from auth service
   const currentUser = getCurrentUser();
-  const userFullInfo = currentUser ? getUserFullInfo(currentUser.email) : null;
+  const [userInfo, setUserInfo] = useState(null);
+  const [loadingUserInfo, setLoadingUserInfo] = useState(false);
 
   const [formData, setFormData] = useState({
-    fullName: userFullInfo?.fullName || "",
-    email: userFullInfo?.email || currentUser?.email || "",
-    phone: userFullInfo?.phone || "",
+    fullName: "",
+    email: currentUser?.email || "",
+    phone: "",
     notes: "",
   });
+
+  // Fetch user info from API if logged in
+  useEffect(() => {
+    const fetchUserInfo = async () => {
+      if (isAuthenticated() && currentUser?.id) {
+        try {
+          setLoadingUserInfo(true);
+          const userData = await getUserById(currentUser.id);
+          setUserInfo(userData);
+          // Auto-fill form with user info
+          setFormData(prev => ({
+            ...prev,
+            fullName: userData.fullName || prev.fullName,
+            email: userData.email || prev.email,
+            phone: userData.phone || prev.phone,
+          }));
+        } catch (error) {
+          console.warn("[Payment] Could not fetch user info:", error);
+          // Fallback to localStorage user info
+          const userFullInfo = getUserFullInfo(currentUser.email);
+          if (userFullInfo) {
+            setFormData(prev => ({
+              ...prev,
+              fullName: userFullInfo.fullName || prev.fullName,
+              email: userFullInfo.email || prev.email,
+              phone: userFullInfo.phone || prev.phone,
+            }));
+          }
+        } finally {
+          setLoadingUserInfo(false);
+        }
+      }
+    };
+
+    fetchUserInfo();
+  }, [currentUser?.id]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
 
-    if (!event || !ticketType || !quantity) {
+    // Debug: Log state data
+    console.log("[Payment] Location state:", location.state);
+    console.log("[Payment] Event:", event);
+    console.log("[Payment] Order items:", orderItems);
+    console.log("[Payment] Total price:", totalPrice);
+
+    // Validate required data
+    if (!event) {
+      console.warn("[Payment] No event found, redirecting to home");
       navigate("/");
+      return;
     }
-  }, [event, ticketType, quantity, navigate]);
+    
+    // Check if we have orderItems (new format) or legacy format
+    if (!orderItems && (!legacyTicketType || !legacyQuantity)) {
+      console.warn("[Payment] No order items found, redirecting to home");
+      navigate("/");
+      return;
+    }
+  }, [event, orderItems, legacyTicketType, legacyQuantity, navigate, location.state, totalPrice]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -77,42 +135,106 @@ function Payment() {
 
     setLoading(true);
     try {
-      // Create order data
-      const orderData = createOrderData(
-        event,
-        ticketType,
-        quantity,
-        totalPrice,
-        formData,
-        paymentMethod
-      );
-
-      // Process payment
-      const result = await processPayment(orderData);
-
-      if (result.success) {
-        // Save to localStorage
-        saveOrderToLocalStorage({
-          ...orderData,
-          payment: {
-            ...orderData.payment,
-            status: "completed",
-            transactionId: result.transactionId,
-          },
-        });
-
-        // Show success
-        setShowSuccess(true);
-
-        // Redirect after 3 seconds
-        setTimeout(() => {
-          navigate("/my-tickets", {
-            state: { paymentSuccess: true },
-          });
-        }, 3000);
+      // Get sessionId from first order item or event.sessions
+      let sessionId = null;
+      
+      console.log("[Payment] Checking for sessionId...");
+      console.log("[Payment] Order items:", orderItems);
+      console.log("[Payment] Event sessions:", event.sessions);
+      
+      // Try to get sessionId from orderItems first
+      if (orderItems && orderItems.length > 0 && orderItems[0].sessionId) {
+        sessionId = orderItems[0].sessionId;
+        console.log("[Payment] Found sessionId from orderItems:", sessionId);
+      } 
+      // Try to get from event.sessions
+      else if (event.sessions && Array.isArray(event.sessions) && event.sessions.length > 0) {
+        // Sessions have 'id' field
+        sessionId = event.sessions[0].id || event.sessions[0].sessionId;
+        console.log("[Payment] Found sessionId from event.sessions:", sessionId);
+      } 
+      // If no sessions in event, try to fetch from API
+      else {
+        console.log("[Payment] No sessions in event, fetching from API...");
+        try {
+          const sessions = await getSessionsByEvent(event.id);
+          console.log("[Payment] Fetched sessions:", sessions);
+          if (sessions && Array.isArray(sessions) && sessions.length > 0) {
+            sessionId = sessions[0].id || sessions[0].sessionId;
+            console.log("[Payment] Found sessionId from API:", sessionId);
+          } else {
+            throw new Error("Sự kiện này chưa có session nào!");
+          }
+        } catch (sessionError) {
+          console.error("[Payment] Error fetching sessions:", sessionError);
+          throw new Error("Không tìm thấy session cho sự kiện này!");
+        }
       }
+      
+      if (!sessionId) {
+        throw new Error("Không tìm thấy session cho sự kiện này!");
+      }
+
+      // Step 1: Create Order
+      console.log("[Payment] Creating order...");
+      console.log("[Payment] Order items:", orderItems);
+      console.log("[Payment] Event:", event);
+      console.log("[Payment] Session ID:", sessionId);
+      
+      // Map orderItems to OrderService format (ticketId -> ticketTypeId)
+      const mappedItems = (orderItems || (legacyTicketType && legacyQuantity ? [{
+        ticketId: "legacy",
+        quantity: legacyQuantity,
+      }] : [])).map(item => ({
+        ticketTypeId: item.ticketId, // OrderService expects ticketTypeId
+        quantity: item.quantity,
+      }));
+      
+      console.log("[Payment] Mapped items:", mappedItems);
+      
+      const orderResponse = await createOrder({
+        eventId: event.id,
+        sessionId: sessionId,
+        items: mappedItems,
+        customerEmail: formData.email,
+        customerName: formData.fullName,
+        customerPhone: formData.phone,
+      });
+
+      console.log("[Payment] Order created:", orderResponse);
+      const orderId = orderResponse.id || orderResponse.orderId;
+      const orderNumber = orderResponse.orderNumber || orderId;
+
+      // Step 2: Create Payment
+      console.log("[Payment] Creating payment...");
+      const paymentResponse = await createPayment({
+        orderId: orderId,
+        orderNumber: orderNumber,
+        customerUserId: currentUser?.id,
+        customerEmail: formData.email,
+        customerName: formData.fullName,
+        customerPhone: formData.phone,
+        amount: totalPrice,
+        description: `Thanh toán đơn hàng ${orderNumber} - ${event.title}`,
+        currency: "VND",
+        returnUrl: `${window.location.origin}/payment/success?orderId=${orderId}`,
+        cancelUrl: `${window.location.origin}/payment/cancel?orderId=${orderId}`,
+        paymentMethod: "SEPAY_VA",
+        orderInfo: `Thanh toán đơn hàng ${orderNumber}`,
+      });
+
+      console.log("[Payment] Payment created:", paymentResponse);
+      
+      // Step 3: Navigate to QR code page
+      navigate("/payment/qr", {
+        state: {
+          payment: paymentResponse,
+          order: orderResponse,
+          event: event,
+        },
+      });
     } catch (error) {
-      console.error("Payment error:", error);
+      console.error("[Payment] Error:", error);
       alert(
         error.message ||
           "Có lỗi xảy ra trong quá trình thanh toán. Vui lòng thử lại!"
@@ -123,28 +245,17 @@ function Payment() {
   };
 
   if (!event) {
-    return null;
-  }
-
-  // Success Modal
-  if (showSuccess) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center p-4 font-['Inter',sans-serif]">
-        <div className="max-w-md space-y-6 text-center">
-          <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-green-500/20 animate-pulse">
-            <CheckCircle2 className="w-16 h-16 text-green-500" />
-          </div>
-          <h2 className="text-3xl font-bold text-white">
-            Thanh toán thành công!
-          </h2>
-          <p className="text-gray-400">
-            Vé của bạn đã được xác nhận. Chúng tôi đã gửi thông tin chi tiết qua
-            email.
-          </p>
-          <div className="flex items-center justify-center gap-2 text-green-500">
-            <div className="w-2 h-2 bg-green-500 rounded-full animate-bounce"></div>
-            <p className="text-sm">Đang chuyển hướng...</p>
-          </div>
+        <div className="text-center">
+          <XCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          <p className="text-white text-xl mb-4">Không tìm thấy thông tin sự kiện</p>
+          <RippleButton
+            onClick={() => navigate("/")}
+            className="px-6 py-3 bg-green-500 text-white rounded-lg"
+          >
+            Về trang chủ
+          </RippleButton>
         </div>
       </div>
     );
@@ -196,66 +307,99 @@ function Payment() {
             <div className="space-y-6 lg:col-span-2">
               {/* Customer Information */}
               <div className="p-6 border shadow-lg bg-gray-900/60 backdrop-blur-md border-gray-700/40 rounded-xl">
-                <h2 className="flex items-center gap-2 mb-6 text-xl font-bold text-white">
-                  <User className="w-5 h-5 text-green-500" />
-                  Thông tin người mua
-                </h2>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block mb-2 text-sm font-medium text-left text-gray-400">
-                      Họ và tên *
-                    </label>
-                    <input
-                      type="text"
-                      name="fullName"
-                      value={formData.fullName}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-3 text-white placeholder-gray-500 transition-all border rounded-lg border-gray-700/50 bg-gray-950/60 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                      placeholder="Nhập họ và tên"
-                    />
-                  </div>
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div>
-                      <label className="block mb-2 text-sm font-medium text-left text-gray-400">
-                        Email *
-                      </label>
-                      <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-3 text-white placeholder-gray-500 transition-all border rounded-lg border-gray-700/50 bg-gray-950/60 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                        placeholder="email@example.com"
-                      />
-                    </div>
-                    <div>
-                      <label className="block mb-2 text-sm font-medium text-left text-gray-400">
-                        Số điện thoại *
-                      </label>
-                      <input
-                        type="tel"
-                        name="phone"
-                        value={formData.phone}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-3 text-white placeholder-gray-500 transition-all border rounded-lg border-gray-700/50 bg-gray-950/60 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                        placeholder="0912345678"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block mb-2 text-sm font-medium text-left text-gray-400">
-                      Ghi chú (không bắt buộc)
-                    </label>
-                    <textarea
-                      name="notes"
-                      value={formData.notes}
-                      onChange={handleInputChange}
-                      rows="3"
-                      className="w-full px-4 py-3 text-white placeholder-gray-500 transition-all border rounded-lg resize-none border-gray-700/50 bg-gray-950/60 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                      placeholder="Yêu cầu đặc biệt (nếu có)..."
-                    />
-                  </div>
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="flex items-center gap-2 text-xl font-bold text-white">
+                    <User className="w-5 h-5 text-green-500" />
+                    Thông tin người mua
+                  </h2>
+                  {isAuthenticated() && userInfo && (
+                    <span className="px-3 py-1 text-xs font-medium rounded-full bg-green-500/20 text-green-400">
+                      Đã đăng nhập
+                    </span>
+                  )}
                 </div>
+                
+                {loadingUserInfo ? (
+                  <div className="flex items-center justify-center py-8">
+                    <div className="w-6 h-6 border-2 border-green-500 border-t-transparent rounded-full animate-spin"></div>
+                    <span className="ml-3 text-gray-400">Đang tải thông tin...</span>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block mb-2 text-sm font-medium text-left text-gray-400">
+                        Họ và tên *
+                      </label>
+                      <input
+                        type="text"
+                        name="fullName"
+                        value={formData.fullName}
+                        onChange={handleInputChange}
+                        disabled={isAuthenticated() && userInfo?.fullName}
+                        className={`w-full px-4 py-3 text-white placeholder-gray-500 transition-all border rounded-lg border-gray-700/50 bg-gray-950/60 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${
+                          isAuthenticated() && userInfo?.fullName ? "opacity-70 cursor-not-allowed" : ""
+                        }`}
+                        placeholder="Nhập họ và tên"
+                      />
+                      {isAuthenticated() && userInfo?.fullName && (
+                        <p className="mt-1 text-xs text-gray-500">Thông tin từ tài khoản của bạn</p>
+                      )}
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div>
+                        <label className="block mb-2 text-sm font-medium text-left text-gray-400">
+                          Email *
+                        </label>
+                        <input
+                          type="email"
+                          name="email"
+                          value={formData.email}
+                          onChange={handleInputChange}
+                          disabled={isAuthenticated() && userInfo?.email}
+                          className={`w-full px-4 py-3 text-white placeholder-gray-500 transition-all border rounded-lg border-gray-700/50 bg-gray-950/60 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${
+                            isAuthenticated() && userInfo?.email ? "opacity-70 cursor-not-allowed" : ""
+                          }`}
+                          placeholder="email@example.com"
+                        />
+                        {isAuthenticated() && userInfo?.email && (
+                          <p className="mt-1 text-xs text-gray-500">Email đăng nhập</p>
+                        )}
+                      </div>
+                      <div>
+                        <label className="block mb-2 text-sm font-medium text-left text-gray-400">
+                          Số điện thoại *
+                        </label>
+                        <input
+                          type="tel"
+                          name="phone"
+                          value={formData.phone}
+                          onChange={handleInputChange}
+                          disabled={isAuthenticated() && userInfo?.phone}
+                          className={`w-full px-4 py-3 text-white placeholder-gray-500 transition-all border rounded-lg border-gray-700/50 bg-gray-950/60 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${
+                            isAuthenticated() && userInfo?.phone ? "opacity-70 cursor-not-allowed" : ""
+                          }`}
+                          placeholder="0912345678"
+                        />
+                        {isAuthenticated() && userInfo?.phone && (
+                          <p className="mt-1 text-xs text-gray-500">Số điện thoại từ tài khoản</p>
+                        )}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block mb-2 text-sm font-medium text-left text-gray-400">
+                        Ghi chú (không bắt buộc)
+                      </label>
+                      <textarea
+                        name="notes"
+                        value={formData.notes}
+                        onChange={handleInputChange}
+                        rows="3"
+                        className="w-full px-4 py-3 text-white placeholder-gray-500 transition-all border rounded-lg resize-none border-gray-700/50 bg-gray-950/60 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                        placeholder="Yêu cầu đặc biệt (nếu có)..."
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Payment Method */}
@@ -264,54 +408,32 @@ function Payment() {
                   <Wallet className="w-5 h-5 text-green-500" />
                   Phương thức thanh toán
                 </h2>
-                <div className="grid gap-4 md:grid-cols-2">
-                  {PAYMENT_METHODS.map((method) => {
-                    const Icon = method.icon;
-                    const isSelected = paymentMethod === method.id;
-                    return (
-                      <button
-                        key={method.id}
-                        onClick={() => setPaymentMethod(method.id)}
-                        className={`relative p-4 rounded-xl border-2 transition-all duration-300 text-left ${
-                          isSelected
-                            ? "border-green-500 bg-green-500/15 shadow-lg shadow-green-500/20"
-                            : "border-gray-700/50 bg-gray-950/60 backdrop-blur-sm hover:border-gray-600"
-                        }`}
-                      >
-                        {isSelected && (
-                          <div className="absolute top-3 right-3">
-                            <CheckCircle2 className="w-5 h-5 text-green-500" />
-                          </div>
-                        )}
-                        <div className="flex items-start gap-3">
-                          <div
-                            className={`p-2 rounded-lg ${
-                              isSelected ? "bg-green-500/20" : "bg-gray-800/50"
-                            }`}
-                          >
-                            <Icon
-                              className={`w-5 h-5 ${
-                                isSelected ? "text-green-500" : "text-gray-400"
-                              }`}
-                            />
-                          </div>
-                          <div className="flex-1">
-                            <p
-                              className={`font-semibold ${
-                                isSelected ? "text-white" : "text-gray-300"
-                              }`}
-                            >
-                              {method.name}
-                            </p>
-                            <p className="mt-1 text-xs text-gray-500">
-                              {method.description}
-                            </p>
-                          </div>
+                {PAYMENT_METHODS.length > 0 && (
+                  <div className="p-4 rounded-xl border-2 border-green-500 bg-green-500/15 shadow-lg shadow-green-500/20">
+                    <div className="flex items-start gap-3">
+                      <div className="p-2 rounded-lg bg-green-500/20">
+                        {(() => {
+                          const Icon = PAYMENT_METHODS[0].icon;
+                          return <Icon className="w-6 h-6 text-green-500" />;
+                        })()}
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between">
+                          <p className="font-semibold text-white">
+                            {PAYMENT_METHODS[0].name}
+                          </p>
+                          <CheckCircle2 className="w-5 h-5 text-green-500" />
                         </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                        <p className="mt-1 text-sm text-gray-400">
+                          {PAYMENT_METHODS[0].description}
+                        </p>
+                        <p className="mt-3 text-xs text-gray-500">
+                          Sau khi xác nhận thanh toán, bạn sẽ nhận được mã QR để quét và hoàn tất thanh toán.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Security Notice */}
@@ -383,17 +505,36 @@ function Payment() {
                     Chi tiết đơn hàng
                   </h3>
                   <div className="space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="font-medium text-white">{ticketType}</p>
-                        <p className="text-sm text-gray-400">
-                          Số lượng: {quantity}
+                    {/* Display order items */}
+                    {(orderItems && orderItems.length > 0) ? (
+                      <>
+                        {orderItems.map((item, index) => (
+                          <div key={item.ticketId || index} className="flex items-start justify-between">
+                            <div>
+                              <p className="font-medium text-white">{item.ticketName}</p>
+                              <p className="text-sm text-gray-400">
+                                Số lượng: {item.quantity}
+                              </p>
+                            </div>
+                            <p className="font-semibold text-white">
+                              {item.subtotal.toLocaleString()}₫
+                            </p>
+                          </div>
+                        ))}
+                      </>
+                    ) : legacyTicketType ? (
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <p className="font-medium text-white">{legacyTicketType}</p>
+                          <p className="text-sm text-gray-400">
+                            Số lượng: {legacyQuantity}
+                          </p>
+                        </div>
+                        <p className="font-semibold text-white">
+                          {(totalPrice / legacyQuantity).toLocaleString()}₫
                         </p>
                       </div>
-                      <p className="font-semibold text-white">
-                        {(totalPrice / quantity).toLocaleString()}₫
-                      </p>
-                    </div>
+                    ) : null}
                     <div className="pt-3 border-t border-gray-700">
                       <div className="flex justify-between mb-2 text-sm">
                         <span className="text-gray-400">Tạm tính</span>
