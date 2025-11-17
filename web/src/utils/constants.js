@@ -1,0 +1,100 @@
+// App Configuration
+export const APP_CONFIG = {
+  NAME: 'Ticketify',
+  VERSION: '1.0.0',
+  API_BASE_URL: process.env.REACT_APP_API_URL || 'http://localhost:3001/api',
+  ENVIRONMENT: process.env.NODE_ENV || 'development'
+};
+
+// Event Types
+export const EVENT_TYPES = {
+  MUSIC: 'music',
+  THEATER: 'theater', 
+  SPORTS: 'sports',
+  OTHER: 'other'
+};
+
+// Event Type Configurations
+export const EVENT_TYPE_CONFIG = {
+  [EVENT_TYPES.MUSIC]: {
+    id: 'music',
+    name: 'Nhạc sống',
+    icon: '🎵',
+    color: '#ff6b9d'
+  },
+  [EVENT_TYPES.THEATER]: {
+    id: 'theater',
+    name: 'Sân khấu & Nghệ thuật',
+    icon: '🎭',
+    color: '#ffa726'
+  },
+  [EVENT_TYPES.SPORTS]: {
+    id: 'sports',
+    name: 'Thể thao',
+    icon: '⚽',
+    color: '#4caf50'
+  },
+  [EVENT_TYPES.OTHER]: {
+    id: 'other',
+    name: 'Khác',
+    icon: '🎪',
+    color: '#9c27b0'
+  }
+};
+
+// API Endpoints
+export const API_ENDPOINTS = {
+  EVENTS: '/api/events',
+  FEATURED_EVENTS: '/api/events/featured',
+  EVENT_DETAIL: (id) => `/api/events/${id}`,
+  BOOKING: '/api/booking',
+  TICKETS: {
+    MY_TICKETS: '/api/tickets/my-tickets',
+    TICKET_DETAIL: (id) => `/api/tickets/${id}`,
+    CANCEL_TICKET: (id) => `/api/tickets/${id}/cancel`,
+    DOWNLOAD_TICKET: (id) => `/api/tickets/${id}/download`
+  },
+  AUTH: {
+    LOGIN: '/api/auth/login',
+    REGISTER: '/api/auth/register',
+    PROFILE: '/api/auth/profile'
+  }
+};
+
+// UI Constants
+export const UI_CONSTANTS = {
+  MAX_EVENTS_PER_SECTION: 6,
+  SLIDER_AUTOPLAY_DELAY: 5000,
+  DEBOUNCE_DELAY: 300,
+  ANIMATION_DURATION: 300
+};
+
+// Image paths - ảnh chính cho slider
+export const EVENT_IMAGES = {
+  IMAGE_1: require('../assets/images/events/cfa9510b1f648451290e0cf57b6fd548.jpg'),
+  IMAGE_2: require('../assets/images/events/d3d41b377ea3d9a3cd18177d656516d7.jpg'),
+  IMAGE_3: require('../assets/images/events/0cd025b035cb58dfe10a28830f5e5ea5.jpg'),
+  IMAGE_4: require('../assets/images/events/bb7cfbb88800ba2d163770a107dbefcf.jpg'),
+  PLACEHOLDER: 'https://via.placeholder.com/400x300/666/fff?text=No+Image'
+};
+
+// Ảnh cho sự kiện đặc biệt - sử dụng ảnh mới
+export const SPECIAL_EVENT_IMAGES = {
+  SPECIAL_1: require('../assets/images/events/0ad9303b0d3437bcd292f8ed8d5240f3.jpg'),
+  SPECIAL_2: require('../assets/images/events/578d016dc7517ff4495e6306d09ff1b9.jpeg'),
+  SPECIAL_3: require('../assets/images/events/5927d04c7ace493a8337818587dcc9a5.jpeg'),
+  SPECIAL_4: require('../assets/images/events/9bc4657feeb049a9674a9767bffe5751.jpg'),
+  PLACEHOLDER: 'https://via.placeholder.com/200x300/666/fff?text=Special+Event'
+};
+
+// Routes
+export const ROUTES = {
+  HOME: '/',
+  SEARCH: '/search',
+  EVENT_DETAIL: (id) => `/event/${id}`,
+  BOOKING: (id) => `/booking/${id}`,
+  MY_TICKETS: '/my-tickets',
+  PROFILE: '/profile',
+  LOGIN: '/login',
+  REGISTER: '/register'
+};

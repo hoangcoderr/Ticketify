@@ -1,0 +1,393 @@
+package spring.orderservice.service.impl;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+
+
+// Clients và DTOs
+import server.commonevents.events.evencommon.*;
+import spring.orderservice.dto.response.OrderSummaryResponse;
+import spring.orderservice.dto.response.PageResponse;
+import spring.orderservice.service.client.EventSessionClient; // <-- (MỚI)
+import spring.orderservice.service.client.TicketServiceClient;
+import spring.orderservice.dto.client.*;
+
+// DTOs nội bộ
+import spring.orderservice.dto.request.CancelOrderRequest;
+import spring.orderservice.dto.request.CreateOrderRequest;
+import spring.orderservice.dto.request.OrderItemRequest;
+import spring.orderservice.dto.response.OrderResponse;
+
+// Entities, Enums, Exceptions
+import spring.orderservice.entity.OrderEntity;
+import spring.orderservice.entity.OrderItemEntity;
+import spring.orderservice.enums.OrderStatus;
+import spring.orderservice.enums.PaymentMethod;
+import spring.orderservice.exception.*;
+
+// Components khác
+import spring.orderservice.mapper.OrderMapper;
+import spring.orderservice.repository.OrderItemRepository;
+import spring.orderservice.repository.OrderRepository;
+import spring.orderservice.service.OrderService;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class OrderServiceImpl implements OrderService {
+
+
+    private static final String ORDER_EXCHANGE = "order_exchange";
+    private static final String ORDER_CREATED_ROUTING_KEY = "order.created";
+    private static final String ORDER_COMPLETED_ROUTING_KEY = "order.completed";
+    private static final String ORDER_CANCELLED_ROUTING_KEY = "order.cancelled";
+    private static final String ORDER_FAILED_ROUTING_KEY = "order.failed"; // (failed, expired)
+
+    private static final int RESERVATION_HOLD_MINUTES = 15;
+    private final OrderRepository orderRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final OrderMapper orderMapper;
+    private final RabbitTemplate rabbitTemplate;
+    private final TicketServiceClient ticketServiceClient;
+    private final EventSessionClient eventSessionClient;
+
+    @Override
+    public OrderResponse createOrder(CreateOrderRequest request, String customerId) {
+        Map<String, TicketTypeDetailResponse> ticketDetailsMap = fetchTicketPrices(request.getItems());
+        log.debug("Đã lấy giá/tên cho {} loại vé", ticketDetailsMap.size());
+        EventSessionResponse eventSessionInfo = eventSessionClient.getEventSessionDetails(request.getSessionId());
+        log.debug("Đã lấy thông tin session: {} (Event: {})",
+                eventSessionInfo.getSessionName(), eventSessionInfo.getEventName());
+        BigDecimal subtotal = BigDecimal.ZERO;
+        for (OrderItemRequest itemReq : request.getItems()) {
+            TicketTypeDetailResponse details = ticketDetailsMap.get(itemReq.getTicketTypeId());
+            BigDecimal itemPrice = details.getPrice().multiply(BigDecimal.valueOf(itemReq.getQuantity()));
+            subtotal = subtotal.add(itemPrice);
+        }
+        BigDecimal discountAmount = BigDecimal.ZERO;
+        BigDecimal totalAmount = subtotal.subtract(discountAmount);
+        ReservationGroupCreateRequest reservationRequest = buildReservationRequest(request, customerId);
+        ReservationGroupResponse reservationResponse;
+        try {
+            reservationResponse = ticketServiceClient.createReservation(reservationRequest);
+            log.info("Tạo giữ chỗ thành công: {}", reservationResponse.getId());
+        } catch (InventoryNotAvailableException | InvalidRequestException e) {
+            log.warn("Không thể giữ chỗ (lỗi nghiệp vụ): {}", e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error("Lỗi khi tạo giữ chỗ (lỗi tích hợp): {}", e.getMessage());
+            throw new IntegrationException("TicketService", "Không thể tạo giữ chỗ: " + e.getMessage());
+        }
+        String reservationGroupId = reservationResponse.getId();
+        try {
+            OrderEntity savedOrder = saveOrderInTransaction(
+                    request, customerId,
+                    ticketDetailsMap,
+                    eventSessionInfo,
+                    reservationResponse,
+                    subtotal, discountAmount, totalAmount
+            );
+            log.info("Tạo Order {} thành công, liên kết với Reservation {}", savedOrder.getId(), reservationGroupId);
+            List<OrderItemEntity> items = orderItemRepository.findByOrderId(savedOrder.getId());
+            OrderResponse response = orderMapper.toOrderResponse(savedOrder);
+            response.setItems(orderMapper.toOrderItemResponseList(items));
+            return response;
+        } catch (Exception e) {
+            log.error("LỖI NGHIÊM TRỌNG: Lưu Order thất bại (DB Error?). Bắt đầu hủy giữ chỗ (Compensating).", e);
+            cancelReservationSaga(reservationGroupId);
+            throw new RuntimeException("Lỗi khi lưu đơn hàng, đã cố gắng hủy giữ chỗ.", e);
+        }
+    }
+
+    @Override
+    public OrderResponse getOrderById(String orderId) {
+        return orderRepository.findById(orderId).map(orderMapper::toOrderResponse).orElseThrow(() -> new OrderNotFoundException(orderId));
+    }
+
+    @Override
+    public PageResponse<OrderSummaryResponse> getOrdersForUser(String customerId, int page, int limit) {
+        Pageable pageable = PageRequest.of(page, limit);
+        Page<OrderEntity> orderPage = orderRepository.findByCustomerUserId(customerId, pageable);
+        List<OrderSummaryResponse> orders = orderPage.stream().map(orderMapper::toOrderSummaryResponse).collect(Collectors.toList());
+        PageResponse<OrderSummaryResponse> response = new PageResponse<>();
+        response.setData(orders);
+        response.setPage(orderPage.getNumber());
+        response.setLimit(orderPage.getSize());
+        response.setTotalItems(orderPage.getTotalElements());
+        response.setTotalPages(orderPage.getTotalPages());
+        return response;
+    }
+
+    @Override
+    public void cancelOrder(String orderId, CancelOrderRequest request) {
+        OrderEntity order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
+        failOrCancelOrderInternal(
+                order,
+                OrderStatus.CANCELLED,
+                request.getReason() != null ? request.getReason() : "User requested cancellation"
+        );
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public OrderEntity saveOrderInTransaction(
+            CreateOrderRequest request, String customerId,
+            Map<String, TicketTypeDetailResponse> ticketDetailsMap,
+            EventSessionResponse eventSessionInfo,
+            ReservationGroupResponse reservationResponse,
+            BigDecimal subtotal, BigDecimal discountAmount, BigDecimal totalAmount
+    ) {
+        OrderEntity order = new OrderEntity();
+        order.setCustomerUserId(customerId);
+        order.setCustomerEmail(request.getCustomerEmail());
+        order.setCustomerName(request.getCustomerName());
+        order.setCustomerPhone(request.getCustomerPhone());
+        order.setEventId(request.getEventId());
+        order.setSessionId(request.getSessionId());
+        order.setEventTitle(eventSessionInfo.getEventName());
+        order.setEventDate(eventSessionInfo.getStartDatetime());
+        order.setSubtotal(subtotal);
+        order.setDiscountAmount(discountAmount);
+        order.setTotalAmount(totalAmount);
+        String currency = ticketDetailsMap.values().iterator().next().getCurrency();
+        order.setCurrency(currency != null ? currency : "VND");
+        order.setStatus(OrderStatus.PENDING);
+        order.setExpiresAt(reservationResponse.getExpiresAt());
+        order.setReservationGroupId(reservationResponse.getId());
+        OrderEntity savedOrder = orderRepository.save(order);
+        String orderId = savedOrder.getId();
+
+        List<OrderItemEntity> orderItems = request.getItems().stream().map(itemReq -> {
+            TicketTypeDetailResponse validatedItem = ticketDetailsMap.get(itemReq.getTicketTypeId());
+            OrderItemEntity orderItem = new OrderItemEntity();
+            orderItem.setOrderId(orderId);
+            orderItem.setTicketTypeId(itemReq.getTicketTypeId());
+            orderItem.setTicketTypeName(validatedItem.getTicketName());
+            orderItem.setUnitPrice(validatedItem.getPrice());
+            orderItem.setTotalPrice(validatedItem.getPrice().multiply(BigDecimal.valueOf(itemReq.getQuantity())));
+            return orderItem;
+        }).collect(Collectors.toList());
+        orderItemRepository.saveAll(orderItems);
+        OrderCreatedEvent event = OrderCreatedEvent.builder()
+                .orderId(orderId)
+                .customerId(customerId)
+                .customerEmail(request.getCustomerEmail())
+                .totalAmount(totalAmount)
+                .currency(order.getCurrency())
+                .expiresAt(reservationResponse.getExpiresAt().toInstant(ZoneOffset.UTC))
+                .build();
+
+        publishEventAfterCommit(ORDER_CREATED_ROUTING_KEY, event);
+
+        return savedOrder;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public OrderResponse getOrderById(String orderId, String customerId) {
+        OrderEntity orderEntity = orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
+        if (!orderEntity.getCustomerUserId().equals(customerId)) {
+            throw new OrderAccessDeniedException("Bạn không có quyền xem đơn hàng này.");
+        }
+        List<OrderItemEntity> itemEntities = orderItemRepository.findByOrderId(orderId);
+        OrderResponse orderResponse = orderMapper.toOrderResponse(orderEntity);
+        orderResponse.setItems(orderMapper.toOrderItemResponseList(itemEntities));
+        return orderResponse;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void cancelOrder(String orderId, String customerId, CancelOrderRequest request) {
+        OrderEntity order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
+        if (!order.getCustomerUserId().equals(customerId)) {
+            throw new OrderAccessDeniedException("Bạn không có quyền hủy đơn hàng này.");
+        }
+        failOrCancelOrderInternal(
+                order,
+                OrderStatus.CANCELLED,
+                request.getReason() != null ? request.getReason() : "User requested cancellation"
+        );
+    }
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void handlePaymentSuccess(PaymentSucceededEvent event) {
+        OrderEntity order = orderRepository.findById(event.getOrderId())
+                .orElseThrow(() -> new OrderNotFoundException(event.getOrderId()));
+        if (order.getStatus() == OrderStatus.COMPLETED) {
+            return;
+        }
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new InvalidOrderStatusException("Không thể hoàn thành đơn hàng ở trạng thái " + order.getStatus());
+        }
+        ReservationGroupConvertRequest convertRequest = new ReservationGroupConvertRequest(
+                order.getId(),
+                order.getCustomerUserId(),
+                order.getCustomerEmail(),
+                order.getCustomerName(),
+                order.getCustomerPhone()
+        );
+        try {
+            ticketServiceClient.convertReservation(order.getReservationGroupId(), convertRequest);
+        } catch (Exception e) {
+            throw new IntegrationException("TicketService", "Không thể cấp vé: " + e.getMessage());
+        }
+        order.setStatus(OrderStatus.COMPLETED);
+        order.setPaidAt(event.getPaidAt().atZone(ZoneOffset.UTC).toLocalDateTime());
+        order.setPaymentMethod(PaymentMethod.valueOf(event.getPaymentMethod().toUpperCase()));
+        orderRepository.save(order);
+        List<OrderItemEntity> items = orderItemRepository.findByOrderId(order.getId());
+        List<OrderItemDetail> itemDetails = items.stream()
+                .map(item -> new OrderItemDetail(
+                        item.getTicketTypeName(),
+                        item.getQuantity(),
+                        item.getUnitPrice())
+                )
+                .collect(Collectors.toList());
+
+        OrderCompletedEvent completedEvent = OrderCompletedEvent.builder()
+                .orderId(order.getId())
+                .customerId(order.getCustomerUserId())
+                .customerName(order.getCustomerName())
+                .customerEmail(order.getCustomerEmail())
+                .customerPhone(order.getCustomerPhone())
+                .eventTitle(order.getEventTitle())
+                .eventDate(order.getEventDate().toInstant(ZoneOffset.UTC))
+                .totalAmount(order.getTotalAmount())
+                .items(itemDetails)
+                .build();
+
+        publishEventAfterCommit(ORDER_COMPLETED_ROUTING_KEY, completedEvent);
+        log.info("Hoàn thành đơn hàng: {}", order.getId());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void handlePaymentFailure(PaymentFailedEvent event) {
+        log.info("Xử lý thanh toán thất bại cho order: {}", event.getOrderId());
+        OrderEntity order = orderRepository.findById(event.getOrderId())
+                .orElseThrow(() -> new OrderNotFoundException(event.getOrderId()));
+        failOrCancelOrderInternal(order, OrderStatus.FAILED, event.getReason());
+    }
+
+    @Override
+    public void processExpiredOrders() {
+        log.debug("Bắt đầu quét các đơn hàng hết hạn...");
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        List<OrderEntity> expiredOrders = orderRepository.findByStatusAndExpiresAtBefore(OrderStatus.PENDING, now);
+        if (expiredOrders.isEmpty()) {
+            log.debug("Không tìm thấy đơn hàng nào hết hạn.");
+            return;
+        }
+        log.info("Tìm thấy {} đơn hàng PENDING đã hết hạn. Bắt đầu xử lý...", expiredOrders.size());
+        for (OrderEntity order : expiredOrders) {
+            try {
+                failOrCancelOrderInternal(order, OrderStatus.EXPIRED, "Order expired");
+            } catch (Exception e) {
+                log.error("Lỗi khi xử lý hết hạn cho đơn hàng {}: {}", order.getId(), e.getMessage());
+            }
+        }
+    }
+
+    private Map<String, TicketTypeDetailResponse> fetchTicketPrices(List<OrderItemRequest> items) {
+        return items.stream()
+                .map(item -> ticketServiceClient.getTicketTypeDetails(item.getTicketTypeId()))
+                .collect(Collectors.toMap(TicketTypeDetailResponse::getId, detail -> detail));
+    }
+
+    private ReservationGroupCreateRequest buildReservationRequest(CreateOrderRequest request, String customerId) {
+        List<ReservationItemRequest> reservationItems =
+                request.getItems().stream()
+                        .map(item -> new ReservationItemRequest(
+                                item.getTicketTypeId(),
+                                item.getQuantity())
+                        )
+                        .collect(Collectors.toList());
+        return new ReservationGroupCreateRequest(
+                request.getEventId(),
+                request.getSessionId(),
+                customerId,
+                reservationItems,
+                RESERVATION_HOLD_MINUTES
+        );
+    }
+
+    private void cancelReservationSaga(String reservationGroupId) {
+        try {
+            ReservationGroupCancelRequest cancelRequest = new ReservationGroupCancelRequest("OrderService DB Failure");
+            ticketServiceClient.cancelReservation(reservationGroupId, cancelRequest);
+            log.info("Đã hủy giữ chỗ (Compensating) thành công cho: {}", reservationGroupId);
+        } catch (Exception compensateEx) {
+            log.error("LỖI KHÔNG THỂ KHÔI PHỤC: Hủy giữ chỗ (Compensating) THẤT BẠI cho: {}. Lỗi: {}",
+                    reservationGroupId, compensateEx.getMessage());
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void failOrCancelOrderInternal(OrderEntity order, OrderStatus newStatus, String reason) {
+        if (order.getStatus() != OrderStatus.PENDING) {
+            log.warn("Định {} đơn hàng {} nhưng trạng thái là {}. Bỏ qua.",
+                    newStatus, order.getId(), order.getStatus());
+            return;
+        }
+        log.info("Chuyển đơn hàng {} sang trạng thái {} với lý do: {}", order.getId(), newStatus, reason);
+        try {
+            ReservationGroupCancelRequest cancelRequest = new ReservationGroupCancelRequest(reason);
+            ticketServiceClient.cancelReservation(order.getReservationGroupId(), cancelRequest);
+            log.info("Đã hủy Reservation {} thành công.", order.getReservationGroupId());
+        } catch (Exception e) {
+            log.warn("Không thể hủy Reservation {} (sẽ được quét tự động sau). Lỗi: {}",
+                    order.getReservationGroupId(), e.getMessage());
+        }
+        order.setStatus(newStatus);
+        orderRepository.save(order);
+
+        if (newStatus == OrderStatus.CANCELLED) {
+            OrderCancelledEvent event = OrderCancelledEvent.builder()
+                    .orderId(order.getId())
+                    .customerEmail(order.getCustomerEmail())
+                    .reason(reason)
+                    .build();
+            publishEventAfterCommit(ORDER_CANCELLED_ROUTING_KEY, event);
+        } else if (newStatus == OrderStatus.FAILED || newStatus == OrderStatus.EXPIRED) {
+            OrderFailedEvent event = OrderFailedEvent.builder()
+                    .orderId(order.getId())
+                    .customerEmail(order.getCustomerEmail())
+                    .reason(reason)
+                    .build();
+            publishEventAfterCommit(ORDER_FAILED_ROUTING_KEY, event);
+        }
+    }
+
+    private void publishEventAfterCommit(String routingKey, Object event) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    log.info("Transaction commited. Publishing event [{}]: {}", routingKey, event);
+                    rabbitTemplate.convertAndSend(ORDER_EXCHANGE, routingKey, event);
+                } catch (Exception e) {
+                    log.error("LỖI NGHIÊM TRỌNG: Không thể gửi sự kiện {} sau khi commit: {}",
+                            routingKey, e.getMessage());
+                }
+            }
+        });
+    }
+}

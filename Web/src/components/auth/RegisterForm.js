@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import RippleButton from '../common/RippleButton';
 import '../../styles/auth/RegisterForm.css';
 
 function RegisterForm({ onClose, onSwitchToLogin }) {
@@ -17,10 +18,10 @@ function RegisterForm({ onClose, onSwitchToLogin }) {
   return (
     <div className="register-form-container">
       {/* Google Button */}
-      <button className="google-btn" onClick={handleGoogleSignup}>
+      <RippleButton className="google-btn ripple-dark" onClick={handleGoogleSignup}>
         <div className="google-icon">G</div>
         Sign up with Google
-      </button>
+      </RippleButton>
 
       <div className="divider">Hoặc</div>
 
@@ -76,13 +77,13 @@ function RegisterForm({ onClose, onSwitchToLogin }) {
           <div className="requirement-item">❌ Có ít nhất 1 ký tự in hoa</div>
         </div>
 
-       <button 
+       <RippleButton 
   type="button" 
   className="submit-btn" 
-  onClick={() => {}} // ← THÊM onClick rỗng
+  onClick={() => {}}
 >
   Tiếp tục
-</button>
+</RippleButton>
 
 
       </div>

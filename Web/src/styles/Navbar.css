@@ -6,8 +6,9 @@
   padding: 10px 20px;
   height: 60px;
   position: relative;
-  overflow: hidden;
+  overflow: visible; /* ← THAY ĐỔI: cho phép dropdown hiển thị ra ngoài */
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  z-index: 1000; /* ← THÊM: đảm bảo navbar nằm trên các element khác */
 }
 
 .navbar::before {
@@ -196,7 +197,9 @@
 .search-button:hover {
   transform: scale(1.05);
   box-shadow: 0 4px 15px rgba(82, 196, 26, 0.4);
-}/* Right side menu với hiệu ứng 3D */
+}
+
+/* Right side menu với hiệu ứng 3D */
 .rightside {
   display: flex;
   align-items: center;
@@ -356,4 +359,124 @@
     0 5px 15px rgba(0, 0, 0, 0.2),
     0 0 0 1px rgba(255, 255, 255, 0.1);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Account Dropdown */
+.account-dropdown {
+  position: relative;
+  z-index: 1001; /* ← THÊM: cao hơn navbar */
+}
+
+.account-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 0.5rem 1rem;
+  border-radius: 24px;
+  cursor: pointer;
+  color: white;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.account-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.account-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1e8b4f, #2ecc71);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.account-name {
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.dropdown-arrow {
+  font-size: 0.7rem;
+  transition: transform 0.3s ease;
+}
+
+.dropdown-arrow.open {
+  transform: rotate(180deg);
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 50%; /* Căn giữa */
+  transform: translateX(-50%) translateY(-10px); /* Dịch về giữa */
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+  min-width: 240px;
+  padding: 0.5rem 0;
+  z-index: 99999;
+  
+  visibility: hidden;
+  opacity: 0;
+  transition: all 0.2s ease;
+  pointer-events: none;
+}
+
+.dropdown-menu.show {
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(-50%) translateY(0); /* Giữ căn giữa khi show */
+  pointer-events: auto;
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  color: #333 !important; /* ← THÊM !important */
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 500; /* ← THÊM: làm chữ đậm hơn */
+  transition: background 0.2s ease, color 0.2s ease;
+  border: none;
+  background: white;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dropdown-item:hover {
+  background: #f5f5f5;
+  color: #000 !important; /* ← THÊM: màu đen khi hover */
+}
+
+.dropdown-item.logout {
+  color: #e74c3c !important; /* ← THÊM !important */
+  font-weight: 600; /* ← Đăng xuất đậm hơn */
+}
+
+.dropdown-item.logout:hover {
+  background: #ffebee;
+  color: #c0392b !important; /* ← Màu đỏ đậm hơn khi hover */
+}
+
+.dropdown-icon {
+  font-size: 1.2rem; /* ← Tăng size icon một chút */
+  flex-shrink: 0; /* ← Đảm bảo icon không bị co lại */
+}
+
+.dropdown-divider {
+  height: 1px;
+  background: #e0e0e0;
+  margin: 0.5rem 0;
 }

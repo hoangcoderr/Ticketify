@@ -1,0 +1,314 @@
+.event-slider {
+  position: relative;
+  width: 100%;
+  max-width: 1200px; /* Thêm max-width giống SpecialEvents */
+  height: 100%;
+  margin: 0 auto; /* Center the slider */
+  padding: 0; /* Bỏ padding để không có khoảng trống */
+  background: #2a2a2a;
+  border-radius: 0; /* Bỏ border-radius để thẳng */
+}
+
+.slider-container {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0; /* Đảm bảo container cũng thẳng */
+  background: #2a2a2a;
+  border: none;
+  box-shadow: none;
+  height: 100%;
+  padding: 0; /* Bỏ padding */
+  max-width: 1200px; /* Thêm max-width */
+  margin: 0 auto; /* Center the container */
+}
+
+.slider-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 0; /* Bỏ padding */
+  margin: 0; /* Bỏ margin */
+}
+
+.slider-slides {
+  display: flex;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  height: 100%;
+  gap: 0;
+  padding: 0; /* Bỏ padding */
+  margin: 0; /* Bỏ margin */
+}
+
+.slider-slide {
+  min-width: 50%;
+  flex-shrink: 0;
+  padding: 0; /* Bỏ padding */
+  margin: 0; /* Bỏ margin */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  height: 100%;
+}
+
+.event-poster {
+  width: 100%;
+  height: 100%;
+  background-size: cover; /* Cover để fill đầy khung */
+  background-position: center;
+  background-repeat: no-repeat;
+  position: relative;
+  border-radius: 0; /* Bỏ border-radius để thẳng */
+  overflow: hidden;
+  box-shadow: none; /* Bỏ shadow */
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.event-poster:hover {
+  transform: scale(1.02);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+}
+
+/* Overlay để chữ dễ đọc */
+.event-poster::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.7) 100%);
+  z-index: 1;
+}
+
+.event-content {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  z-index: 2;
+  color: white;
+}
+
+.event-details-btn {
+  background: #fff;
+  color: #000;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  position: relative;
+  overflow: hidden;
+}
+
+.event-details-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transition: left 0.5s ease;
+}
+
+.event-details-btn:hover {
+  background: #f0f0f0;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.event-details-btn:hover::before {
+  left: 100%;
+}
+
+.event-details-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+
+/* Nút lướt 2 bên - giống SpecialEvents */
+.nav-btn-left {
+  position: absolute;
+  left: 0px; /* Sát mép trái như SpecialEvents */
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.7); /* Đậm hơn để dễ nhìn như SpecialEvents */
+  border: none;
+  width: 50px; /* Tăng kích thước */
+  height: 50px;
+  border-radius: 50%; /* Bo tròn hoàn toàn */
+  color: white;
+  font-size: 1.5rem; /* Tăng kích thước chữ */
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20; /* Tăng z-index */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); /* Thêm shadow */
+}
+
+.nav-btn-right {
+  position: absolute;
+  right: 0px; /* Sát mép phải như SpecialEvents */
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.7); /* Đậm hơn để dễ nhìn như SpecialEvents */
+  border: none;
+  width: 50px; /* Tăng kích thước */
+  height: 50px;
+  border-radius: 50%; /* Bo tròn hoàn toàn */
+  color: white;
+  font-size: 1.5rem; /* Tăng kích thước chữ */
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20; /* Tăng z-index */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); /* Thêm shadow */
+}
+
+.nav-btn-left:hover,
+.nav-btn-right:hover {
+  background: rgba(0, 0, 0, 0.9); /* Đậm hơn khi hover */
+  transform: translateY(-50%) scale(1.1); /* Scale khi hover */
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); /* Shadow đậm hơn khi hover */
+}
+
+/* Đảm bảo nút luôn hiển thị */
+.nav-btn-left:not(:disabled),
+.nav-btn-right:not(:disabled) {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Pagination dots */
+.pagination-dots {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  z-index: 10;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.dot.active {
+  background: #52c41a;
+  transform: scale(1.2);
+}
+
+.dot:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .event-slider {
+    max-width: 100%;
+    padding: 0; /* Bỏ padding cho responsive */
+  }
+  
+  .slider-container {
+    max-width: 100%;
+    padding: 0; /* Bỏ padding cho responsive */
+  }
+  
+  .nav-btn-left,
+  .nav-btn-right {
+    width: 45px;
+    height: 45px;
+    font-size: 1.3rem;
+  }
+  
+  .nav-btn-left {
+    left: 0px; /* Vẫn sát mép trái */
+  }
+  
+  .nav-btn-right {
+    right: 0px; /* Vẫn sát mép phải */
+  }
+}
+
+@media (max-width: 768px) {
+  .event-slider {
+    padding: 0; /* Bỏ padding trên mobile */
+  }
+  
+  .slider-container {
+    padding: 0; /* Bỏ padding trên mobile */
+  }
+  
+  .slider-slide {
+    min-width: 100%;
+  }
+  
+  .event-content {
+    bottom: 15px;
+    left: 15px;
+  }
+  
+  .event-details-btn {
+    padding: 10px 20px;
+    font-size: 0.8rem;
+  }
+  
+  .nav-btn-left,
+  .nav-btn-right {
+    width: 40px;
+    height: 40px;
+    font-size: 1.2rem;
+  }
+  
+  .nav-btn-left {
+    left: 0px; /* Vẫn sát mép trái */
+  }
+  
+  .nav-btn-right {
+    right: 0px; /* Vẫn sát mép phải */
+  }
+}
+
+@media (max-width: 480px) {
+  .event-slider {
+    padding: 0; /* Bỏ padding trên mobile nhỏ */
+  }
+  
+  .slider-container {
+    padding: 0; /* Bỏ padding trên mobile nhỏ */
+  }
+  
+  .nav-btn-left,
+  .nav-btn-right {
+    width: 35px;
+    height: 35px;
+    font-size: 1rem;
+  }
+  
+  .nav-btn-left {
+    left: 0px; /* Vẫn sát mép trái */
+  }
+  
+  .nav-btn-right {
+    right: 0px; /* Vẫn sát mép phải */
+  }
+}

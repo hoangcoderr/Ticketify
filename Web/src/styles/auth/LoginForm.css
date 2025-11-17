@@ -1,12 +1,12 @@
 .login-form-container {
-  padding: 2rem;
+  padding: 32px;
   background: white;
 }
 
 /* Mascot */
 .mascot {
   text-align: center;
-  margin-bottom: 2rem;
+  margin-bottom: 24px;
 }
 
 .dog-face {
@@ -83,79 +83,89 @@
 
 /* Form */
 .login-form {
-  margin-bottom: 1.5rem;
+  margin-bottom: 24px;
 }
 
 .input-group {
   position: relative;
-  margin-bottom: 1rem;
+  margin-bottom: 16px;
 }
 
 .input-group input {
   width: 100%;
-  padding: 15px 45px 15px 15px;
-  border: 2px solid #e0e0e0;
+  padding: 14px 45px 14px 16px;
+  border: 2px solid #e8e8e8;
   border-radius: 8px;
-  font-size: 16px;
-  transition: all 0.3s ease;
+  font-size: 15px;
+  transition: all 0.2s ease;
   box-sizing: border-box;
+  font-family: inherit;
 }
 
 .input-group input:focus {
   outline: none;
   border-color: #52c41a;
-  box-shadow: 0 0 0 3px rgba(82, 196, 26, 0.1);
+  box-shadow: 0 0 0 3px rgba(82, 196, 26, 0.08);
 }
 
 .input-group input::placeholder {
-  color: #999;
+  color: #bfbfbf;
 }
 
 .input-icon {
   position: absolute;
-  right: 15px;
+  right: 16px;
   top: 50%;
   transform: translateY(-50%);
-  color: #999;
+  color: #bfbfbf;
   cursor: pointer;
+  font-size: 16px;
 }
 
 .toggle-password {
   position: absolute;
-  right: 15px;
+  right: 16px;
   top: 50%;
   transform: translateY(-50%);
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 16px;
+  font-size: 18px;
   padding: 0;
+  transition: all 0.2s;
+}
+
+.toggle-password:hover {
+  transform: translateY(-50%) scale(1.1);
 }
 
 .submit-btn {
   width: 100%;
-  padding: 15px;
-  background: linear-gradient(45deg, #52c41a, #389e0d);
+  padding: 14px;
+  background: linear-gradient(135deg, #52c41a, #389e0d);
   color: white;
   border: none;
   border-radius: 8px;
   font-size: 16px;
-  font-weight: bold;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
-  margin-bottom: 1rem;
-}
-.submit-btn:active {
-  transform: translateY(0); /* ← Hiệu ứng nhấn */
+  transition: all 0.2s ease;
+  margin-top: 8px;
+  font-family: inherit;
 }
 
 .submit-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(82, 196, 26, 0.3);
+  box-shadow: 0 6px 20px rgba(82, 196, 26, 0.35);
+}
+
+.submit-btn:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .submit-btn:disabled {
-  background: #ccc;
+  background: #d9d9d9;
+  color: #bfbfbf;
   cursor: not-allowed;
   transform: none;
 }
@@ -163,15 +173,17 @@
 /* Links */
 .form-links {
   text-align: center;
-  margin-bottom: 1.5rem;
+  margin: 24px 0;
 }
 
 .forgot-link {
-  color: #666;
+  color: #8c8c8c;
   text-decoration: none;
   font-size: 14px;
   display: block;
-  margin-bottom: 1rem;
+  margin-bottom: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
 .forgot-link:hover {
@@ -179,46 +191,54 @@
 }
 
 .register-section {
-  margin-bottom: 1rem;
+  margin-bottom: 20px;
   font-size: 14px;
+  color: #595959;
 }
 
 .register-link {
   color: #52c41a;
   text-decoration: none;
-  font-weight: bold;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
 .register-link:hover {
+  color: #389e0d;
   text-decoration: underline;
 }
 
 .divider {
-  color: #999;
-  margin: 1rem 0;
+  color: #bfbfbf;
+  margin: 20px 0;
   font-size: 14px;
+  font-weight: 500;
 }
 
 /* Google Button */
 .google-btn {
   width: 100%;
-  padding: 12px;
+  padding: 13px;
   background: #4285f4;
   color: white;
   border: none;
   border-radius: 8px;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
+  font-family: inherit;
 }
 
 .google-btn:hover {
   background: #3367d6;
   transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(66, 133, 244, 0.3);
 }
 
 .google-icon {
@@ -230,19 +250,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  font-size: 14px;
-}
-.forgot-link {
-  color: #666;
-  text-decoration: none;
-  font-size: 14px;
-  display: block;
-  margin-bottom: 1rem;
-  cursor: pointer;
-}
-
-.forgot-link:hover {
-  color: #52c41a;
-  text-decoration: underline;
+  font-weight: 700;
+  font-size: 13px;
 }

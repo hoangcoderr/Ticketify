@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Aurora UI Base Styles */
+@layer base {
+  html, body {
+    @apply bg-black text-white antialiased;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden;
+  }
+  
+  body {
+    position: relative;
+    top: 0;
+    left: 0;
+  }
+}
+
+/* Aurora Background Animation */
+@layer utilities {
+  .aurora-bg {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #feca57 75%, #48cae4 100%);
+    background-size: 400% 400%;
+    animation: aurora-flow 20s ease infinite;
+  }
+
+  @keyframes aurora-flow {
+    0%, 100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  /* Glassmorphism */
+  .glass {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px) saturate(180%);
+    -webkit-backdrop-filter: blur(10px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .glass-strong {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  /* Kinetic Typography */
+  .kinetic-text {
+    display: inline-block;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .kinetic-text:hover {
+    transform: translateY(-5px) scale(1.05);
+  }
+
+  .kinetic-letter {
+    display: inline-block;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* Glow Effects */
+  .glow-soft {
+    box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+  }
+
+  .glow-strong {
+    box-shadow: 0 0 40px rgba(240, 147, 251, 0.5);
+  }
+}
+
+/* Custom Animations */
+@layer components {
+  .float-animation {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-20px);
+    }
+  }
+
+  .pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite alternate;
+  }
+
+  @keyframes pulse-glow {
+    0% {
+      box-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+    }
+    100% {
+      box-shadow: 0 0 40px rgba(240, 147, 251, 0.8);
+    }
+  }
+}
+

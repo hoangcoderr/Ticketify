@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Service API Documentation</title>
+    <style>
+        @page {
+            margin: 0.6in;
+            size: A4;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.4;
+            color: #333;
+            max-width: 210mm;
+            margin: 0 auto;
+            background: white;
+            font-size: 11px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #9b59b6;
+        }
+        
+        h1 {
+            color: #9b59b6;
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        h2 {
+            color: #8e44ad;
+            font-size: 1.2rem;
+            margin-top: 1.5rem;
+            margin-bottom: 0.7rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid #d2b4de;
+        }
+        
+        h3 {
+            color: #6c3483;
+            font-size: 1rem;
+            margin-top: 1rem;
+            margin-bottom: 0.6rem;
+        }
+        
+        .endpoint {
+            background: #faf5ff;
+            padding: 0.6rem 0.8rem;
+            margin: 0.7rem 0;
+            border-left: 4px solid #9b59b6;
+            border-radius: 4px;
+        }
+        
+        .method {
+            font-weight: bold;
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 3px;
+            font-size: 0.8rem;
+            margin-right: 0.4rem;
+        }
+        
+        .method.post { background: #9b59b6; }
+        .method.get { background: #27ae60; }
+        .method.put { background: #f39c12; }
+        .method.delete { background: #e74c3c; }
+        
+        .path {
+            font-family: 'Courier New', monospace;
+            background: #ecf0f1;
+            padding: 0.2rem 0.3rem;
+            border-radius: 3px;
+            font-size: 0.85rem;
+        }
+        
+        pre {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 0.6rem;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-size: 0.7rem;
+            line-height: 1.3;
+            margin: 0.4rem 0;
+        }
+        
+        .json-block {
+            margin: 0.4rem 0;
+        }
+        
+        .comment {
+            color: #95a5a6;
+            font-style: italic;
+            margin-bottom: 0.3rem;
+            font-size: 0.85rem;
+        }
+        
+        .section {
+            margin-bottom: 1.5rem;
+            page-break-inside: avoid;
+        }
+        
+        .query-params {
+            background: #f4f0ff;
+            padding: 0.5rem;
+            border-radius: 4px;
+            margin: 0.4rem 0;
+            border-left: 3px solid #9b59b6;
+            font-size: 0.8rem;
+        }
+        
+        .response-format {
+            background: #f9f5ff;
+            padding: 0.8rem;
+            border-radius: 5px;
+            border-left: 4px solid #9b59b6;
+            margin: 1rem 0;
+        }
+        
+        .error-codes {
+            background: #fdf2f2;
+            padding: 0.8rem;
+            border-radius: 5px;
+            border-left: 4px solid #e74c3c;
+            margin: 0.8rem 0;
+        }
+        
+        .config-section {
+            background: #f5f5f5;
+            padding: 0.8rem;
+            border-radius: 5px;
+            border-left: 4px solid #95a5a6;
+            margin: 0.8rem 0;
+        }
+        
+        .flow-section {
+            background: #f0f9ff;
+            padding: 0.8rem;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+            margin: 0.8rem 0;
+        }
+        
+        .print-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #9b59b6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .print-btn:hover {
+            background: #8e44ad;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .toc {
+            background: #faf5ff;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid #9b59b6;
+        }
+        
+        .toc ul {
+            list-style-type: none;
+            padding-left: 1rem;
+            margin: 0;
+        }
+        
+        .toc li {
+            margin: 0.2rem 0;
+            font-size: 0.9rem;
+        }
+        
+        .toc a {
+            color: #9b59b6;
+            text-decoration: none;
+        }
+        
+        ol {
+            margin: 0.5rem 0;
+            padding-left: 1.5rem;
+        }
+        
+        ol li {
+            margin: 0.2rem 0;
+            font-size: 0.9rem;
+        }
+        
+        @media print {
+            .print-btn { display: none; }
+            body { font-size: 9pt; }
+            pre { font-size: 7pt; }
+            .section { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <button class="print-btn" onclick="window.print()">📄 Print/Save as PDF</button>
+    
+    <div class="header">
+        <h1>Payment Service API</h1>
+        <p>API Documentation for Payment Management System - Ticketify Platform</p>
+    </div>
+
+    <div class="section" id="sepay-webhooks">
+        <h2>SePay Webhooks</h2>
+
+        <div class="flow-section">
+            <h3>Nội dung Webhook mẫu</h3>
+            <div class="comment">// Tham khảo: tích hợp webhooks SePay</div>
+            <div class="query-params"><a href="https://docs.sepay.vn/tich-hop-webhooks.html">https://docs.sepay.vn/tich-hop-webhooks.html</a></div>
+            <pre>{
+  "id": 92704,
+  "gateway": "Vietcombank",
+  "transactionDate": "2023-03-25 14:02:37",
+  "accountNumber": "0123499999",
+  "code": null,
+  "content": "chuyen tien mua iphone",
+  "transferType": "in",
+  "transferAmount": 2277000,
+  "accumulated": 19077000,
+  "subAccount": null,
+  "referenceCode": "MBVCB.3278907687",
+  "description": ""
+}</pre>
+        </div>
+
+        <h3>Chứng thực Webhook</h3>
+        <div class="config-section">
+            <ul>
+                <li>API Key: header <code>Authorization: Apikey YOUR_API_KEY</code></li>
+                <li>OAuth2: cung cấp Access Token theo cấu hình OAuth2.</li>
+                <li>Không chứng thực: nên whitelist IP hoặc tự xác thực chữ ký.</li>
+            </ul>
+            <div class="query-params"><a href="https://docs.sepay.vn/oauth2/">https://docs.sepay.vn/oauth2/</a></div>
+        </div>
+
+        <h3>Quy tắc phản hồi thành công</h3>
+        <div class="response-format">
+            <ul>
+                <li>Body JSON phải có <code>{"success": true}</code>.</li>
+                <li>Status code: OAuth2 yêu cầu 201. API Key hoặc Không chứng thực: 200 hoặc 201.</li>
+            </ul>
+            <div class="query-params"><a href="https://docs.sepay.vn/tich-hop-webhooks.html">https://docs.sepay.vn/tich-hop-webhooks.html</a></div>
+        </div>
+
+        <h3>Retry & Timeout</h3>
+        <div class="config-section">
+            <ul>
+                <li>Tối đa 7 lần retry, tối đa 5 giờ, theo dãy Fibonacci (phút).</li>
+                <li>Network connect timeout: 5s; response timeout: 8s.</li>
+                <li>Retry khi lỗi kết nối mạng, hoặc theo điều kiện cấu hình.</li>
+            </ul>
+            <div class="query-params"><a href="https://docs.sepay.vn/tich-hop-webhooks.html">https://docs.sepay.vn/tich-hop-webhooks.html</a></div>
+        </div>
+
+        <h3>Chống trùng lặp</h3>
+        <div class="config-section">
+            <p>Kiểm tra tính duy nhất bằng trường <code>id</code> và/hoặc kết hợp <code>referenceCode</code>, <code>transferType</code>, <code>transferAmount</code> trước khi ghi nhận.</p>
+            <div class="query-params"><a href="https://docs.sepay.vn/tich-hop-webhooks.html">https://docs.sepay.vn/tich-hop-webhooks.html</a></div>
+        </div>
+
+        <h3>Sandbox & Giả lập giao dịch</h3>
+        <div class="config-section">
+            <ul>
+                <li>Đăng ký tài khoản sandbox tại <code>my.dev.sepay.vn</code>.</li>
+                <li>Giả lập giao dịch để test webhook và luồng xử lý.</li>
+            </ul>
+            <div class="query-params"><a href="https://docs.sepay.vn/gia-lap-giao-dich.html">https://docs.sepay.vn/gia-lap-giao-dich.html</a></div>
+        </div>
+
+        <h3>VietQR & QR động</h3>
+        <div class="config-section">
+            <p>Tham khảo tạo QR VietQR động để hiển thị cho khách hàng thanh toán nhanh.</p>
+            <div class="query-params"><a href="https://docs.sepay.vn/tao-qr-code-vietqr-dong.html">https://docs.sepay.vn/tao-qr-code-vietqr-dong.html</a></div>
+        </div>
+    </div>
+
+    <div class="response-format">
+        <h3>Cấu trúc Response theo chuẩn dự án</h3>
+        <p>Tất cả API response sử dụng <code>BaseResponse</code> và <code>ResponseFactory</code>:</p>
+        <pre>{
+  "status": "100",
+  "description": "success", 
+  "data": {...}
+}</pre>
+    </div>
+
+    <div class="toc">
+        <h3>Mục lục</h3>
+        <ul>
+            <li><a href="#payment-creation">1. Payment Creation & Processing</a></li>
+            <li><a href="#sepay-integration">2. SePay Integration Endpoints</a></li>
+            <li><a href="#sepay-webhooks">SePay Webhooks</a></li>
+            <li><a href="#payment-mgmt">3. Payment Management</a></li>
+            <li><a href="#refund-mgmt">4. Refund Management</a></li>
+            <li><a href="#analytics">5. Analytics & Reporting</a></li>
+            <li><a href="#config-mgmt">6. Configuration Management</a></li>
+            <li><a href="#ipn-logs">7. IPN Logs & Debugging</a></li>
+            <li><a href="#webhooks">8. Webhook Endpoints (Internal)</a></li>
+            <li><a href="#errors">9. Error Codes</a></li>
+            <li><a href="#flow">Payment Flow tổng thể</a></li>
+        </ul>
+    </div>
+
+    <div class="section" id="payment-creation">
+        <h2>1. Payment Creation & Processing</h2>
+        
+        <h3>Tạo payment (Bước 1: Khởi tạo thanh toán)</h3>
+        <div class="endpoint">
+            <span class="method post">POST</span>
+            <span class="path">/api/payments/create</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request</div>
+            <pre>{
+  "orderId": "string",
+  "orderNumber": "string",
+  "customerUserId": "string", // optional cho guest
+  "customerEmail": "string",
+  "customerName": "string",
+  "customerPhone": "string",
+  "amount": "decimal",
+  "currency": "VND",
+  "returnUrl": "string", // URL sau khi thanh toán thành công
+  "cancelUrl": "string", // URL khi user hủy thanh toán
+  "paymentMethod": "SEPAY_VA", // SePay VA theo đơn hàng
+  "orderInfo": "string" // Mô tả đơn hàng
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Tạo payment thành công",
+  "data": {
+    "paymentId": "string",
+    "paymentReference": "string",
+    "sepayVaAccount": "string", // Số tài khoản VA cấp cho đơn hàng
+    "sepayVaBankCode": "string", // Mã ngân hàng (nếu có)
+    "sepayQrContent": "string", // Nội dung mã QR chuyển khoản nhanh
+    "paymentUrl": "string", // (optional) URL trang hướng dẫn thanh toán
+    "amount": "decimal",
+    "currency": "VND",
+    "status": "PENDING",
+    "expiresAt": "timestamp", // Hết hạn sau 15 phút
+    "createdAt": "timestamp"
+  }
+}</pre>
+        </div>
+
+        <h3>Kiểm tra trạng thái payment</h3>
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/payments/{paymentId}</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Lấy thông tin payment thành công",
+  "data": {
+    "id": "string",
+    "paymentReference": "string",
+    "orderId": "string",
+    "orderNumber": "string",
+    "customerName": "string",
+    "customerEmail": "string",
+    "amount": "decimal",
+    "currency": "VND",
+    "status": "PENDING|PROCESSING|COMPLETED|FAILED|CANCELLED|REFUNDED",
+    "sepayOrderCode": "string", // mã đơn hàng map với SePay (nếu dùng)
+    "sepayVaAccount": "string",
+    "sepayTransactionId": "string", // mã giao dịch từ SePay/bank
+    "sepayBankCode": "string",
+    "sepayAmount": "decimal",
+    "sepayStatus": "PENDING|PAID|EXPIRED|CANCELLED",
+    "paymentUrl": "string",
+    "completedAt": "timestamp",
+    "failedAt": "timestamp",
+    "failureCode": "string",
+    "failureMessage": "string",
+    "createdAt": "timestamp",
+    "updatedAt": "timestamp"
+  }
+}</pre>
+        </div>
+
+        <h3>Other Payment Endpoints</h3>
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/payments/reference/{paymentReference}</span>
+        </div>
+
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/payments/user/{userId}</span>
+        </div>
+        <div class="query-params">
+            <strong>Query Parameters:</strong> status, dateFrom, dateTo, page, limit
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Lấy danh sách payments thành công",
+  "data": {
+    "payments": [
+      {
+        "id": "string",
+        "paymentReference": "string",
+        "orderNumber": "string",
+        "amount": "decimal",
+        "status": "string",
+        "sepayBankCode": "string",
+        "completedAt": "timestamp",
+        "createdAt": "timestamp"
+      }
+    ],
+    "pagination": {
+      "currentPage": "number",
+      "totalPages": "number",
+      "totalItems": "number"
+    }
+  }
+}</pre>
+        </div>
+    </div>
+
+    <div class="section" id="sepay-integration">
+        <h2>2. SePay Integration Endpoints</h2>
+        
+        <div class="flow-section">
+            <h3>Luồng VA theo đơn hàng (SePay)</h3>
+            <ol>
+                <li>Hệ thống tạo payment và gọi SePay để cấp VA riêng cho đơn hàng.</li>
+                <li>Hiển thị số tài khoản VA, số tiền chính xác, thời hạn và mã QR cho khách.</li>
+                <li>Khách chuyển khoản đúng số tiền đến VA hoặc quét QR.</li>
+                <li>Ngân hàng thông báo đến SePay, SePay gửi webhook đến hệ thống.</li>
+                <li>Hệ thống cập nhật trạng thái đơn hàng/thanh toán.</li>
+            </ol>
+            <div class="comment">// Tham khảo: SePay API VA theo Đơn hàng</div>
+            <div class="query-params"><a href="https://docs.sepay.vn/api-va-theo-don-hang.html">https://docs.sepay.vn/api-va-theo-don-hang.html</a></div>
+        </div>
+
+        <h3>Tạo VA theo đơn hàng (gọi ra SePay - nội bộ service)</h3>
+        <div class="endpoint">
+            <span class="method post">POST</span>
+            <span class="path">/internal/sepay/orders/va</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request đến SePay (rút gọn, minh hoạ)</div>
+            <pre>{
+  "orderCode": "string",
+  "amount": "decimal",
+  "description": "string",
+  "expireMinutes": 15
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response từ SePay</div>
+            <pre>{
+  "vaAccount": "string",
+  "bankCode": "string",
+  "qrContent": "string",
+  "expireAt": "timestamp"
+}</pre>
+        </div>
+
+        <h3>Webhook xác nhận thanh toán từ SePay</h3>
+        <div class="endpoint">
+            <span class="method post">POST</span>
+            <span class="path">/api/payments/sepay/webhook</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Payload ví dụ từ SePay</div>
+            <pre>{
+  "orderCode": "string",
+  "transactionId": "string",
+  "amount": "decimal",
+  "bankCode": "string",
+  "status": "PAID",
+  "paidAt": "timestamp",
+  "signature": "hex"
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Webhook processed"
+}</pre>
+        </div>
+    </div>
+
+    <div class="section" id="payment-mgmt">
+        <h2>3. Payment Management</h2>
+        
+        <h3>Hủy payment (trước khi thanh toán)</h3>
+        <div class="endpoint">
+            <span class="method put">PUT</span>
+            <span class="path">/api/payments/{paymentId}/cancel</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request</div>
+            <pre>{
+  "cancelReason": "string"
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Hủy payment thành công",
+  "data": {
+    "paymentId": "string",
+    "status": "CANCELLED",
+    "cancelledAt": "timestamp"
+  }
+}</pre>
+        </div>
+
+        <h3>Cleanup expired payments</h3>
+        <div class="endpoint">
+            <span class="method post">POST</span>
+            <span class="path">/api/payments/cleanup-expired</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Cleanup hoàn tất",
+  "data": {
+    "expiredPaymentsCount": "number",
+    "cleanupAt": "timestamp"
+  }
+}</pre>
+        </div>
+    </div>
+
+    <div class="section" id="refund-mgmt">
+        <h2>4. Refund Management</h2>
+        
+        <h3>Tạo yêu cầu hoàn tiền</h3>
+        <div class="endpoint">
+            <span class="method post">POST</span>
+            <span class="path">/api/payments/{paymentId}/refunds</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request</div>
+            <pre>{
+  "refundAmount": "decimal", // null = full refund
+  "refundReason": "string",
+  "refundType": "FULL|PARTIAL",
+  "requestedBy": "string" // User ID
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Tạo yêu cầu hoàn tiền thành công",
+  "data": {
+    "refundId": "string",
+    "refundReference": "string",
+    "paymentId": "string",
+    "orderId": "string",
+    "refundAmount": "decimal",
+    "refundType": "FULL|PARTIAL",
+    "status": "PENDING",
+    "createdAt": "timestamp"
+  }
+}</pre>
+        </div>
+
+        <h3>Phê duyệt hoàn tiền</h3>
+        <div class="endpoint">
+            <span class="method put">PUT</span>
+            <span class="path">/api/payments/refunds/{refundId}/approve</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request</div>
+            <pre>{
+  "approvedBy": "string" // Admin user ID
+}</pre>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Phê duyệt hoàn tiền thành công",
+  "data": {
+    "refundId": "string",
+    "status": "PROCESSING",
+    "vnpayRequestId": "string",
+    "approvedBy": "string",
+    "approvedAt": "timestamp"
+  }
+}</pre>
+        </div>
+
+        <h3>Other Refund Endpoints</h3>
+        <div class="endpoint">
+            <span class="method put">PUT</span>
+            <span class="path">/api/payments/refunds/{refundId}/reject</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request</div>
+            <pre>{
+  "rejectionReason": "string",
+  "rejectedBy": "string"
+}</pre>
+        </div>
+
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/payments/refunds/{refundId}</span>
+        </div>
+
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/payments/refunds</span>
+        </div>
+        <div class="query-params">
+            <strong>Query Parameters:</strong> paymentId, orderId, status, refundType, page, limit
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Lấy danh sách refunds thành công",
+  "data": {
+    "refunds": [
+      {
+        "id": "string",
+        "refundReference": "string",
+        "paymentId": "string",
+        "orderId": "string",
+        "orderNumber": "string",
+        "customerName": "string",
+        "refundAmount": "decimal",
+        "refundType": "FULL|PARTIAL",
+        "refundReason": "string",
+        "status": "PENDING|PROCESSING|COMPLETED|FAILED|CANCELLED",
+        "vnpayRequestId": "string",
+        "vnpayResponseCode": "string",
+        "requestedBy": "string",
+        "approvedBy": "string",
+        "createdAt": "timestamp",
+        "completedAt": "timestamp"
+      }
+    ],
+    "pagination": {
+      "currentPage": "number",
+      "totalPages": "number",
+      "totalItems": "number"
+    }
+  }
+}</pre>
+        </div>
+    </div>
+
+    <div class="section" id="analytics">
+        <h2>5. Analytics & Reporting</h2>
+        
+        <h3>Thống kê thanh toán theo ngày</h3>
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/payments/analytics/daily</span>
+        </div>
+        <div class="query-params">
+            <strong>Query Parameters:</strong> dateFrom, dateTo
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Lấy thống kê thành công",
+  "data": {
+    "analytics": [
+      {
+        "date": "date",
+        "totalPayments": "number",
+        "successfulPayments": "number",
+        "failedPayments": "number",
+        "cancelledPayments": "number",
+        "totalAmount": "decimal",
+        "successfulAmount": "decimal",
+        "totalRefunds": "number",
+        "refundAmount": "decimal",
+        "successRate": "decimal",
+        "averageProcessingTime": "number"
+      }
+    ]
+  }
+}</pre>
+        </div>
+
+        <h3>Thống kê tổng quan</h3>
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/payments/analytics/overview</span>
+        </div>
+        <div class="query-params">
+            <strong>Query Parameters:</strong> dateFrom, dateTo
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Lấy thống kê tổng quan thành công",
+  "data": {
+    "totalPayments": "number",
+    "successfulPayments": "number",
+    "failedPayments": "number",
+    "totalRevenue": "decimal",
+    "totalRefunds": "number",
+    "totalRefundAmount": "decimal",
+    "averageOrderValue": "decimal",
+    "successRate": "decimal",
+    "topBanks": [
+      {
+        "bankCode": "string",
+        "bankName": "string",
+        "transactionCount": "number",
+        "percentage": "decimal"
+      }
+    ],
+    "paymentTrends": [
+      {
+        "date": "date",
+        "amount": "decimal",
+        "count": "number"
+      }
+    ]
+  }
+}</pre>
+        </div>
+
+        <h3>Thống kê theo ngân hàng</h3>
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/payments/analytics/banks</span>
+        </div>
+    </div>
+
+    <div class="section" id="config-mgmt">
+        <h2>6. Configuration Management</h2>
+        
+        <h3>Lấy cấu hình SePay</h3>
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/payments/config/sepay</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Lấy cấu hình thành công",
+  "data": {
+    "configs": [
+      {
+        "configKey": "api_token",
+        "configValue": "string",
+        "description": "string",
+        "isEncrypted": false
+      },
+      {
+        "configKey": "webhook_secret",
+        "configValue": "string",
+        "description": "string",
+        "isEncrypted": false
+      }
+      // secret_key sẽ được masked
+    ]
+  }
+}</pre>
+        </div>
+
+        <h3>Cập nhật cấu hình SePay</h3>
+        <div class="endpoint">
+            <span class="method put">PUT</span>
+            <span class="path">/api/payments/config/sepay</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request</div>
+            <pre>{
+  "configs": [
+    {
+      "configKey": "api_token",
+      "configValue": "string"
+    },
+    {
+      "configKey": "webhook_secret",
+      "configValue": "string"
+    }
+  ]
+}</pre>
+        </div>
+        
+        <div class="config-section">
+            <h3>SePay API Rate Limits</h3>
+            <p>Giới hạn gọi API: <strong>2 requests/giây</strong>. Vượt quá sẽ trả HTTP 429 với header <code>x-sepay-userapi-retry-after</code> (số giây cần chờ).</p>
+            <div class="query-params"><a href="https://docs.sepay.vn/gioi-thieu-api.html">https://docs.sepay.vn/gioi-thieu-api.html</a></div>
+        </div>
+    </div>
+
+    <div class="section" id="ipn-logs">
+        <h2>7. IPN Logs & Debugging</h2>
+        
+        <h3>Lấy IPN logs</h3>
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/payments/ipn-logs</span>
+        </div>
+        <div class="query-params">
+            <strong>Query Parameters:</strong> paymentId, sepayOrderCode, processingStatus, dateFrom, dateTo, page, limit
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Lấy IPN logs thành công",
+  "data": {
+    "logs": [
+      {
+        "id": "number",
+        "sepayOrderCode": "string",
+        "paymentId": "string",
+        "sepayTransactionId": "string",
+        "sepayStatus": "RECEIVED|PROCESSING|PAID|FAILED",
+        "sepayAmount": "number",
+        "sepayBankCode": "string",
+        "signatureVerified": "boolean",
+        "processingStatus": "RECEIVED|PROCESSING|PROCESSED|FAILED",
+        "processingResult": "string",
+        "processingMessage": "string",
+        "errorDetails": "string",
+        "clientIp": "string",
+        "receivedAt": "timestamp",
+        "processedAt": "timestamp"
+      }
+    ],
+    "pagination": {
+      "currentPage": "number",
+      "totalPages": "number",
+      "totalItems": "number"
+    }
+  }
+}</pre>
+        </div>
+
+        <h3>Lấy chi tiết IPN log</h3>
+        <div class="endpoint">
+            <span class="method get">GET</span>
+            <span class="path">/api/payments/ipn-logs/{ipnLogId}</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Response</div>
+            <pre>{
+  "status": "100",
+  "description": "Lấy chi tiết IPN log thành công",
+  "data": {
+    "id": "number",
+        "sepayOrderCode": "string",
+    "paymentId": "string",
+        "rawPayload": {}, // Full JSON từ SePay
+        "signatureVerified": "boolean",
+    "processingStatus": "string",
+    "errorDetails": "string",
+    "receivedAt": "timestamp",
+    "processedAt": "timestamp"
+  }
+}</pre>
+        </div>
+    </div>
+
+    <div class="section" id="webhooks">
+        <h2>8. Webhook Endpoints (Internal)</h2>
+        
+        <h3>Order Service webhook (khi order được tạo)</h3>
+        <div class="endpoint">
+            <span class="method post">POST</span>
+            <span class="path">/api/payments/webhooks/order-created</span>
+        </div>
+        <div class="json-block">
+            <div class="comment">// Request từ Order Service</div>
+            <pre>{
+  "orderId": "string",
+  "orderNumber": "string",
+  "customerInfo": {
+    "userId": "string",
+    "email

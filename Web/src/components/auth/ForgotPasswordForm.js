@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import RippleButton from '../common/RippleButton';
 import '../../styles/auth/ForgotPasswordForm.css';
 
 function ForgotPasswordForm({ onClose, onSwitchToLogin }) {
@@ -17,13 +18,13 @@ function ForgotPasswordForm({ onClose, onSwitchToLogin }) {
           />
         </div>
 
-       <button 
+       <RippleButton 
   type="button" 
   className="submit-btn" 
   onClick={() => {}}
->
+        >
   Tiếp tục
-</button>
+</RippleButton>
       </div>
     </div>
   );

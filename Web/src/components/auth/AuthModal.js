@@ -7,13 +7,13 @@ import '../../styles/auth/AuthModal.css';
 function AuthModal({ isOpen, onClose, initialMode = 'login' }) {
   const [currentMode, setCurrentMode] = useState(initialMode);
 
-  // Reset về initialMode khi modal mở
   useEffect(() => {
     if (isOpen) {
       setCurrentMode(initialMode);
     }
   }, [isOpen, initialMode]);
 
+  
   if (!isOpen) return null;
 
   const switchToLogin = () => setCurrentMode('login');
@@ -57,6 +57,7 @@ function AuthModal({ isOpen, onClose, initialMode = 'login' }) {
             </div>
           )}
         </div>
+
 
         {/* Form Content */}
         {currentMode === 'login' && (

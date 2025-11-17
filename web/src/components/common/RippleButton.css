@@ -1,0 +1,64 @@
+/* Ripple Button Base */
+.ripple-button {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ripple-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Ripple Container */
+.ripple-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Ripple Effect */
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.6);
+  transform: scale(0);
+  animation: ripple-animation 0.6s ease-out;
+  pointer-events: none;
+}
+
+@keyframes ripple-animation {
+  0% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+/* Dark ripple variant for light buttons */
+.ripple-button.ripple-dark .ripple {
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+/* Green ripple variant */
+.ripple-button.ripple-green .ripple {
+  background-color: rgba(82, 196, 26, 0.4);
+}
+
+/* Subtle ripple for outline buttons */
+.ripple-button.ripple-subtle .ripple {
+  background-color: rgba(82, 196, 26, 0.15);
+}
+
+

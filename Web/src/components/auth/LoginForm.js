@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import RippleButton from '../common/RippleButton';
 import '../../styles/auth/LoginForm.css';
 
 function LoginForm({ onClose, onSwitchToRegister, onSwitchToForgotPassword }) {
@@ -45,13 +46,13 @@ function LoginForm({ onClose, onSwitchToRegister, onSwitchToForgotPassword }) {
        
 
 
-<button 
+<RippleButton 
   type="button" 
   className="submit-btn" 
-  onClick={() => {}} // ← THÊM onClick rỗng
+  onClick={() => {}}
 >
   Tiếp tục
-</button>
+</RippleButton>
     
 
 
@@ -68,10 +69,10 @@ function LoginForm({ onClose, onSwitchToRegister, onSwitchToForgotPassword }) {
       </div>
 
       {/* Google Login */}
-      <button type="button" className="google-btn" onClick={handleGoogleLogin}>
+      <RippleButton type="button" className="google-btn ripple-dark" onClick={handleGoogleLogin}>
         <div className="google-icon">G</div>
         Sign in with Google
-      </button>
+      </RippleButton>
     </div>
   );
 }

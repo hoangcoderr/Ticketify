@@ -1,0 +1,164 @@
+package com.ticketify.event.controller;
+
+import com.ticketify.event.dto.request.EventRequest;
+import com.ticketify.event.dto.request.EventUpdateRequest;
+import com.ticketify.event.dto.response.*;
+import com.ticketify.event.entity.EventEntity;
+import com.ticketify.event.service.EventService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+@RestController
+@RequestMapping("/api/events")
+@RequiredArgsConstructor
+public class EventController {
+
+    private final EventService eventService;
+
+    @GetMapping   ("/getById/{eventId}")
+    public ResponseEntity<BaseResponse<EventInfoResponse>> getById(@PathVariable String eventId) {
+        return ResponseFactory.ok(eventService.getEventInfoById(eventId));
+    }
+
+    @GetMapping
+    public ResponseEntity<BaseResponse<EventsListResponse>> getEvents(
+            @RequestParam(required = false) String categoryId,
+            @RequestParam(required = false) String venueId,
+            @RequestParam(required = false) String organizerId,
+            @RequestParam(required = false) EventEntity.EventStatus status,
+            @RequestParam(required = false) String province,
+            @RequestParam(required = false) String district,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int limit) {
+        
+        if (limit > 100) limit = 100; // Cap limit at 100
+        
+        Pageable pageable = PageRequest.of(page - 1, limit); // Convert to 0-based page
+        
+        EventsListResponse events = eventService.listEvents(
+                categoryId, venueId, organizerId, status, province, district, pageable);
+        
+        return ResponseFactory.ok(events);
+    }
+
+    @PostMapping(consumes = {"multipart/form-data"}) // Đổi kiểu content-type
+    public ResponseEntity<BaseResponse<EventCreateResponse>> createEvent(
+            @Valid @RequestPart("eventData") EventRequest request, // Phần JSON
+            @RequestPart("mainImage") MultipartFile mainImageFile // Phần file ảnh
+    ) {
+        EventCreateResponse event = eventService.createEvent(request, mainImageFile);
+        return ResponseFactory.ok(event);
+    }
+
+    @GetMapping("/{eventId}")
+    public ResponseEntity<BaseResponse<EventDetailResponse>> getEvent(@PathVariable String eventId) {
+        EventDetailResponse event = eventService.getEventById(eventId);
+        return ResponseFactory.ok(event);
+    }
+
+    @PutMapping("/{eventId}")
+    public ResponseEntity<BaseResponse<EventDetailResponse>> updateEvent(
+            @PathVariable String eventId, 
+            @Valid @RequestBody EventUpdateRequest request) {
+        EventDetailResponse event = eventService.updateEvent(eventId, request);
+        return ResponseFactory.ok(event);
+    }
+
+    @DeleteMapping("/{eventId}")
+    public ResponseEntity<BaseResponse<Object>> deleteEvent(@PathVariable String eventId) {
+        eventService.deleteEvent(eventId);
+        return ResponseFactory.ok(null);
+    }
+
+    // Search and filter endpoints
+    
+    /**
+     * Search events with keyword and filters
+     * GET /api/events/search
+     */
+    @GetMapping("/search")
+    public ResponseEntity<BaseResponse<EventsListResponse>> searchEvents(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String categoryId,
+            @RequestParam(required = false) String province,
+            @RequestParam(required = false) String district,
+            @RequestParam(required = false) EventEntity.EventStatus status,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int limit) {
+        
+        if (limit > 100) limit = 100; // Cap limit at 100
+        
+        Pageable pageable = PageRequest.of(page - 1, limit);
+        
+        EventsListResponse events = eventService.searchEvents(
+                q, categoryId, province, district, status, startDate, endDate, pageable);
+        
+        return ResponseFactory.ok(events);
+    }
+
+    /**
+     * Get events by location
+     * GET /api/events/by-location
+     */
+    @GetMapping("/by-location")
+    public ResponseEntity<BaseResponse<EventsListResponse>> getEventsByLocation(
+            @RequestParam(required = false) String province,
+            @RequestParam(required = false) String district,
+            @RequestParam(required = false) String ward,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int limit) {
+        
+        if (limit > 100) limit = 100;
+        
+        Pageable pageable = PageRequest.of(page - 1, limit);
+        
+        EventsListResponse events = eventService.getEventsByLocation(province, district, ward, pageable);
+        
+        return ResponseFactory.ok(events);
+    }
+
+    /**
+     * Get events by organizer
+     * GET /api/events/by-organizer/{organizerId}
+     */
+    @GetMapping("/by-organizer/{organizerId}")
+    public ResponseEntity<BaseResponse<EventsListResponse>> getEventsByOrganizer(
+            @PathVariable String organizerId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int limit) {
+        
+        if (limit > 100) limit = 100;
+        
+        Pageable pageable = PageRequest.of(page - 1, limit);
+        
+        EventsListResponse events = eventService.getEventsByOrganizer(organizerId, pageable);
+        
+        return ResponseFactory.ok(events);
+    }
+
+    /**
+     * Get events by category
+     * GET /api/events/by-category/{categoryId}
+     */
+    @GetMapping("/by-category/{categoryId}")
+    public ResponseEntity<BaseResponse<EventsListResponse>> getEventsByCategory(
+            @PathVariable String categoryId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int limit) {
+        
+        if (limit > 100) limit = 100;
+        
+        Pageable pageable = PageRequest.of(page - 1, limit);
+        
+        EventsListResponse events = eventService.getEventsByCategory(categoryId, pageable);
+        
+        return ResponseFactory.ok(events);
+    }
+}

@@ -1,35 +1,32 @@
 .register-form-container {
-  padding: 2rem;
+  padding: 32px;
   background: white;
-  /* Ẩn scroll bar cho container */
-  -webkit-scrollbar: {
-    display: none;
-  }
-  scrollbar-width: none;
-  -ms-overflow-style: none;
 }
 
 /* Google Button */
 .google-btn {
   width: 100%;
-  padding: 12px;
+  padding: 13px;
   background: #4285f4;
   color: white;
   border: none;
   border-radius: 8px;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  transition: all 0.3s ease;
-  margin-bottom: 1rem;
+  transition: all 0.2s ease;
+  margin-bottom: 20px;
+  font-family: inherit;
 }
 
 .google-btn:hover {
   background: #3367d6;
   transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(66, 133, 244, 0.3);
 }
 
 .google-icon {
@@ -41,57 +38,64 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  font-size: 14px;
+  font-weight: 700;
+  font-size: 13px;
 }
 
 .divider {
   text-align: center;
-  color: #999;
-  margin: 1rem 0;
+  color: #bfbfbf;
+  margin: 20px 0;
   font-size: 14px;
+  font-weight: 500;
 }
 
 /* Form */
 .register-form {
-  margin-bottom: 1.5rem;
+  margin-bottom: 24px;
 }
 
 .input-group {
   position: relative;
-  margin-bottom: 1rem;
+  margin-bottom: 16px;
 }
 
 .input-group input {
   width: 100%;
-  padding: 15px 45px 15px 15px;
-  border: 2px solid #e0e0e0;
+  padding: 14px 45px 14px 16px;
+  border: 2px solid #e8e8e8;
   border-radius: 8px;
-  font-size: 16px;
-  transition: all 0.3s ease;
+  font-size: 15px;
+  transition: all 0.2s ease;
   box-sizing: border-box;
+  font-family: inherit;
 }
 
 .input-group input:focus {
   outline: none;
   border-color: #52c41a;
-  box-shadow: 0 0 0 3px rgba(82, 196, 26, 0.1);
+  box-shadow: 0 0 0 3px rgba(82, 196, 26, 0.08);
 }
 
 .input-group input::placeholder {
-  color: #999;
+  color: #bfbfbf;
 }
 
 .toggle-password {
   position: absolute;
-  right: 15px;
+  right: 16px;
   top: 50%;
   transform: translateY(-50%);
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 16px;
+  font-size: 18px;
   padding: 0;
+  transition: all 0.2s;
+}
+
+.toggle-password:hover {
+  transform: translateY(-50%) scale(1.1);
 }
 
 /* Password Requirements */
@@ -99,87 +103,97 @@
   background: #fff2f0;
   border: 1px solid #ffccc7;
   border-radius: 8px;
-  padding: 1rem;
-  margin-bottom: 1rem;
+  padding: 14px 16px;
+  margin-bottom: 20px;
 }
 
 .requirement-title {
   color: #ff4d4f;
-  font-weight: bold;
-  margin-bottom: 0.5rem;
+  font-weight: 600;
+  margin-bottom: 10px;
   font-size: 14px;
 }
 
 .requirement-item {
   color: #ff4d4f;
   font-size: 13px;
-  margin-bottom: 0.3rem;
+  margin-bottom: 6px;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.requirement-item:last-child {
+  margin-bottom: 0;
 }
 
 .requirement-item.valid {
   color: #52c41a;
 }
 
-.requirement-item.valid::before {
-  content: "✅";
-}
-
 .submit-btn {
   width: 100%;
-  padding: 15px;
+  padding: 14px;
   background: #d9d9d9;
-  color: #999;
+  color: #bfbfbf;
   border: none;
   border-radius: 8px;
   font-size: 16px;
-  font-weight: bold;
+  font-weight: 600;
   cursor: not-allowed;
-  transition: all 0.3s ease;
-  margin-bottom: 1rem;
+  transition: all 0.2s ease;
+  font-family: inherit;
 }
 
 .submit-btn.active {
-  background: linear-gradient(45deg, #52c41a, #389e0d);
+  background: linear-gradient(135deg, #52c41a, #389e0d);
   color: white;
   cursor: pointer;
 }
 
 .submit-btn.active:hover {
   transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(82, 196, 26, 0.3);
+  box-shadow: 0 6px 20px rgba(82, 196, 26, 0.35);
+}
+
+.submit-btn.active:active {
+  transform: translateY(0);
 }
 
 /* Links */
 .form-links {
   text-align: center;
   font-size: 14px;
+  color: #595959;
+  margin-top: 20px;
 }
 
 .login-link {
   color: #52c41a;
   cursor: pointer;
-  font-weight: bold;
+  font-weight: 600;
+  transition: all 0.2s;
 }
 
 .login-link:hover {
+  color: #389e0d;
   text-decoration: underline;
 }
 
 /* Responsive */
 @media (max-width: 480px) {
   .register-form-container {
-    padding: 1.5rem;
+    padding: 24px;
   }
   
   .input-group input {
-    padding: 12px 40px 12px 12px;
+    padding: 12px 40px 12px 14px;
+    font-size: 14px;
   }
   
   .password-requirements {
-    padding: 0.8rem;
+    padding: 12px 14px;
   }
   
   .requirement-item {

@@ -1,0 +1,20 @@
+package com.ticketify.notification.constant;
+
+public enum TemplateType {
+    ORDER_CONFIRMATION,
+    ORDER_CANCELLED,
+    ORDER_FAILED,
+    PAYMENT_SUCCESS,
+    PAYMENT_FAILED,
+    EVENT_REMINDER,
+    WELCOME,
+    REFUND_SUCCESS,
+    REFUND_FAILED,
+    EVENT_CANCELLED,
+    EVENT_UPDATED,
+    PASSWORD_RESET,
+    EMAIL_VERIFICATION,
+    BOOKING_EXPIRED,
+    PROMOTIONAL,
+    NEWSLETTER
+}
