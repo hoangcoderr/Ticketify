@@ -330,9 +330,29 @@ public class EventServiceImpl implements EventService {
             ));
         }
 
-        // TODO: Set images and sessions when those entities are implemented
-        response.setImages(new ArrayList<>());
-        response.setSessions(new ArrayList<>());
+        List<EventImageEntity> images = eventImageRepository.findByEventIdOrderByUploadedAtDesc(event.getId());
+        List<EventDetailResponse.ImageInfo> imageInfos = images.stream()
+                .map(img -> new EventDetailResponse.ImageInfo(
+                        img.getId(),
+                        img.getImageUrl(),
+                        img.getUploadedAt()
+                )).collect(Collectors.toList());
+        response.setImages(imageInfos);
+
+
+        List<EventSessionEntity> sessions = eventSessionRepository.findByEventIdOrderByStartDatetimeAsc(event.getId());
+        List<EventDetailResponse.SessionInfo> sessionInfos = sessions.stream()
+                .map(s -> new EventDetailResponse.SessionInfo(
+                        s.getId(),
+                        s.getSessionName(),
+                        s.getStartDatetime(),
+                        s.getEndDatetime(),
+                        s.getSaleStartDatetime(),
+                        s.getSaleEndDatetime(),
+                        s.getCreatedAt(),
+                        s.getUpdatedAt()
+                )).collect(Collectors.toList());
+        response.setSessions(sessionInfos);
 
         return response;
     }

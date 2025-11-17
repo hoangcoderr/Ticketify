@@ -104,28 +104,7 @@ function RegisterForm({ onClose, onSwitchToLogin }) {
           <p className="text-sm text-red-400">{error}</p>
         </div>
       )}
-
-      {/* Google Button */}
-      <RippleButton
-        className="w-full py-3.5 bg-white hover:bg-gray-100 text-gray-800 font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-3"
-        onClick={handleGoogleSignup}
-      >
-        <Chrome className="w-5 h-5 text-red-500" />
-        <span>Đăng ký với Google</span>
-      </RippleButton>
-
-      {/* Divider */}
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-gray-700"></div>
-        </div>
-        <div className="relative flex justify-center text-sm">
-          <span className="px-4 bg-gradient-to-br from-gray-900 via-gray-800 to-black text-gray-500">
-            Hoặc đăng ký với email
-          </span>
-        </div>
-      </div>
-
+      
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Email Input */}

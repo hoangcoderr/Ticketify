@@ -89,36 +89,40 @@ public class OAuth2ServiceImpl implements OAuth2Service {
             Optional<UserEntity> existingUser = userRepository.findByGoogleId(googleUser.getSub());
 
             if (existingUser.isPresent()) {
-                // User exists by Google ID
+                // Case 1: found by Google ID
                 user = existingUser.get();
-                log.info("Existing user found by Google ID: {}", user.getEmail());
-
-                // Update profile if needed
                 updateUserProfile(user, googleUser);
-
             } else {
-                // Check if user exists by email
+                // Case 2: found by email
                 existingUser = userRepository.findByEmail(googleUser.getEmail());
-
                 if (existingUser.isPresent()) {
-                    // User exists by email, link Google account
                     user = existingUser.get();
-                    user.setGoogleId(googleUser.getSub());
-                    user.setOauthProvider("GOOGLE");
+                    boolean updated = false;
 
-                    // Update profile
-                    updateUserProfile(user, googleUser);
+                    if (user.getGoogleId() == null) {
+                        user.setGoogleId(googleUser.getSub());
+                        user.setOauthProvider("GOOGLE");
+                        updated = true;
+                    }
+
+                    if (updateUserProfile(user, googleUser)) { // đổi trả về boolean
+                        updated = true;
+                    }
+
+                    if (updated) {
+                        userRepository.save(user);
+                    }
 
                     log.info("Linked Google account to existing user: {}", user.getEmail());
                 } else {
-                    // Create new user
+                    // Case 3: create new user
                     user = createGoogleUser(googleUser);
                     isNewUser = true;
+                    userRepository.save(user);
                     log.info("Created new user from Google: {}", user.getEmail());
                 }
-
-                user = userRepository.save(user);
             }
+
 
             // 3. Generate JWT token
             CustomUserDetails userDetails = new CustomUserDetails(user);
@@ -213,9 +217,8 @@ public class OAuth2ServiceImpl implements OAuth2Service {
         return newUser;
     }
 
-    private void updateUserProfile(UserEntity user, GoogleUserInfo googleUser) {
+    private boolean updateUserProfile(UserEntity user, GoogleUserInfo googleUser) {
         boolean updated = false;
-
         if (googleUser.getName() != null && !googleUser.getName().equals(user.getFullName())) {
             user.setFullName(googleUser.getName());
             updated = true;
@@ -224,9 +227,6 @@ public class OAuth2ServiceImpl implements OAuth2Service {
             user.setProfilePicture(googleUser.getPicture());
             updated = true;
         }
-
-        if (updated) {
-            log.info("Updated profile for user: {}", user.getEmail());
-        }
+        return updated;
     }
 }

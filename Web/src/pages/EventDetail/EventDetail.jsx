@@ -18,25 +18,25 @@ const getImageUrl = (imagePath) => {
   if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
     return imagePath;
   }
-  
+
   const apiBase = APP_CONFIG.API_BASE_URL || "";
-  
+
   // If imagePath is a relative path starting with /uploads/, serve via event-service directly in dev
   // or via gateway in production
   if (imagePath.startsWith("/uploads")) {
     // In dev mode, connect directly to event-service (port 8081)
     // In production, use gateway
-    const eventOrigin = apiBase.includes("localhost:8000") 
-      ? "http://localhost:8081"  // Direct to event-service in dev
-      : apiBase.replace(/\/api\/?$/, ""); // Gateway in production
+    const eventOrigin = apiBase.includes("localhost:8000")
+        ? "http://localhost:8081"  // Direct to event-service in dev
+        : apiBase.replace(/\/api\/?$/, ""); // Gateway in production
     return `${eventOrigin}${imagePath}`;
   } else if (imagePath.startsWith("uploads/")) {
-    const eventOrigin = apiBase.includes("localhost:8000") 
-      ? "http://localhost:8081"
-      : apiBase.replace(/\/api\/?$/, "");
+    const eventOrigin = apiBase.includes("localhost:8000")
+        ? "http://localhost:8081"
+        : apiBase.replace(/\/api\/?$/, "");
     return `${eventOrigin}/${imagePath}`;
   }
-  
+
   if (imagePath.startsWith('/')) {
     const baseUrl = apiBase.replace('/api', '');
     return `${baseUrl}${imagePath}`;
@@ -52,6 +52,7 @@ function EventDetail() {
   const [error, setError] = useState(null);
   const [recommendedEvents, setRecommendedEvents] = useState([]);
   const [showTicketModal, setShowTicketModal] = useState(false);
+  const [selectedSession, setSelectedSession] = useState(null);
 
   const handleEventClick = (event) => {
     navigate(`/event/${event.id}`);
@@ -62,8 +63,38 @@ function EventDetail() {
     window.scrollTo(0, 0);
   };
 
-  const handleBuyTicket = () => {
-    setShowTicketModal(true);
+  const handleSessionSelect = (session) => {
+    setSelectedSession(session);
+  };
+
+  const handleBuyTicket = async () => {
+    if (!selectedSession) {
+      // Optionally, show a toast or message to select a session first
+      console.warn("No session selected");
+      return;
+    }
+
+    try {
+      // Fetch ticket types for the selected session
+      const ticketTypes = await getTicketTypesByEvent(event.id, selectedSession.id);
+
+      const transformedTickets = ticketTypes.map(ticket => ({
+        id: ticket.id,
+        name: ticket.ticketName || ticket.name || "Vé",
+        description: ticket.ticketDescription || ticket.description || "",
+        price: parseFloat(ticket.price || 0),
+        available: (ticket.availableQuantity || 0) > 0,
+        benefits: ticket.benefits || []
+      }));
+
+      // Update event state with session-specific tickets
+      setEvent(prevEvent => ({ ...prevEvent, ticketCategories: transformedTickets }));
+      setShowTicketModal(true);
+
+    } catch (error) {
+      console.error("Error fetching ticket types for session:", error);
+      setError("Không thể tải thông tin vé cho suất diễn này.");
+    }
   };
 
   // Fetch event detail from API
@@ -81,52 +112,39 @@ function EventDetail() {
         // Call API to get event detail
         const response = await eventService.getEventDetail(id);
         console.log("[EventDetail] API Response:", response);
-        
+
         if (response && response.data) {
           const eventData = response.data;
           console.log("[EventDetail] Event Data:", eventData);
-          
-          // Fetch ticket types to calculate price
-          let ticketTypes = [];
-          let minPrice = 0;
-          let isFree = false;
-          try {
-            ticketTypes = await getTicketTypesByEvent(id);
-            console.log("[EventDetail] Ticket Types:", ticketTypes);
-            
-            if (ticketTypes && ticketTypes.length > 0) {
-              // Find minimum price (price is BigDecimal, convert to number)
-              const prices = ticketTypes
-                .map(t => {
-                  const price = t.price;
-                  if (price == null) return null;
-                  // Handle BigDecimal or number
-                  return typeof price === 'number' ? price : parseFloat(price);
-                })
-                .filter(p => p != null && !isNaN(p) && p > 0);
-              
-              if (prices.length > 0) {
-                minPrice = Math.min(...prices);
-                isFree = minPrice === 0;
-              } else {
-                isFree = true;
-              }
-            } else {
-              isFree = true;
+
+          // Determine initial price range from all tickets (optional, can be simplified)
+            let minPrice = 0;
+            let isFree = true; // Assume free until prices are found
+            let allTicketTypes = []; // Define here for later use
+            try {
+                allTicketTypes = await getTicketTypesByEvent(id);
+                if (allTicketTypes && allTicketTypes.length > 0) {
+                    const prices = allTicketTypes
+                        .map(t => parseFloat(t.price))
+                        .filter(p => !isNaN(p) && p > 0);
+
+                    if (prices.length > 0) {
+                        minPrice = Math.min(...prices);
+                        isFree = false;
+                    }
+                }
+            } catch (priceError) {
+                console.warn("[EventDetail] Could not pre-fetch ticket prices:", priceError);
             }
-          } catch (ticketError) {
-            console.warn("[EventDetail] Could not fetch ticket types:", ticketError);
-            // Continue without ticket types
-          }
-          
+
           // Process sessions for date/time
           const sessions = eventData.sessions || [];
           console.log("[EventDetail] Sessions:", sessions);
           console.log("[EventDetail] Sessions length:", sessions.length);
-          
+
           let dateStr = "";
           let timeStr = "";
-          
+
           if (sessions && sessions.length > 0) {
             try {
               // Sort sessions by startDatetime
@@ -135,23 +153,23 @@ function EventDetail() {
                 const dateB = new Date(b.startDatetime || b.startDatetime);
                 return dateA - dateB;
               });
-              
+
               console.log("[EventDetail] Sorted sessions:", sortedSessions);
-              
+
               const firstSession = sortedSessions[0];
               const lastSession = sortedSessions[sortedSessions.length - 1];
-              
+
               console.log("[EventDetail] First session:", firstSession);
               console.log("[EventDetail] Last session:", lastSession);
-              
+
               if (firstSession && firstSession.startDatetime && lastSession && lastSession.endDatetime) {
                 // Date: from first session start date to last session end date
                 const startDate = new Date(firstSession.startDatetime);
                 const endDate = new Date(lastSession.endDatetime);
-                
+
                 console.log("[EventDetail] Start date:", startDate);
                 console.log("[EventDetail] End date:", endDate);
-                
+
                 // Check if dates are valid
                 if (!isNaN(startDate.getTime()) && !isNaN(endDate.getTime())) {
                   if (startDate.toDateString() === endDate.toDateString()) {
@@ -173,7 +191,7 @@ function EventDetail() {
                       year: 'numeric'
                     })}`;
                   }
-                  
+
                   // Time: from first session start time to last session end time
                   timeStr = `${startDate.toLocaleTimeString('vi-VN', {
                     hour: '2-digit',
@@ -182,7 +200,7 @@ function EventDetail() {
                     hour: '2-digit',
                     minute: '2-digit'
                   })}`;
-                  
+
                   console.log("[EventDetail] Date string:", dateStr);
                   console.log("[EventDetail] Time string:", timeStr);
                 } else {
@@ -197,14 +215,14 @@ function EventDetail() {
           } else {
             console.warn("[EventDetail] No sessions found");
           }
-          
+
           // Transform ticket types to ticketCategories format
-          const ticketCategories = ticketTypes.map(ticket => {
+          const ticketCategories = allTicketTypes.map(ticket => {
             const price = ticket.price;
-            const priceNum = price != null 
-              ? (typeof price === 'number' ? price : parseFloat(price))
-              : 0;
-            
+            const priceNum = price != null
+                ? (typeof price === 'number' ? price : parseFloat(price))
+                : 0;
+
             return {
               id: ticket.id,
               name: ticket.ticketName || ticket.name || "Vé",
@@ -214,12 +232,7 @@ function EventDetail() {
               benefits: ticket.benefits || []
             };
           });
-          
-          // Transform API response to match frontend format
-          const imageUrl = getImageUrl(eventData.mainImageUrl);
-          console.log("[EventDetail] MainImageUrl from API:", eventData.mainImageUrl);
-          console.log("[EventDetail] Processed image URL:", imageUrl);
-          
+
           const transformedEvent = {
             id: eventData.id,
             title: eventData.title,
@@ -231,14 +244,14 @@ function EventDetail() {
             venue: eventData.venue,
             organizer: eventData.organizer,
             location: eventData.venue?.fullAddress || eventData.venue?.name || "",
-            image: imageUrl || getImageUrl(eventData.images?.[0]?.imageUrl) || "/placeholder-event.jpg",
+            image: getImageUrl(eventData.mainImageUrl) || "/placeholder-event.jpg",
             mainImageUrl: eventData.mainImageUrl,
             price: minPrice,
             isFree: isFree,
             status: eventData.status,
-            sessions: sessions,
+            sessions: eventData.sessions || [],
             images: eventData.images || [],
-            ticketCategories: ticketCategories,
+            ticketCategories: [], // Initially empty, fetched on session selection
             sponsors: [], // Not in API response
             date: dateStr,
             time: timeStr,
@@ -246,9 +259,14 @@ function EventDetail() {
             updatedAt: eventData.updatedAt,
             publishedAt: eventData.publishedAt,
           };
-          
+
           setEvent(transformedEvent);
-          
+          // Auto-select the first session if it exists
+          if (transformedEvent.sessions.length > 0) {
+            const sortedSessions = [...transformedEvent.sessions].sort((a, b) => new Date(a.startDatetime) - new Date(b.startDatetime));
+            setSelectedSession(sortedSessions[0]);
+          }
+
           // Get recommended events (exclude current) - TODO: Replace with API call
           const recommended = getRecommendedEvents(id, 8);
           setRecommendedEvents(recommended);
@@ -273,114 +291,124 @@ function EventDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black flex flex-col items-center justify-center font-['Inter',sans-serif]">
-        <div className="w-16 h-16 mb-4 border-4 border-gray-800 rounded-full border-t-green-500 animate-spin"></div>
-        <p className="text-lg text-gray-500">Đang tải thông tin sự kiện...</p>
-      </div>
+        <div className="min-h-screen bg-black flex flex-col items-center justify-center font-['Inter',sans-serif]">
+          <div className="w-16 h-16 mb-4 border-4 border-gray-800 rounded-full border-t-green-500 animate-spin"></div>
+          <p className="text-lg text-gray-500">Đang tải thông tin sự kiện...</p>
+        </div>
     );
   }
 
   if (!loading && !event) {
     return (
-      <div className="pt-20 min-h-screen bg-black flex flex-col items-center justify-center p-8 font-['Inter',sans-serif]">
-        <div className="space-y-6 text-center">
-          <div className="inline-flex items-center justify-center w-20 h-20 mb-4 rounded-full bg-red-500/10">
-            <Ticket className="w-10 h-10 text-red-500" />
+        <div className="pt-20 min-h-screen bg-black flex flex-col items-center justify-center p-8 font-['Inter',sans-serif]">
+          <div className="space-y-6 text-center">
+            <div className="inline-flex items-center justify-center w-20 h-20 mb-4 rounded-full bg-red-500/10">
+              <Ticket className="w-10 h-10 text-red-500" />
+            </div>
+            <h2 className="text-3xl font-bold text-white">
+              Sự kiện không tồn tại
+            </h2>
+            <p className="text-gray-400">
+              {error || "Rất tiếc, chúng tôi không tìm thấy sự kiện bạn đang tìm kiếm."}
+            </p>
+            <RippleButton
+                onClick={() => navigate("/")}
+                className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-white transition-all duration-300 shadow-lg bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-600 rounded-xl shadow-green-500/30"
+            >
+              Quay lại trang chủ
+            </RippleButton>
           </div>
-          <h2 className="text-3xl font-bold text-white">
-            Sự kiện không tồn tại
-          </h2>
-          <p className="text-gray-400">
-            {error || "Rất tiếc, chúng tôi không tìm thấy sự kiện bạn đang tìm kiếm."}
-          </p>
-          <RippleButton
-            onClick={() => navigate("/")}
-            className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-white transition-all duration-300 shadow-lg bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-600 rounded-xl shadow-green-500/30"
-          >
-            Quay lại trang chủ
-          </RippleButton>
         </div>
-      </div>
     );
   }
 
   return (
-    <>
-      <div className="relative z-10 pt-20 min-h-screen font-['Inter',sans-serif]">
-        {/* Hero Section with Header */}
-        <div className="relative border-b bg-black/60 border-gray-800/30 backdrop-blur-md">
-          <div className="px-4 py-6 mx-auto max-w-7xl sm:px-6 lg:px-8">
-            {/* Header Actions */}
-            <EventDetailHeader />
+      <>
+        <div className="relative z-10 pt-20 min-h-screen font-['Inter',sans-serif]">
+          {/* Hero Section with Header */}
+          <div className="relative border-b bg-black/60 border-gray-800/30 backdrop-blur-md">
+            <div className="px-4 py-6 mx-auto max-w-7xl sm:px-6 lg:px-8">
+              {/* Header Actions */}
+              <EventDetailHeader />
 
-            {/* Main Content Grid */}
-            <div className="grid lg:grid-cols-[1fr,2fr] gap-6">
-              {/* Left - Poster & CTA */}
-              <div className="space-y-4 lg:sticky lg:top-6">
-                {/* Poster */}
-                <div className="relative group">
-                  <div className="aspect-[3/4] rounded-xl overflow-hidden border border-gray-800/40 shadow-2xl shadow-black/60">
-                    <img
-                      src={event.image || event.mainImageUrl || "/placeholder-event.jpg"}
-                      alt={event.title}
-                      className="object-cover w-full h-full transition-transform duration-500 transform group-hover:scale-105"
-                      onError={(e) => {
-                        console.error("[EventDetail] Image load error:", e.target.src);
-                        e.target.src = "/placeholder-event.jpg";
-                      }}
-                    />
-                    <div className="absolute inset-0 transition-opacity duration-300 opacity-0 bg-gradient-to-t from-black/80 via-transparent to-transparent group-hover:opacity-100"></div>
-                  </div>
-                </div>
-
-                {/* CTA Card */}
-                <div className="p-4 border shadow-lg bg-black/70 backdrop-blur-md border-green-500/30 rounded-xl shadow-green-500/10">
-                  <div className="flex items-end justify-between mb-4">
-                    <div>
-                      <p className="mb-1 text-xs text-gray-400">
-                        {event.isFree ? "Giá vé" : "Giá vé từ"}
-                      </p>
-                      <p className="text-2xl font-bold text-green-500">
-                        {event.isFree ? "Miễn phí" : `${event.price.toLocaleString('vi-VN')}₫`}
-                      </p>
+              {/* Main Content Grid */}
+              <div className="grid lg:grid-cols-[1fr,2fr] gap-6">
+                {/* Left - Poster & CTA */}
+                <div className="space-y-4 lg:sticky lg:top-6">
+                  {/* Poster */}
+                  <div className="relative group">
+                    <div className="aspect-[3/4] rounded-xl overflow-hidden border border-gray-800/40 shadow-2xl shadow-black/60">
+                      <img
+                          src={event.image || event.mainImageUrl || "/placeholder-event.jpg"}
+                          alt={event.title}
+                          className="object-cover w-full h-full transition-transform duration-500 transform group-hover:scale-105"
+                          onError={(e) => {
+                            console.error("[EventDetail] Image load error:", e.target.src);
+                            e.target.src = "/placeholder-event.jpg";
+                          }}
+                      />
+                      <div className="absolute inset-0 transition-opacity duration-300 opacity-0 bg-gradient-to-t from-black/80 via-transparent to-transparent group-hover:opacity-100"></div>
                     </div>
                   </div>
-                  <RippleButton
-                    className="w-full py-3.5 bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-600 text-white font-bold rounded-xl shadow-lg shadow-green-500/30 hover:shadow-green-500/50 transition-all duration-300 flex items-center justify-center gap-2"
-                    onClick={handleBuyTicket}
-                  >
-                    <Ticket className="w-5 h-5" />
-                    Mua vé ngay
-                  </RippleButton>
-                </div>
-              </div>
 
-              {/* Right - Event Details */}
-              <EventDetailsCard event={event} onBuyTicket={handleBuyTicket} />
+                  {/* CTA Card */}
+                  <div className="p-4 border shadow-lg bg-black/70 backdrop-blur-md border-green-500/30 rounded-xl shadow-green-500/10">
+                    <div className="flex items-end justify-between mb-4">
+                      <div>
+                        <p className="mb-1 text-xs text-gray-400">
+                          {event.isFree ? "Giá vé" : "Giá vé từ"}
+                        </p>
+                        <p className="text-2xl font-bold text-green-500">
+                          {event.isFree ? "Miễn phí" : `${event.price.toLocaleString('vi-VN')}₫`}
+                        </p>
+                      </div>
+                    </div>
+                    <RippleButton
+                        className={`w-full py-3.5 text-white font-bold rounded-xl shadow-lg transition-all duration-300 flex items-center justify-center gap-2 ${
+                            !selectedSession
+                                ? 'bg-gray-600 cursor-not-allowed'
+                                : 'bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-600 shadow-green-500/30 hover:shadow-green-500/50'
+                        }`}
+                        onClick={handleBuyTicket}
+                        disabled={!selectedSession}
+                    >
+                      <Ticket className="w-5 h-5" />
+                      {selectedSession ? 'Mua vé ngay' : 'Chọn suất diễn'}
+                    </RippleButton>
+                  </div>
+                </div>
+
+                {/* Right - Event Details */}
+                <EventDetailsCard
+                    event={event}
+                    onBuyTicket={handleBuyTicket}
+                    selectedSession={selectedSession}
+                    onSessionSelect={handleSessionSelect}
+                />
+              </div>
             </div>
           </div>
+
+          {/* Tabs Section */}
+          <EventTabs event={event} onBuyTicket={handleBuyTicket} />
+
+          {/* Recommended Events */}
+          <EventGrid
+              title="Có thể bạn cũng thích"
+              events={recommendedEvents}
+              onEventClick={handleEventClick}
+              showViewAll={true}
+              onViewAllClick={changeToSearchPage}
+          />
+
+          {/* Ticket Selection Modal */}
+          <TicketSelectionModal
+              isOpen={showTicketModal}
+              onClose={() => setShowTicketModal(false)}
+              event={event}
+          />
         </div>
-
-        {/* Tabs Section */}
-        <EventTabs event={event} onBuyTicket={handleBuyTicket} />
-
-        {/* Recommended Events */}
-        <EventGrid
-          title="Có thể bạn cũng thích"
-          events={recommendedEvents}
-          onEventClick={handleEventClick}
-          showViewAll={true}
-          onViewAllClick={changeToSearchPage}
-        />
-
-        {/* Ticket Selection Modal */}
-        <TicketSelectionModal
-          isOpen={showTicketModal}
-          onClose={() => setShowTicketModal(false)}
-          event={event}
-        />
-      </div>
-    </>
+      </>
   );
 }
 

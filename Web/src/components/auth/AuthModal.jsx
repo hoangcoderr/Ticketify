@@ -51,7 +51,7 @@ function AuthModal({ isOpen, onClose, initialMode = "login", onLoginSuccess }) {
       case "forgot-password":
         return "Nhập email để nhận liên kết đặt lại mật khẩu";
       default:
-        return "Chào mừng bạn quay lại với TicketBox";
+        return "Chào mừng bạn quay lại với Ticketify";
     }
   };
 

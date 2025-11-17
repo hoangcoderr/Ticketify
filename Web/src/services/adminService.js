@@ -29,7 +29,7 @@ export const getAllEvents = async (page = 0, size = 20) => {
     // Handle response structure: { status: "100", data: { events: [...], pagination: {...} } }
     let eventsArray = [];
     let pagination = null;
-    
+
     if (response.data) {
       // Check if data has events array directly
       if (Array.isArray(response.data)) {
@@ -88,9 +88,9 @@ export const getEventById = async (eventId) => {
     console.error("Error fetching event by id:", error);
     throw {
       message:
-        error?.message ||
-        error?.response?.data?.description ||
-        "Không thể lấy thông tin sự kiện. Vui lòng thử lại!",
+          error?.message ||
+          error?.response?.data?.description ||
+          "Không thể lấy thông tin sự kiện. Vui lòng thử lại!",
     };
   }
 };
@@ -103,7 +103,7 @@ export const getEventById = async (eventId) => {
 export const createEvent = async (eventData, mainImageFile) => {
   try {
     const formData = new FormData();
-    
+
     // Add event data as JSON string
     // Status is always DRAFT - backend will set it automatically
     formData.append("eventData", JSON.stringify({
@@ -114,7 +114,7 @@ export const createEvent = async (eventData, mainImageFile) => {
       organizerId: eventData.organizerId,
       confirmationMessage: eventData.confirmationMessage || "",
     }));
-    
+
     // Add main image if provided
     if (mainImageFile) {
       formData.append("mainImage", mainImageFile);
@@ -123,7 +123,7 @@ export const createEvent = async (eventData, mainImageFile) => {
     // Use fetch directly for FormData (don't use apiClient which sets Content-Type)
     const token = getToken();
     const url = `${APP_CONFIG.API_BASE_URL}${API_ENDPOINTS.EVENT_CREATE}`;
-    
+
     const response = await fetch(url, {
       method: "POST",
       headers: {
@@ -279,7 +279,7 @@ export const rejectEvent = async (eventId, rejectionReason) => {
 export const addEventImages = async (eventId, imageFiles) => {
   try {
     const formData = new FormData();
-    
+
     // Add multiple image files
     if (Array.isArray(imageFiles)) {
       imageFiles.forEach((file) => {
@@ -355,7 +355,7 @@ export const deleteEventImage = async (imageId) => {
 export const getCategories = async () => {
   try {
     const response = await apiClient.get(API_ENDPOINTS.CATEGORIES.GET_ALL);
-    
+
     console.log("[getCategories] Response:", response);
 
     // Handle different response formats
@@ -364,22 +364,22 @@ export const getCategories = async () => {
       if (response.status && response.status !== "100") {
         throw new Error(response?.description || "Không thể lấy danh sách category!");
       }
-      
+
       // If response has data.categories (nested structure)
       if (response.data && response.data.categories) {
         return Array.isArray(response.data.categories) ? response.data.categories : [];
       }
-      
+
       // If response has data field (direct array or object)
       if (response.data) {
         return Array.isArray(response.data) ? response.data : [];
       }
-      
+
       // If response is directly an array
       if (Array.isArray(response)) {
         return response;
       }
-      
+
       // If response is an object with content
       if (response.content && Array.isArray(response.content)) {
         return response.content;
@@ -402,7 +402,7 @@ export const getCategories = async () => {
 export const createCategory = async (categoryData) => {
   try {
     console.log("[createCategory] Request data:", categoryData);
-    
+
     const response = await apiClient.post(API_ENDPOINTS.CATEGORIES.CREATE, {
       name: categoryData.name,
       isActive: categoryData.isActive !== false, // Default true
@@ -416,12 +416,12 @@ export const createCategory = async (categoryData) => {
       if (response.status && response.status !== "100") {
         throw new Error(response?.description || "Không thể tạo category!");
       }
-      
+
       // Return the created category data
       if (response.data) {
         return response.data;
       }
-      
+
       // If response is the category object directly
       if (response.categoryId || response.id || response.name) {
         return response;
@@ -547,9 +547,9 @@ export const createVenue = async (venueData) => {
     console.error("Error creating venue:", error);
     throw {
       message:
-        error?.response?.data?.description ||
-        error?.message ||
-        "Không thể tạo venue. Vui lòng thử lại!",
+          error?.response?.data?.description ||
+          error?.message ||
+          "Không thể tạo venue. Vui lòng thử lại!",
     };
   }
 };
@@ -673,10 +673,10 @@ export const createSession = async (eventId, sessionData) => {
     return response.data;
   } catch (error) {
     console.error("Error creating session:", error);
-    
+
     // Extract detailed error message from response
     let errorMessage = "Không thể tạo session. Vui lòng thử lại!";
-    
+
     if (error?.response?.data) {
       const errorData = error.response.data;
       // Check for validation error details
@@ -691,7 +691,7 @@ export const createSession = async (eventId, sessionData) => {
     } else if (error?.message) {
       errorMessage = error.message;
     }
-    
+
     throw {
       message: errorMessage,
       response: error?.response,
@@ -847,12 +847,19 @@ export const getTicketType = async (ticketTypeId) => {
 };
 
 /**
- * Lấy ticket types theo event
- * API: GET /api/ticket-types/event/{eventId}
+ * Lấy ticket types theo event hoặc session
+ * API: GET /api/ticket-types/event/{eventId} HOẶC /api/ticket-types/session/{sessionId}
  */
-export const getTicketTypesByEvent = async (eventId) => {
+export const getTicketTypesByEvent = async (eventId, sessionId = null) => {
   try {
-    const response = await apiClient.get(API_ENDPOINTS.TICKET_TYPES.GET_BY_EVENT(eventId));
+    let response;
+    if (sessionId) {
+      // If sessionId is provided, fetch tickets for that specific session
+      response = await apiClient.get(API_ENDPOINTS.TICKET_TYPES.GET_BY_SESSION(sessionId));
+    } else {
+      // Otherwise, fetch all ticket types for the event
+      response = await apiClient.get(API_ENDPOINTS.TICKET_TYPES.GET_BY_EVENT(eventId));
+    }
 
     if (!response || response.status !== "100") {
       throw new Error(response?.description || "Không thể lấy danh sách loại vé!");
@@ -860,9 +867,10 @@ export const getTicketTypesByEvent = async (eventId) => {
 
     return response.data || [];
   } catch (error) {
-    console.error("Error fetching ticket types by event:", error);
+    const action = sessionId ? "session" : "event";
+    console.error(`Error fetching ticket types by ${action}:`, error);
     throw {
-      message: error.message || "Không thể lấy danh sách loại vé!",
+      message: `Không thể lấy danh sách loại vé cho ${action} này!`,
     };
   }
 };
@@ -921,10 +929,10 @@ export const createTicketType = async (ticketTypeData) => {
     console.error("Error creating ticket type:", error?.response?.data || error);
     throw {
       message:
-        error?.response?.data?.description ||
-        error?.response?.data?.message ||
-        error?.message ||
-        "Không thể tạo loại vé. Vui lòng thử lại!",
+          error?.response?.data?.description ||
+          error?.response?.data?.message ||
+          error?.message ||
+          "Không thể tạo loại vé. Vui lòng thử lại!",
     };
   }
 };
@@ -1466,19 +1474,19 @@ export const searchUsers = async (searchTerm = "", page = 0, size = 10) => {
     };
   } catch (error) {
     console.error("Error searching users:", error);
-    
+
     // Fallback to GET_ALL if search endpoint doesn't exist
     if (error.response && error.response.status === 404) {
       try {
         const allUsers = await getAllUsers();
         // Filter locally if API doesn't support search
         const filteredUsers = searchTerm
-          ? allUsers.filter((user) =>
-              user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-              user.fullName?.toLowerCase().includes(searchTerm.toLowerCase())
+            ? allUsers.filter((user) =>
+                user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                user.fullName?.toLowerCase().includes(searchTerm.toLowerCase())
             )
-          : allUsers;
-        
+            : allUsers;
+
         return {
           users: filteredUsers.map((user) => ({
             ...user,
@@ -1496,7 +1504,7 @@ export const searchUsers = async (searchTerm = "", page = 0, size = 10) => {
         };
       }
     }
-    
+
     throw {
       message: error.message || "Không thể tìm kiếm người dùng. Vui lòng thử lại!",
     };
