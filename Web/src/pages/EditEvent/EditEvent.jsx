@@ -954,17 +954,17 @@ const EditEvent = () => {
           ) : (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
               {eventImages.map((img) => {
-                const apiBase = APP_CONFIG.API_BASE_URL || "";
-                // Always go through API Gateway
-                const fileApiUrl = img.id ? `${apiBase}/events/images/${img.id}/file` : null;
-                let url = fileApiUrl || img.imageUrl || img.url;
-                // As fallback, prefix relative /uploads with event-service origin in dev
-                if (!fileApiUrl && typeof url === "string" && url.startsWith("/uploads")) {
-                  const eventOrigin =
-                    (apiBase.includes("localhost:8000") && "http://localhost:8081") ||
-                    apiBase.replace(/\/api\/?$/, "");
-                  url = `${eventOrigin}${url}`;
+                // All images are now served from Cloudinary CDN with absolute URLs
+                // Use imageUrl directly (it contains the Cloudinary URL)
+                let url = img.imageUrl || img.url;
+                
+                // For backward compatibility with old local paths (though all new images use Cloudinary)
+                if (url && !url.startsWith('http://') && !url.startsWith('https://')) {
+                  const apiBase = APP_CONFIG.API_BASE_URL || "";
+                  const baseUrl = apiBase.replace(/\/api\/?$/, "");
+                  url = `${baseUrl}${url.startsWith('/') ? url : '/' + url}`;
                 }
+                
                 const isCover = !!(eventDetail?.mainImageUrl && (img.imageUrl || img.url) && eventDetail.mainImageUrl === (img.imageUrl || img.url));
                 return (
                   <div key={img.id || url} className="group relative overflow-hidden rounded-lg border border-white/10 bg-gray-900/50">

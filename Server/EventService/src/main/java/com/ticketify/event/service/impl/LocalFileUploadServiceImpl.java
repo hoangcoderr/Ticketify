@@ -18,9 +18,10 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Service
-@Primary
+// @Primary - Removed: Now using Cloudinary as primary storage
 @RequiredArgsConstructor
 @Slf4j
+@Deprecated // This service is deprecated. Use CloudinaryUploadServiceImpl instead
 public class LocalFileUploadServiceImpl implements FileUploadService {
 
     @Value("${file.upload.dir:uploads}")
@@ -30,6 +31,7 @@ public class LocalFileUploadServiceImpl implements FileUploadService {
     private String publicBase;
 
     @Override
+    @Deprecated
     public String uploadFile(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new FileUploadException("File rỗng, không thể upload.");
@@ -70,6 +72,15 @@ public class LocalFileUploadServiceImpl implements FileUploadService {
     private String ensureStartsWithSlash(String p) {
         if (!StringUtils.hasText(p)) return "/uploads";
         return p.startsWith("/") ? p : "/" + p;
+    }
+
+    @Override
+    @Deprecated
+    public void deleteFile(String imageUrl) {
+        throw new UnsupportedOperationException(
+            "Local file storage is deprecated. This service no longer supports file deletion. " +
+            "Please use CloudinaryUploadServiceImpl instead."
+        );
     }
 }
 

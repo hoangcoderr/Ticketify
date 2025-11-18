@@ -8,6 +8,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import RippleButton from "../common/RippleButton";
+import { isAuthenticated } from "../../services/authService";
 
 function EventTabs({ event, onBuyTicket }) {
   const [activeTab, setActiveTab] = useState("about");
@@ -172,7 +173,17 @@ function EventTabs({ event, onBuyTicket }) {
 
                           {/* Select Button */}
                           <RippleButton
-                            onClick={onBuyTicket}
+                            onClick={() => {
+                              // Kiểm tra đăng nhập trước khi chọn vé
+                              if (!isAuthenticated()) {
+                                // Lưu URL hiện tại để redirect sau khi đăng nhập
+                                sessionStorage.setItem('redirectAfterLogin', window.location.pathname);
+                                // Dispatch event để mở modal đăng nhập
+                                window.dispatchEvent(new Event('showLoginModal'));
+                                return;
+                              }
+                              onBuyTicket();
+                            }}
                             className="inline-flex items-center justify-center w-full gap-2 px-8 py-3 font-bold text-white transition-all duration-300 shadow-lg sm:w-auto bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-600 rounded-xl shadow-green-500/30 hover:shadow-green-500/50"
                           >
                             <Ticket className="w-5 h-5" />

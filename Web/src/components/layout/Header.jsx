@@ -154,12 +154,14 @@ function Header() {
                 Tạo sự kiện
               </Link>
             )}
-            <Link
-              to="/vip"
-              className="hidden px-4 py-2 text-sm font-semibold text-black transition-colors bg-[#22c55e] rounded-full md:flex hover:bg-[#22c55e]/90"
-            >
-              Mua vé ngay
-            </Link>
+            {!currentUser && (
+              <Link
+                to="/vip"
+                className="hidden px-4 py-2 text-sm font-semibold text-black transition-colors bg-[#22c55e] rounded-full md:flex hover:bg-[#22c55e]/90"
+              >
+                Mua vé ngay
+              </Link>
+            )}
 
             <button
               type="button"

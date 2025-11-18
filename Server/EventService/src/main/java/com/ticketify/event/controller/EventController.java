@@ -8,6 +8,7 @@ import com.ticketify.event.dto.request.EventUpdateRequest;
 import com.ticketify.event.dto.response.*;
 import com.ticketify.event.entity.EventEntity;
 import com.ticketify.event.service.EventService;
+import com.ticketify.event.service.CategoryService;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.BadRequestException;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,43 @@ import org.springframework.web.multipart.MultipartFile;
 public class EventController {
 
     private final EventService eventService;
+    private final CategoryService categoryService;
+    
+    // Mapping from URL slug to Vietnamese category name
+    private static final java.util.Map<String, String> SLUG_TO_NAME = java.util.Map.of(
+        "am-nhac", "Âm nhạc",
+        "san-khau", "Sân khấu",
+        "the-thao", "Thể thao",
+        "khac", "Khác"
+    );
+
+    private String resolveCategoryId(String categoryIdentifier) {
+        if (categoryIdentifier == null || categoryIdentifier.trim().isEmpty()) {
+            return null;
+        }
+        
+        // If already a database ID format, return as-is
+        if (categoryIdentifier.matches("^CATE\\d+$")) {
+            return categoryIdentifier;
+        }
+        
+        // Special handling for "khac" category - return as slug for special query logic
+        if ("khac".equalsIgnoreCase(categoryIdentifier)) {
+            return "khac";
+        }
+        
+        // Try to map slug to category name, then find category ID
+        String categoryName = SLUG_TO_NAME.get(categoryIdentifier.toLowerCase());
+        if (categoryName != null) {
+            CategoryResponse category = categoryService.findByName(categoryName);
+            if (category != null) {
+                return category.getId();
+            }
+        }
+        
+        // If no mapping found, return original value (might be a direct name or ID)
+        return categoryIdentifier;
+    }
 
     @GetMapping   ("/getById/{eventId}")
     public ResponseEntity<BaseResponse<EventInfoResponse>> getById(@PathVariable String eventId) {
@@ -109,10 +147,13 @@ public class EventController {
         
         if (limit > 100) limit = 100; // Cap limit at 100
         
+        // Convert slug to category ID if needed
+        String resolvedCategoryId = resolveCategoryId(categoryId);
+        
         Pageable pageable = PageRequest.of(page - 1, limit);
         
         EventsListResponse events = eventService.searchEvents(
-                q, categoryId, province, district, status, startDate, endDate, pageable);
+                q, resolvedCategoryId, province, district, status, startDate, endDate, pageable);
         
         return ResponseFactory.ok(events);
     }

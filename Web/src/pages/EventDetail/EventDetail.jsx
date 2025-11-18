@@ -11,36 +11,26 @@ import { eventService } from "../../services/eventService";
 import { getRecommendedEvents } from "../../mock/mockData";
 import { APP_CONFIG } from "../../utils/constants";
 import { getTicketTypesByEvent } from "../../services/adminService";
+import { isAuthenticated } from "../../services/authService";
 
 // Helper function to get full image URL
+// Now simplified as all images are served from Cloudinary CDN
 const getImageUrl = (imagePath) => {
   if (!imagePath) return null;
+  
+  // Cloudinary URLs and other absolute URLs can be used directly
   if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
     return imagePath;
   }
 
+  // For backward compatibility with old local paths (though all new images use Cloudinary)
+  // This fallback can be removed once all old images are migrated
   const apiBase = APP_CONFIG.API_BASE_URL || "";
-
-  // If imagePath is a relative path starting with /uploads/, serve via event-service directly in dev
-  // or via gateway in production
-  if (imagePath.startsWith("/uploads")) {
-    // In dev mode, connect directly to event-service (port 8081)
-    // In production, use gateway
-    const eventOrigin = apiBase.includes("localhost:8000")
-        ? "http://localhost:8081"  // Direct to event-service in dev
-        : apiBase.replace(/\/api\/?$/, ""); // Gateway in production
-    return `${eventOrigin}${imagePath}`;
-  } else if (imagePath.startsWith("uploads/")) {
-    const eventOrigin = apiBase.includes("localhost:8000")
-        ? "http://localhost:8081"
-        : apiBase.replace(/\/api\/?$/, "");
-    return `${eventOrigin}/${imagePath}`;
-  }
-
   if (imagePath.startsWith('/')) {
     const baseUrl = apiBase.replace('/api', '');
     return `${baseUrl}${imagePath}`;
   }
+  
   return imagePath;
 };
 
@@ -68,6 +58,15 @@ function EventDetail() {
   };
 
   const handleBuyTicket = async () => {
+    // Kiểm tra đăng nhập trước
+    if (!isAuthenticated()) {
+      // Lưu URL hiện tại để redirect sau khi đăng nhập
+      sessionStorage.setItem('redirectAfterLogin', window.location.pathname);
+      // Dispatch event để mở modal đăng nhập
+      window.dispatchEvent(new Event('showLoginModal'));
+      return;
+    }
+
     if (!selectedSession) {
       // Optionally, show a toast or message to select a session first
       console.warn("No session selected");

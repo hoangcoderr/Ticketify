@@ -17,5 +17,13 @@ public interface FileUploadService {
      */
     String uploadFile(MultipartFile file);
 
+    /**
+     * Xóa một file từ cloud storage.
+     *
+     * @param imageUrl URL của file cần xóa
+     * @throws FileUploadException nếu xóa thất bại
+     */
+    void deleteFile(String imageUrl);
+
     // (Trong tương lai có thể thêm: String uploadFile(byte[] bytes, String originalFilename)...)
 }

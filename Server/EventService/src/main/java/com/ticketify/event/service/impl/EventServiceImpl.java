@@ -624,6 +624,15 @@ public class EventServiceImpl implements EventService {
         EventImageEntity image = eventImageRepository.findById(imageId)
                 .orElseThrow(() -> new EventImageNotFoundException(imageId));
 
+        // Delete physical file from Cloudinary first
+        try {
+            fileUploadService.deleteFile(image.getImageUrl());
+        } catch (Exception e) {
+            log.warn("Failed to delete file from storage, but continuing to delete DB record. URL: {}, Error: {}", 
+                image.getImageUrl(), e.getMessage());
+        }
+
+        // Delete from database
         eventImageRepository.delete(image);
     }
 

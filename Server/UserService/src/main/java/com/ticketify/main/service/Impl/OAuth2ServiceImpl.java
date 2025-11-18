@@ -1,5 +1,6 @@
 package com.ticketify.main.service.Impl;
 
+import com.ticketify.main.config.RabbitMQConfig;
 import com.ticketify.main.constant.Role;
 import com.ticketify.main.dto.response.GoogleTokenResponse;
 import com.ticketify.main.dto.response.GoogleUserInfo;
@@ -12,15 +13,19 @@ import com.ticketify.main.security.JwtTokenProvider;
 import com.ticketify.main.service.OAuth2Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import server.commonevents.events.evencommon.UserRegisteredEvent;
 
 import java.util.Date;
 import java.util.Optional;
@@ -32,6 +37,7 @@ public class OAuth2ServiceImpl implements OAuth2Service {
     private final UserRepository userRepository;
     private final JwtTokenProvider jwtTokenProvider;
     private final WebClient.Builder webClientBuilder;
+    private final RabbitTemplate rabbitTemplate;
 
     @Value("${spring.security.oauth2.client.registration.google.client-id}")
     private String googleClientId;
@@ -119,6 +125,14 @@ public class OAuth2ServiceImpl implements OAuth2Service {
                     user = createGoogleUser(googleUser);
                     isNewUser = true;
                     userRepository.save(user);
+
+                    UserRegisteredEvent event = UserRegisteredEvent.builder()
+                            .userId(user.getUserId())
+                            .email(user.getEmail())
+                            .name(user.getFullName())
+                            .build();
+                    publishEventAfterCommit("user.registered", event);
+
                     log.info("Created new user from Google: {}", user.getEmail());
                 }
             }
@@ -215,6 +229,20 @@ public class OAuth2ServiceImpl implements OAuth2Service {
         newUser.setOauthProvider("GOOGLE");
 
         return newUser;
+    }
+    private void publishEventAfterCommit(String routingKey, Object event) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    String exchange = RabbitMQConfig.USER_EXCHANGE_NAME;
+
+                    rabbitTemplate.convertAndSend(exchange, routingKey, event);
+                } catch (Exception e) {
+                    throw new RuntimeException("Failed to publish event: " + e.getMessage());
+                }
+            }
+        });
     }
 
     private boolean updateUserProfile(UserEntity user, GoogleUserInfo googleUser) {

@@ -4,6 +4,7 @@ import com.ticketify.event.entity.CategoryEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import java.util.Optional;
 
 @Repository
 public interface CategoryRepository extends JpaRepository<CategoryEntity, String> {
@@ -11,4 +12,9 @@ public interface CategoryRepository extends JpaRepository<CategoryEntity, String
 
 	@Query(value = "SELECT c.id FROM categories c WHERE c.id LIKE 'CATE%' ORDER BY c.id DESC LIMIT 1", nativeQuery = true)
 	String findLastCateId();
+	
+	/**
+	 * Find category by name (case-insensitive)
+	 */
+	Optional<CategoryEntity> findByNameIgnoreCase(String name);
 }

@@ -73,4 +73,14 @@ public class CategoryServiceImpl implements CategoryService {
     public void delete(String id) {
         categoryRepository.deleteById(id);
     }
+
+    @Override
+    public CategoryResponse findByName(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            return null;
+        }
+        return categoryRepository.findByNameIgnoreCase(name.trim())
+                .map(categoryMapper::toResponse)
+                .orElse(null);
+    }
 }

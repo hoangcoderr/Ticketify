@@ -15,9 +15,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-@RestController
+// @RestController - DEPRECATED: This controller is no longer needed as images are served directly from Cloudinary CDN
+// All images are now stored on Cloudinary and accessible via their direct URLs
+// If you need to serve local files for backward compatibility, uncomment @RestController
 @RequiredArgsConstructor
 @Slf4j
+@Deprecated
 public class FileController {
 
     @Value("${file.upload.dir:uploads}")
