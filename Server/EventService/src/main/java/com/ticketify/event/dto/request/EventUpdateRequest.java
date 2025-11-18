@@ -19,4 +19,5 @@ public class EventUpdateRequest {
     private String confirmationMessage;
     private EventEntity.EventStatus status;
     private String cancellationReason;
+    private Boolean featured;
 }

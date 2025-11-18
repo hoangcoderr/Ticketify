@@ -26,6 +26,7 @@ public class EventDetailResponse {
     private LocalDateTime publishedAt;
     private java.util.List<ImageInfo> images;
     private java.util.List<SessionInfo> sessions;
+    private boolean featured;
 
     @Data
     @NoArgsConstructor

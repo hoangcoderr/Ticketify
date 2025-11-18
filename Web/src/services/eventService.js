@@ -2,6 +2,16 @@ import { apiClient } from './api';
 import { API_ENDPOINTS } from '../utils/constants';
 import { SEARCH_EVENTS } from '../mock/mockData';
 
+const extractEventsFromResponse = (response) => {
+  if (!response) return [];
+  if (Array.isArray(response.events)) return response.events;
+  if (Array.isArray(response.data?.events)) return response.data.events;
+  if (Array.isArray(response.data?.content)) return response.data.content;
+  if (Array.isArray(response.data)) return response.data;
+  if (Array.isArray(response)) return response;
+  return [];
+};
+
 // Category name to slug ID mapping
 const CATEGORY_NAME_TO_SLUG = {
   'Âm nhạc': 'am-nhac',
@@ -226,23 +236,46 @@ class EventService {
   }
 
   // Get featured events
-  async getFeaturedEvents() {
+  async getFeaturedEvents(limit = 6) {
     try {
-      return await apiClient.get(API_ENDPOINTS.FEATURED_EVENTS);
+      const response = await apiClient.get(API_ENDPOINTS.FEATURED_EVENTS, {
+        params: { limit },
+      });
+
+      if (response?.status === "100") {
+        const events = extractEventsFromResponse(response) || [];
+        return events.length ? events.slice(0, limit) : SEARCH_EVENTS.slice(0, limit);
+      }
+
+      throw new Error(response?.description || "Không thể tải danh sách Featured!");
     } catch (error) {
       console.error('Error fetching featured events:', error);
-      return { data: SEARCH_EVENTS.slice(0, 6) };
+      return SEARCH_EVENTS.slice(0, limit);
     }
   }
 
-  // Get special events
-  async getSpecialEvents() {
-    return { data: SEARCH_EVENTS.slice(6, 10) };
+  // Get special events (reuse featured list for now)
+  async getSpecialEvents(limit = 6) {
+    return this.getFeaturedEvents(limit);
   }
 
   // Get trending events
-  async getTrendingEvents() {
-    return { data: SEARCH_EVENTS.slice(0, 8) };
+  async getTrendingEvents(limit = 8) {
+    try {
+      const response = await apiClient.get(API_ENDPOINTS.EVENTS_TRENDING, {
+        params: { limit },
+      });
+
+      if (response?.status === "100") {
+        const events = extractEventsFromResponse(response) || [];
+        return events.length ? events.slice(0, limit) : SEARCH_EVENTS.slice(0, limit);
+      }
+
+      throw new Error(response?.description || "Không thể tải danh sách Trending!");
+    } catch (error) {
+      console.error('Error fetching trending events:', error);
+      return SEARCH_EVENTS.slice(0, limit);
+    }
   }
 }
 

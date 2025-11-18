@@ -29,6 +29,7 @@ public class EventResponse {
     private LocalDateTime publishedAt;
     private Integer sessionsCount;
     private java.util.List<SessionInfo> upcomingSessions;
+    private boolean featured;
 
     @Data
     @NoArgsConstructor

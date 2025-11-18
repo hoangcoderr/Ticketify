@@ -11,6 +11,7 @@ import {
   mockWeekendEvents,
 } from "../../mock/homeData";
 import InfinityCircularSection from "../../sections/InfinityCircularSection";
+import { eventService } from "../../services/eventService";
 
 function Home() {
   const [featuredEvents, setFeaturedEvents] = useState([]);
@@ -21,14 +22,55 @@ function Home() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setTimeout(() => {
-      setFeaturedEvents(mockFeaturedEvents);
-      setSpecialEvents(mockSpecialEvents);
-      setTrendingEvents(mockTrendingEvents);
-      setForYouEvents(mockForYouEvents);
-      setWeekendEvents(mockWeekendEvents);
-      setLoading(false);
-    }, 1000);
+    let isMounted = true;
+
+    const fetchHomeData = async () => {
+      try {
+        setLoading(true);
+        const [featured, trending, specials] = await Promise.all([
+          eventService.getFeaturedEvents(),
+          eventService.getTrendingEvents(),
+          eventService.getSpecialEvents(),
+        ]);
+
+        if (!isMounted) return;
+
+        const featuredList =
+          Array.isArray(featured) && featured.length ? featured : mockFeaturedEvents;
+        const trendingList =
+          Array.isArray(trending) && trending.length ? trending : mockTrendingEvents;
+        const specialList =
+          Array.isArray(specials) && specials.length
+            ? specials
+            : featuredList.length
+            ? featuredList
+            : mockSpecialEvents;
+
+        setFeaturedEvents(featuredList);
+        setTrendingEvents(trendingList);
+        setSpecialEvents(specialList);
+        setForYouEvents(mockForYouEvents);
+        setWeekendEvents(mockWeekendEvents);
+      } catch (error) {
+        console.error("Error loading home data:", error);
+        if (!isMounted) return;
+        setFeaturedEvents(mockFeaturedEvents);
+        setTrendingEvents(mockTrendingEvents);
+        setSpecialEvents(mockSpecialEvents);
+        setForYouEvents(mockForYouEvents);
+        setWeekendEvents(mockWeekendEvents);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchHomeData();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const handleEventClick = (event) => {

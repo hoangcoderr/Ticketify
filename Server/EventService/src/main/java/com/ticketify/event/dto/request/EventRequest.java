@@ -25,4 +25,5 @@
         private String organizerId;
     
         private String confirmationMessage;
+        private Boolean featured;
     }

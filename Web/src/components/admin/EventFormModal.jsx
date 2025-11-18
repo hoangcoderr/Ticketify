@@ -11,6 +11,7 @@ const EventFormModal = ({ isOpen, onClose, onSave, event }) => {
     organizerId: "",
     confirmationMessage: "",
     status: "DRAFT",
+    featured: false,
   });
 
   const [mainImageFile, setMainImageFile] = useState(null);
@@ -66,6 +67,7 @@ const EventFormModal = ({ isOpen, onClose, onSave, event }) => {
         organizerId: event.organizerId || "",
         confirmationMessage: event.confirmationMessage || "",
         status: event.status || "DRAFT",
+        featured: Boolean(event.featured),
       });
       setImagePreview(event.image || null);
     } else {
@@ -78,6 +80,7 @@ const EventFormModal = ({ isOpen, onClose, onSave, event }) => {
         organizerId: "",
         confirmationMessage: "",
         status: "DRAFT",
+        featured: false,
       });
       setMainImageFile(null);
       setImagePreview(null);
@@ -86,10 +89,10 @@ const EventFormModal = ({ isOpen, onClose, onSave, event }) => {
   }, [event, isOpen]);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value, type, checked } = e.target;
     setFormData({
       ...formData,
-      [name]: value,
+      [name]: type === "checkbox" ? checked : value,
     });
     // Clear error when user starts typing
     if (errors[name]) {
@@ -240,6 +243,27 @@ const EventFormModal = ({ isOpen, onClose, onSave, event }) => {
                   <option value="CANCELLED">Cancelled (Đã hủy)</option>
                 </select>
               </div>
+            </div>
+
+            {/* Featured Toggle */}
+            <div className="flex items-center justify-between px-4 py-3 bg-gray-800/40 border border-white/10 rounded-lg">
+              <div>
+                <p className="text-sm font-semibold text-white">Hiển thị trên trang chủ</p>
+                <p className="text-xs text-gray-400">
+                  Chỉ các sự kiện đã xuất bản mới được hiển thị trong danh sách nổi bật.
+                </p>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  name="featured"
+                  checked={formData.featured}
+                  onChange={handleChange}
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-gray-600 rounded-full peer peer-checked:bg-green-500 transition-colors"></div>
+                <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-5"></div>
+              </label>
             </div>
 
             {/* Description */}

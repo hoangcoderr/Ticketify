@@ -25,8 +25,17 @@ export const useEvents = (type = 'featured') => {
         default:
           response = await eventService.getEvents();
       }
-      
-      setEvents(response.data || []);
+
+      if (type === 'featured' || type === 'special' || type === 'trending') {
+        setEvents(Array.isArray(response) ? response : []);
+      } else {
+        const parsed =
+          response?.data?.events ||
+          response?.data?.content ||
+          response?.data ||
+          [];
+        setEvents(Array.isArray(parsed) ? parsed : []);
+      }
     } catch (err) {
       setError(err.message);
       console.error(`Error fetching ${type} events:`, err);

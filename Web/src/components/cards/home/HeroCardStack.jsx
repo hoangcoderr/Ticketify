@@ -2,14 +2,84 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion";
 import PlayIcon from "../../icons/PlayIcon";
 import InfoIcon from "../../icons/InfoIcon";
+import { APP_CONFIG } from "../../../utils/constants";
+
+const FALLBACK_IMAGE =
+  "https://via.placeholder.com/1920x1080/111/555?text=Ticketify+Event";
+
+const getImageUrl = (imagePath) => {
+  if (!imagePath) return null;
+  if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
+    return imagePath;
+  }
+
+  const apiBase = APP_CONFIG.API_BASE_URL || "";
+
+  if (imagePath.startsWith("/uploads")) {
+    const eventOrigin = apiBase.includes("localhost:8000")
+      ? "http://localhost:8081"
+      : apiBase.replace(/\/api\/?$/, "");
+    return `${eventOrigin}${imagePath}`;
+  }
+
+  if (imagePath.startsWith("uploads/")) {
+    const eventOrigin = apiBase.includes("localhost:8000")
+      ? "http://localhost:8081"
+      : apiBase.replace(/\/api\/?$/, "");
+    return `${eventOrigin}/${imagePath}`;
+  }
+
+  if (imagePath.startsWith("/")) {
+    const baseUrl = apiBase.replace("/api", "");
+    return `${baseUrl}${imagePath}`;
+  }
+
+  return imagePath;
+};
+
+const normalizeEvent = (event) => {
+  if (!event) return null;
+
+  const primaryImage =
+    event.mainImageUrl ||
+    event.mainImage ||
+    event.image ||
+    event.images?.[0]?.imageUrl;
+
+  return {
+    ...event,
+    heroImage: getImageUrl(primaryImage) || FALLBACK_IMAGE,
+    heroTitle: event.title || event.name || "Sự kiện nổi bật",
+    heroSubtitle:
+      event.subtitle ||
+      event.tagline ||
+      event.summary ||
+      event.venue?.name ||
+      "",
+    heroDescription:
+      event.description ||
+      event.shortDescription ||
+      "Khám phá những sự kiện nổi bật nhất trên Ticketify.",
+    heroCategory:
+      event.categoryName ||
+      event.category?.name ||
+      event.category ||
+      "SỰ KIỆN NỔI BẬT",
+  };
+};
 
 function HeroCardStack({ events, loading, onEventClick }) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [direction, setDirection] = useState(1); // 1 for right, -1 for left
   const autoplayIntervalRef = useRef(null);
 
-  //Tùy chọn, lấy tạm data mẫu trước
-  const displayEvents = useMemo(() => events?.slice(0, 4) || [], [events]);
+  const displayEvents = useMemo(() => {
+    if (!Array.isArray(events)) return [];
+    return events
+      .map(normalizeEvent)
+      .filter(Boolean)
+      .slice(0, 4);
+  }, [events]);
 
   const currentEvent = useMemo(
     () => displayEvents[currentSlide] || null,
@@ -90,8 +160,8 @@ function HeroCardStack({ events, loading, onEventClick }) {
             transition={{ duration: 1, ease: "easeInOut" }}
           >
             <motion.img
-              src={displayEvents[currentSlide].image}
-              alt={displayEvents[currentSlide].title}
+              src={displayEvents[currentSlide].heroImage}
+              alt={displayEvents[currentSlide].heroTitle}
               className="object-cover w-full h-full"
               initial={{ scale: 1.1, x: 0 }}
               animate={{
@@ -136,7 +206,7 @@ function HeroCardStack({ events, loading, onEventClick }) {
               transition={{ duration: 0.6, delay: 0.1 }}
             >
               <span className="px-3 py-1 text-xs font-bold text-black bg-[#22c55e] rounded">
-                {currentEvent?.category || "SỰ KIỆN NỔI BẬT"}
+                {currentEvent?.heroCategory || "SỰ KIỆN NỔI BẬT"}
               </span>
               <span className="px-3 py-1 text-xs font-bold text-white border-2 border-white rounded">
                 HD
@@ -151,10 +221,10 @@ function HeroCardStack({ events, loading, onEventClick }) {
               transition={{ duration: 0.6, delay: 0.2 }}
             >
               <h1 className="text-5xl font-bold leading-tight text-white md:text-6xl lg:text-7xl">
-                {currentEvent?.title || "Khám Phá Sự Kiện"}
+                {currentEvent?.heroTitle || "Khám Phá Sự Kiện"}
               </h1>
               <p className="text-xl leading-relaxed text-gray-300 md:text-2xl">
-                {currentEvent?.subtitle ||
+                {currentEvent?.heroSubtitle ||
                   "Trải nghiệm những sự kiện đẳng cấp nhất"}
               </p>
             </motion.div>
@@ -167,6 +237,7 @@ function HeroCardStack({ events, loading, onEventClick }) {
               transition={{ duration: 0.6, delay: 0.3 }}
             >
               {currentEvent?.description ||
+                currentEvent?.heroDescription ||
                 "Với công nghệ đặt vé hiện đại và tiện lợi, chúng tôi mang đến cho bạn những trải nghiệm tuyệt vời nhất."}
             </motion.p>
 

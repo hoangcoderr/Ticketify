@@ -113,6 +113,7 @@ export const createEvent = async (eventData, mainImageFile) => {
       venueId: eventData.venueId,
       organizerId: eventData.organizerId,
       confirmationMessage: eventData.confirmationMessage || "",
+      featured: !!eventData.featured,
     }));
 
     // Add main image if provided

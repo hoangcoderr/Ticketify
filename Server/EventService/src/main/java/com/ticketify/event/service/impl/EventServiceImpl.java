@@ -77,6 +77,7 @@ public class EventServiceImpl implements EventService {
         event.setConfirmationMessage(request.getConfirmationMessage());
         // Always create as DRAFT
         event.setStatus(EventEntity.EventStatus.DRAFT);
+        event.setFeatured(Boolean.TRUE.equals(request.getFeatured()));
 
         EventEntity savedEvent = eventRepository.save(event);
 
@@ -117,6 +118,9 @@ public class EventServiceImpl implements EventService {
         }
         if (request.getConfirmationMessage() != null) {
             event.setConfirmationMessage(request.getConfirmationMessage());
+        }
+        if (request.getFeatured() != null) {
+            event.setFeatured(request.getFeatured());
         }
         // Status changes should only be done through dedicated endpoints
         // (submitForReview, approveEvent, rejectEvent, publishEvent, etc.)
@@ -237,6 +241,7 @@ public class EventServiceImpl implements EventService {
         response.setCreatedAt(event.getCreatedAt());
         response.setUpdatedAt(event.getUpdatedAt());
         response.setPublishedAt(event.getPublishedAt());
+        response.setFeatured(event.isFeatured());
 
         // Get related entities for nested info
         CategoryEntity category = categoryRepository.findById(event.getCategoryId()).orElse(null);
@@ -294,6 +299,7 @@ public class EventServiceImpl implements EventService {
         response.setCreatedAt(event.getCreatedAt());
         response.setUpdatedAt(event.getUpdatedAt());
         response.setPublishedAt(event.getPublishedAt());
+        response.setFeatured(event.isFeatured());
 
         // Get related entities for detailed info
         CategoryEntity category = categoryRepository.findById(event.getCategoryId()).orElse(null);

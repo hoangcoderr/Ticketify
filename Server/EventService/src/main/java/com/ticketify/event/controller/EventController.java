@@ -222,4 +222,10 @@ public class EventController {
         EventsListResponse events = eventService.getTrendingEvents();
         return ResponseFactory.ok(events);
     }
+
+    @GetMapping("/featured")
+    public ResponseEntity<BaseResponse<EventsListResponse>> getFeaturedEvents() {
+        EventsListResponse events = eventService.getFeaturedEvents();
+        return ResponseFactory.ok(events);
+    }
 }

@@ -46,6 +46,7 @@ export const EVENT_TYPE_CONFIG = {
 export const API_ENDPOINTS = {
   EVENTS: "/events",
   EVENTS_SEARCH: "/events/search", // Search events with filters
+  EVENTS_TRENDING: "/events/trending",
   FEATURED_EVENTS: "/events/featured",
   EVENT_DETAIL: (id) => `/events/${id}`,
   EVENT_CREATE: "/events", // POST - Create new event (multipart/form-data)
