@@ -926,15 +926,13 @@ public class EventServiceImpl implements EventService {
         // --- FILTER THEO NGÀY ---
         if (startDateTime != null) {
             LocalDateTime finalStart = startDateTime;
-            // Tìm các sự kiện diễn ra SAU hoặc TRONG ngày start
-            // Logic này tùy thuộc vào cách bạn muốn filter (theo created_at hay thời gian diễn ra sự kiện)
-            // Giả sử bảng events có cột 'startDate' hoặc check 'createdAt'
-            spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("createdAt"), finalStart));
+
+            spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("lastSessionEnd"), finalStart));
         }
 
         if (endDateTime != null) {
             LocalDateTime finalEnd = endDateTime;
-            spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("createdAt"), finalEnd));
+            spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("lastSessionEnd"), finalEnd));
         }
 
 
