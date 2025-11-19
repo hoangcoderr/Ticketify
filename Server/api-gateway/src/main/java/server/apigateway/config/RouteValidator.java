@@ -26,10 +26,10 @@ public class RouteValidator {
             "/api/events/search",
             "/api/events/featured", // API "Sự kiện Đặc biệt"
             "/api/events/trending", // API "Top Trending"
-            "/api/events/locations/.*", // Lấy tỉnh/thành
+            "/api/events/locations/**", // Lấy tỉnh/thành
             "/api/events/categories", // Lấy danh mục
-            "/api/events/.*", // Cho phép xem chi tiết sự kiện
-            "/api/ticket-types/session/.*", // LRes
+            "/api/events/*", // Cho phép xem chi tiết sự kiện (1 segment sau /events)
+            "/api/ticket-types/session/**", // LRes
             "/api/payments/sepay/webhook", // Webhook của SePay
             "/uploads/**" // Static files (images, etc.)
     );

@@ -267,8 +267,7 @@ public class EventServiceImpl implements EventService {
         OrganizerEntity organizer = organizerRepository.findById(event.getOrganizerId()).orElse(null);
         if (organizer != null) {
             response.setOrganizer(new EventResponse.OrganizerInfo(
-                    organizer.getOrganizerName(),
-                    organizer.getOrganizerLogoUrl()
+                    organizer.getOrganizerName()
             ));
         }
 
@@ -335,7 +334,6 @@ public class EventServiceImpl implements EventService {
                     organizer.getId(),
                     organizer.getOrganizerName(),
                     organizer.getOrganizerDescription(),
-                    organizer.getOrganizerLogoUrl(),
                     organizer.getContactEmail(),
                     organizer.getContactPhone()
             ));

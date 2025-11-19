@@ -2,7 +2,8 @@
 export const APP_CONFIG = {
   NAME: "Ticketify",
   VERSION: "1.0.0",
-  API_BASE_URL: import.meta.env.VITE_API_URL || "http://localhost:8000/api",
+  API_BASE_URL:
+    import.meta.env.VITE_API_URL || "http://localhost:8000/api",
   ENVIRONMENT: import.meta.env.MODE || "development",
 };
 

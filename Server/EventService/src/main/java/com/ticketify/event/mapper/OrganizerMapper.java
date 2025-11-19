@@ -12,7 +12,6 @@ public class OrganizerMapper {
         e.setUserId(r.getUserId());
         e.setOrganizerName(r.getOrganizerName());
         e.setOrganizerDescription(r.getOrganizerDescription());
-        e.setOrganizerLogoUrl(r.getOrganizerLogoUrl());
         e.setContactEmail(r.getContactEmail());
         e.setContactPhone(r.getContactPhone());
         e.setBankAccountHolder(r.getBankAccountHolder());
@@ -29,7 +28,6 @@ public class OrganizerMapper {
         r.setUserId(e.getUserId());
         r.setOrganizerName(e.getOrganizerName());
         r.setOrganizerDescription(e.getOrganizerDescription());
-        r.setOrganizerLogoUrl(e.getOrganizerLogoUrl());
         r.setContactEmail(e.getContactEmail());
         r.setContactPhone(e.getContactPhone());
         r.setBankAccountHolder(e.getBankAccountHolder());

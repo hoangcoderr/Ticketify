@@ -20,4 +20,16 @@ public interface OrganizerRepository extends JpaRepository<OrganizerEntity, Stri
     
     @Query(value = "SELECT o.id FROM organizers o WHERE o.id LIKE 'ORGA%' ORDER BY o.id DESC LIMIT 1", nativeQuery = true)
     String findLastOrganizerId();
+
+    boolean existsByOrganizerNameIgnoreCase(String organizerName);
+
+    boolean existsByOrganizerNameIgnoreCaseAndIdNot(String organizerName, String id);
+
+    boolean existsByContactEmailIgnoreCase(String contactEmail);
+
+    boolean existsByContactEmailIgnoreCaseAndIdNot(String contactEmail, String id);
+
+    boolean existsByBankAccountNumber(String bankAccountNumber);
+
+    boolean existsByBankAccountNumberAndIdNot(String bankAccountNumber, String id);
 }

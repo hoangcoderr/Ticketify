@@ -27,9 +27,6 @@ public class OrganizerEntity {
     @Column(name = "organizer_description", columnDefinition = "TEXT")
     private String organizerDescription;
 
-    @Column(name = "organizer_logo_url", length = 500)
-    private String organizerLogoUrl;
-
     @Column(name = "contact_email", nullable = false)
     private String contactEmail;
 

@@ -57,7 +57,6 @@ public class EventDetailResponse {
         private String id;
         private String organizerName;
         private String organizerDescription;
-        private String organizerLogoUrl;
         private String contactEmail;
         private String contactPhone;
     }
