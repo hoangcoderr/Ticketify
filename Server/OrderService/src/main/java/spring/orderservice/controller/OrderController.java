@@ -28,18 +28,29 @@ public class OrderController {
     public ResponseEntity<OrderResponse> createOrder(
             @Valid @RequestBody CreateOrderRequest request,
             @RequestHeader("X-User-Id") String customerId,
-            @RequestHeader("X-User-Email") String customerEmail,
-            @RequestHeader("X-User-Name") String customerName
+            @RequestHeader(value = "X-User-Email", required = false) String headerEmail,
+            @RequestHeader(value = "X-User-Name", required = false) String headerName
     ) {
         try {
+            // Ưu tiên sử dụng email/name từ request body (form input)
+            // Chỉ fallback sang header nếu không có trong body
+            String finalEmail = (request.getCustomerEmail() != null && !request.getCustomerEmail().trim().isEmpty()) 
+                    ? request.getCustomerEmail() 
+                    : headerEmail;
+            String finalName = (request.getCustomerName() != null && !request.getCustomerName().trim().isEmpty()) 
+                    ? request.getCustomerName() 
+                    : headerName;
+            
+            // Set lại vào request để đảm bảo consistency
+            request.setCustomerEmail(finalEmail);
+            request.setCustomerName(finalName);
+            
             // Lưu vào RequestContext để WebClient sử dụng khi gọi services khác
             RequestContext.setUserId(customerId);
-            RequestContext.setUserEmail(customerEmail);
-            RequestContext.setUserName(customerName);
+            RequestContext.setUserEmail(finalEmail);
+            RequestContext.setUserName(finalName);
             
-            request.setCustomerEmail(customerEmail);
-            request.setCustomerName(customerName);
-            log.info("Creating order for user: {}", customerId);
+            log.info("Creating order for user: {} with email: {}", customerId, finalEmail);
             OrderResponse order = orderService.createOrder(request, customerId);
             return new ResponseEntity<>(order, HttpStatus.CREATED);
         } finally {

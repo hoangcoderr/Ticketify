@@ -26,9 +26,6 @@ public class PaymentEventListener {
             orderService.handlePaymentSuccess(event);
         } catch (Exception e) {
             log.error("Lỗi khi xử lý PaymentSucceededEvent cho {}: {}", event.getOrderId(), e.getMessage(), e);
-            // Không throw exception để tránh retry liên tục
-            // Log lỗi và để admin xử lý sau
-            // TODO: Có thể gửi notification hoặc lưu vào dead letter queue
         }
     }
 

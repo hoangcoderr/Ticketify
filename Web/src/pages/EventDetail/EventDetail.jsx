@@ -57,6 +57,14 @@ function EventDetail() {
     setSelectedSession(session);
   };
 
+  // Helper function to check if sale period has ended
+  const isSaleEnded = (session) => {
+    if (!session || !session.saleEndDatetime) return false;
+    const now = new Date();
+    const saleEndDate = new Date(session.saleEndDatetime);
+    return now > saleEndDate;
+  };
+
   const handleBuyTicket = async () => {
     // Kiểm tra đăng nhập trước
     if (!isAuthenticated()) {
@@ -70,6 +78,14 @@ function EventDetail() {
     if (!selectedSession) {
       // Optionally, show a toast or message to select a session first
       console.warn("No session selected");
+      return;
+    }
+
+    // Kiểm tra xem đã hết hạn bán vé chưa
+    const now = new Date();
+    const saleEndDate = new Date(selectedSession.saleEndDatetime);
+    if (now > saleEndDate) {
+      alert("Đã hết hạn bán vé cho phiên này!");
       return;
     }
 
@@ -364,15 +380,19 @@ function EventDetail() {
                     </div>
                     <RippleButton
                         className={`w-full py-3.5 text-white font-bold rounded-xl shadow-lg transition-all duration-300 flex items-center justify-center gap-2 ${
-                            !selectedSession
+                            !selectedSession || isSaleEnded(selectedSession)
                                 ? 'bg-gray-600 cursor-not-allowed'
                                 : 'bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-600 shadow-green-500/30 hover:shadow-green-500/50'
                         }`}
                         onClick={handleBuyTicket}
-                        disabled={!selectedSession}
+                        disabled={!selectedSession || isSaleEnded(selectedSession)}
                     >
                       <Ticket className="w-5 h-5" />
-                      {selectedSession ? 'Mua vé ngay' : 'Chọn suất diễn'}
+                      {!selectedSession 
+                        ? 'Chọn suất diễn' 
+                        : isSaleEnded(selectedSession)
+                        ? 'Hết hạn bán vé'
+                        : 'Mua vé ngay'}
                     </RippleButton>
                   </div>
                 </div>

@@ -23,6 +23,8 @@ public class RabbitMQConfig {
     public static final String USER_REGISTERED_ROUTING_KEY = "user.registered";
 
     // --- Tên Queue & Routing Key cho Order ---
+    public static final String ORDER_COMPLETED_QUEUE = "q.notification.order_completed";
+    public static final String ORDER_COMPLETED_ROUTING_KEY = "order.completed";
     public static final String ORDER_CANCELLED_QUEUE = "q.notification.order_cancelled";
     public static final String ORDER_CANCELLED_ROUTING_KEY = "order.cancelled";
     public static final String ORDER_FAILED_QUEUE = "q.notification.order_failed";
@@ -64,6 +66,11 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Queue orderCompletedQueue() {
+        return new Queue(ORDER_COMPLETED_QUEUE, true);
+    }
+
+    @Bean
     public Queue orderCancelledQueue() {
         return new Queue(ORDER_CANCELLED_QUEUE, true);
     }
@@ -80,6 +87,14 @@ public class RabbitMQConfig {
                 .bind(userRegisteredQueue)
                 .to(userExchange)
                 .with(USER_REGISTERED_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding orderCompletedBinding(Queue orderCompletedQueue, TopicExchange orderExchange) {
+        return BindingBuilder
+                .bind(orderCompletedQueue)
+                .to(orderExchange)
+                .with(ORDER_COMPLETED_ROUTING_KEY);
     }
 
     @Bean

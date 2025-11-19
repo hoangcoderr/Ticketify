@@ -308,6 +308,8 @@ public class OrderServiceImpl implements OrderService {
 
         OrderCompletedEvent completedEvent = OrderCompletedEvent.builder()
                 .orderId(order.getId())
+                .eventId(order.getEventId())
+                .orderNumber(order.getOrderNumber())
                 .customerId(order.getCustomerUserId())
                 .customerName(order.getCustomerName())
                 .customerEmail(order.getCustomerEmail())
@@ -315,6 +317,7 @@ public class OrderServiceImpl implements OrderService {
                 .eventTitle(order.getEventTitle())
                 .eventDate(order.getEventDate().toInstant(ZoneOffset.UTC))
                 .totalAmount(order.getTotalAmount())
+                .currency(order.getCurrency())
                 .items(itemDetails)
                 .build();
 

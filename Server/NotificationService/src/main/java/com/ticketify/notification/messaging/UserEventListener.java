@@ -11,6 +11,9 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 import server.commonevents.events.evencommon.UserRegisteredEvent;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -33,7 +36,13 @@ public class UserEventListener {
             request.setRecipientEmail(event.getEmail());
             request.setRecipientName(event.getName());
 
-            // 2. Gọi service nội bộ để gửi email chào mừng
+            // 2. Thêm variables để thay thế trong template
+            Map<String, Object> variables = new HashMap<>();
+            variables.put("customerName", event.getName());
+            variables.put("websiteUrl", "http://localhost:5173"); // Có thể config từ properties
+            request.setVariables(variables);
+
+            // 3. Gọi service nội bộ để gửi email chào mừng
             emailNotificationService.sendWelcomeEmail(request);
         } catch (Exception e) {
             throw new RuntimeException("Failed to process UserRegisteredEvent", e);
