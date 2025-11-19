@@ -47,4 +47,10 @@ public interface VenueRepository extends JpaRepository<VenueEntity, String> {
            "GROUP BY v.ward, v.district, v.province " +
            "ORDER BY v.ward")
     List<Object[]> findWardsWithVenueCounts(@Param("province") String province, @Param("district") String district);
+
+    // Find venue IDs by location for filtering events
+    @Query("SELECT v.id FROM VenueEntity v WHERE " +
+           "(:province IS NULL OR :province = '' OR v.province = :province) AND " +
+           "(:district IS NULL OR :district = '' OR v.district = :district)")
+    List<String> findVenueIdsByLocation(@Param("province") String province, @Param("district") String district);
 }

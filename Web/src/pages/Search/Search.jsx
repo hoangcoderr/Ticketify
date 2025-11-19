@@ -23,20 +23,18 @@ function useQuery() {
 function Search() {
   const q = useQuery();
   const navigate = useNavigate();
-  const initialCategory = q.get("category") || "tat-ca";
-  const searchQuery = q.get("q") || "";
 
   const [openDate, setOpenDate] = useState(false);
   const [openFilters, setOpenFilters] = useState(false);
   const btnRef = useRef(null);
 
   const [filters, setFilters] = useState({
-    category: initialCategory,
+    category: q.get("category") || "tat-ca",
     location: "all",
     freeOnly: false,
   });
 
-  const [searchInput, setSearchInput] = useState(searchQuery);
+  const [searchInput, setSearchInput] = useState(q.get("q") || "");
   const [dateFilterEnabled, setDateFilterEnabled] = useState(false); // Track if date filter is active
   const [selectionRange, setSelectionRange] = useState({
     startDate: new Date(),
@@ -59,6 +57,9 @@ function Search() {
         setLoading(true);
         setError("");
 
+        console.log('[Search] Current filters:', filters);
+        console.log('[Search] Current searchInput:', searchInput);
+
         // Format filters for API
         const apiFilters = {
           query: searchInput,
@@ -75,6 +76,7 @@ function Search() {
           apiFilters.endDate = selectionRange.endDate.toISOString().split('T')[0];
         }
 
+        console.log('[Search] Calling eventService.searchEvents with:', apiFilters);
         const response = await eventService.searchEvents(apiFilters);
         setEvents(response.events);
         setTotalPages(response.totalPages);
@@ -94,9 +96,18 @@ function Search() {
 
   // Update filters when URL changes (e.g., navigation from header links)
   useEffect(() => {
-    const categoryFromUrl = q.get("category");
-    if (categoryFromUrl && categoryFromUrl !== filters.category) {
+    const categoryFromUrl = q.get("category") || "tat-ca";
+    const queryFromUrl = q.get("q") || "";
+    
+    console.log('[Search] URL changed - categoryFromUrl:', categoryFromUrl, 'queryFromUrl:', queryFromUrl);
+    
+    if (categoryFromUrl !== filters.category) {
+      console.log('[Search] Updating category filter from', filters.category, 'to', categoryFromUrl);
       setFilters((prev) => ({ ...prev, category: categoryFromUrl }));
+    }
+    
+    if (queryFromUrl !== searchInput) {
+      setSearchInput(queryFromUrl);
     }
   }, [q]);
 
@@ -222,9 +233,13 @@ function Search() {
                   <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-500/15 border border-green-500/40 rounded-lg text-sm text-green-400 shadow-lg shadow-green-500/10 backdrop-blur-sm">
                     <MapPin className="w-3.5 h-3.5" />
                     {filters.location === "hcm"
-                      ? "Hồ Chí Minh"
+                      ? "Thành phố Hồ Chí Minh"
                       : filters.location === "hn"
                       ? "Hà Nội"
+                      : filters.location === "danang"
+                      ? "Đà Nẵng"
+                      : filters.location === "nhatrang"
+                      ? "Nha Trang"
                       : filters.location === "dalat"
                       ? "Đà Lạt"
                       : "Vị trí khác"}

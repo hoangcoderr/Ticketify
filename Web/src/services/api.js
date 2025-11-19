@@ -88,7 +88,24 @@ class ApiClient {
   }
 
   get(endpoint, options = {}) {
-    return this.request(endpoint, { ...options, method: 'GET' });
+    // Handle query params for GET requests
+    let url = endpoint;
+    if (options.params) {
+      const queryString = new URLSearchParams();
+      Object.entries(options.params).forEach(([key, value]) => {
+        if (value !== null && value !== undefined) {
+          queryString.append(key, value);
+        }
+      });
+      const queryStr = queryString.toString();
+      if (queryStr) {
+        url = `${endpoint}?${queryStr}`;
+      }
+      // Remove params from options to avoid passing to fetch
+      const { params, ...restOptions } = options;
+      return this.request(url, { ...restOptions, method: 'GET' });
+    }
+    return this.request(url, { ...options, method: 'GET' });
   }
 
   post(endpoint, data, options = {}) {

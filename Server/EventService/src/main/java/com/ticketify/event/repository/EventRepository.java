@@ -4,6 +4,7 @@ import com.ticketify.event.entity.EventEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -11,7 +12,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface EventRepository extends JpaRepository<EventEntity, String> {
+public interface EventRepository extends JpaRepository<EventEntity, String>, JpaSpecificationExecutor<EventEntity> {
 
     @Query("SELECT e FROM EventEntity e " +
            "JOIN CategoryEntity c ON e.categoryId = c.id " +
@@ -35,28 +36,7 @@ public interface EventRepository extends JpaRepository<EventEntity, String> {
     @Query(value = "SELECT id FROM events WHERE id LIKE 'EVEN%' ORDER BY id DESC LIMIT 1", nativeQuery = true)
     String findLastEventId();
 
-    // Search events by keyword (title, description)
-    @Query("SELECT e FROM EventEntity e " +
-           "JOIN CategoryEntity c ON e.categoryId = c.id " +
-           "JOIN VenueEntity v ON e.venueId = v.id " +
-           "WHERE (:q IS NULL OR LOWER(e.title) LIKE LOWER(CONCAT('%', :q, '%')) " +
-           "       OR LOWER(e.description) LIKE LOWER(CONCAT('%', :q, '%'))) " +
-           "AND (:categoryId IS NULL OR e.categoryId = :categoryId) " +
-           "AND (:province IS NULL OR v.province = :province) " +
-           "AND (:district IS NULL OR v.district = :district) " +
-           "AND (:status IS NULL OR e.status = :status) " +
-           "AND (:startDate IS NULL OR e.createdAt >= :startDate) " +
-           "AND (:endDate IS NULL OR e.createdAt <= :endDate)")
-    Page<EventEntity> searchEvents(
-            @Param("q") String q,
-            @Param("categoryId") String categoryId,
-            @Param("province") String province,
-            @Param("district") String district,
-            @Param("status") EventEntity.EventStatus status,
-            @Param("startDate") java.time.LocalDateTime startDate,
-            @Param("endDate") java.time.LocalDateTime endDate,
-            Pageable pageable
-    );
+
 
     // Find events by location (province, district, ward)
     @Query("SELECT e FROM EventEntity e " +
@@ -76,29 +56,6 @@ public interface EventRepository extends JpaRepository<EventEntity, String> {
 
     // Find events by category
     Page<EventEntity> findByCategoryId(String categoryId, Pageable pageable);
-
-    // Search events excluding specific categories (for "khac" category)
-    @Query("SELECT e FROM EventEntity e " +
-           "JOIN CategoryEntity c ON e.categoryId = c.id " +
-           "JOIN VenueEntity v ON e.venueId = v.id " +
-           "WHERE (:q IS NULL OR LOWER(e.title) LIKE LOWER(CONCAT('%', :q, '%')) " +
-           "       OR LOWER(e.description) LIKE LOWER(CONCAT('%', :q, '%'))) " +
-           "AND (e.categoryId NOT IN :excludedCategories) " +
-           "AND (:province IS NULL OR v.province = :province) " +
-           "AND (:district IS NULL OR v.district = :district) " +
-           "AND (:status IS NULL OR e.status = :status) " +
-           "AND (:startDate IS NULL OR e.createdAt >= :startDate) " +
-           "AND (:endDate IS NULL OR e.createdAt <= :endDate)")
-    Page<EventEntity> searchEventsExcludingCategories(
-            @Param("q") String q,
-            @Param("excludedCategories") List<String> excludedCategories,
-            @Param("province") String province,
-            @Param("district") String district,
-            @Param("status") EventEntity.EventStatus status,
-            @Param("startDate") java.time.LocalDateTime startDate,
-            @Param("endDate") java.time.LocalDateTime endDate,
-            Pageable pageable
-    );
 
     List<EventEntity> findByIsFeaturedTrueAndStatus(
             EventEntity.EventStatus status,

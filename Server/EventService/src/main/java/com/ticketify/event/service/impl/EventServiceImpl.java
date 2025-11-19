@@ -1,6 +1,7 @@
 package com.ticketify.event.service.impl;
 
 import com.ticketify.event.config.RabbitMQConfig;
+import com.ticketify.event.constants.AppConstants;
 import com.ticketify.event.dto.request.EventCancelRequest;
 import com.ticketify.event.dto.request.EventImageRequest;
 import com.ticketify.event.dto.request.EventRequest;
@@ -15,6 +16,7 @@ import com.ticketify.event.entity.OrganizerEntity;
 import com.ticketify.event.entity.VenueEntity;
 import com.ticketify.event.exception.*;
 import com.ticketify.event.repository.*;
+import com.ticketify.event.service.CategoryService;
 import com.ticketify.event.service.EventService;
 import com.ticketify.event.service.FileUploadService;
 import com.ticketify.event.service.TrendingService;
@@ -25,6 +27,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -52,6 +55,7 @@ public class EventServiceImpl implements EventService {
     private final EventSessionRepository eventSessionRepository;
     private final RabbitTemplate rabbitTemplate;
     private final TrendingService trendingService;
+    private final CategoryService categoryService;
     private final EventViewLogRepository eventViewLogRepository;
 
     private final FileUploadService fileUploadService;
@@ -829,16 +833,18 @@ public class EventServiceImpl implements EventService {
         }
     }
 
-    // Search and filter methods
     @Override
     @Transactional(readOnly = true)
     public EventsListResponse searchEvents(String q, String categoryId, String province, String district,
-                                          EventEntity.EventStatus status, String startDate, String endDate,
-                                          Pageable pageable) {
+                                           EventEntity.EventStatus status, String startDate, String endDate,
+                                           Pageable pageable) {
+        log.info("searchEvents called with: q={}, categoryId={}, province={}, district={}, status={}, startDate={}, endDate={}",
+                q, categoryId, province, district, status, startDate, endDate);
+        
         LocalDateTime startDateTime = null;
         LocalDateTime endDateTime = null;
 
-        // Parse date strings if provided
+        // 1. Parse Date Strings
         if (startDate != null && !startDate.trim().isEmpty()) {
             try {
                 startDateTime = LocalDateTime.parse(startDate + "T00:00:00");
@@ -855,19 +861,87 @@ public class EventServiceImpl implements EventService {
             }
         }
 
-        Page<EventEntity> eventPage;
+        // 2. Khởi tạo Specification
+        Specification<EventEntity> spec = Specification.where(null);
 
-        // Handle special category "khac" - return events NOT in main categories
-        if ("khac".equals(categoryId)) {
-            eventPage = eventRepository.searchEventsExcludingCategories(
-                    q, List.of("am-nhac", "san-khau", "the-thao"), province, district, status, startDateTime, endDateTime, pageable);
-        } else {
-            eventPage = eventRepository.searchEvents(
-                    q, categoryId, province, district, status, startDateTime, endDateTime, pageable);
+        // --- LOGIC TÌM KIẾM TỪ KHÓA (q) ---
+        if (q != null && !q.trim().isEmpty()) {
+            String keyword = "%" + q.trim().toLowerCase() + "%";
+            spec = spec.and((root, query, cb) ->
+                    cb.or(
+                            cb.like(cb.lower(root.get("title")), keyword),
+                            cb.like(cb.lower(root.get("description")), keyword)
+                    )
+            );
         }
 
+        // --- LOGIC CATEGORY (BAO GỒM MỤC KHÁC) ---
+        if (categoryId != null && !categoryId.trim().isEmpty()) {
+            log.info("Filtering by categoryId: {}", categoryId);
+            if ("khac".equalsIgnoreCase(categoryId)) {
+                // a. Logic mục Khác: Lấy danh sách ID của các mục chính (Âm nhạc, Thể thao...)
+                List<String> mainCategoryIds = categoryService.findIdsByNames(AppConstants.MAIN_CATEGORY_NAMES);
+                log.info("Main category IDs for 'khac' filter: {}", mainCategoryIds);
+
+                // b. Query: categoryId NOT IN (...)
+                if (!mainCategoryIds.isEmpty()) {
+                    spec = spec.and((root, query, cb) ->
+                            root.get("categoryId").in(mainCategoryIds).not()
+                    );
+                }
+            } else {
+                // c. Logic thường: Tìm theo ID cụ thể
+                log.info("Filtering by specific categoryId: {}", categoryId);
+                spec = spec.and((root, query, cb) ->
+                        cb.equal(root.get("categoryId"), categoryId)
+                );
+            }
+        } else {
+            log.warn("categoryId is null or empty - no category filter applied!");
+        }
+
+        // --- FILTER THEO LOCATION (Province/District) ---
+        // Province và District nằm trong VenueEntity, cần tìm venue IDs trước
+        if ((province != null && !province.isEmpty()) || (district != null && !district.isEmpty())) {
+            // Tìm tất cả venue IDs phù hợp với province/district
+            List<String> venueIds = venueRepository.findVenueIdsByLocation(province, district);
+            
+            if (venueIds.isEmpty()) {
+                // Không có venue nào phù hợp -> không có event nào
+                log.info("No venues found for province={}, district={}", province, district);
+                // Thêm điều kiện luôn false để trả về empty result
+                spec = spec.and((root, query, cb) -> cb.equal(root.get("id"), "IMPOSSIBLE_ID"));
+            } else {
+                log.info("Found {} venues for province={}, district={}", venueIds.size(), province, district);
+                // Filter events có venueId trong danh sách
+                spec = spec.and((root, query, cb) -> root.get("venueId").in(venueIds));
+            }
+        }
+
+        if (status != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("status"), status));
+        }
+
+        // --- FILTER THEO NGÀY ---
+        if (startDateTime != null) {
+            LocalDateTime finalStart = startDateTime;
+            // Tìm các sự kiện diễn ra SAU hoặc TRONG ngày start
+            // Logic này tùy thuộc vào cách bạn muốn filter (theo created_at hay thời gian diễn ra sự kiện)
+            // Giả sử bảng events có cột 'startDate' hoặc check 'createdAt'
+            spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("createdAt"), finalStart));
+        }
+
+        if (endDateTime != null) {
+            LocalDateTime finalEnd = endDateTime;
+            spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("createdAt"), finalEnd));
+        }
+
+
+        Page<EventEntity> eventPage = eventRepository.findAll(spec, pageable);
+
+        // 4. Mapping dữ liệu trả về
         List<EventResponse> events = eventPage.getContent().stream()
-                .map(this::buildEventResponse)
+                .map(this::buildEventResponse) // Đảm bảo hàm này tồn tại
                 .collect(Collectors.toList());
 
         PaginationResponse pagination = new PaginationResponse(

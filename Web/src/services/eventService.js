@@ -1,6 +1,6 @@
 import { apiClient } from './api';
 import { API_ENDPOINTS } from '../utils/constants';
-import { SEARCH_EVENTS } from '../mock/mockData';
+import { SEARCH_EVENTS, LOCATION_ID_TO_PROVINCE } from '../mock/mockData';
 
 const extractEventsFromResponse = (response) => {
   if (!response) return [];
@@ -28,15 +28,20 @@ let categoryIdCache = null;
  * Fetches categories from API and matches by name
  */
 async function mapCategorySlugToId(slugId) {
+  console.log('[mapCategorySlugToId] Input slugId:', slugId);
+  
   // If it's already a database ID format (starts with "CATE"), return as is
   if (slugId && slugId.startsWith('CATE')) {
+    console.log('[mapCategorySlugToId] Already a CATE ID, returning:', slugId);
     return slugId;
   }
 
   // If cache is not available, fetch categories
   if (!categoryIdCache) {
+    console.log('[mapCategorySlugToId] Cache not available, fetching categories...');
     try {
       const response = await apiClient.get(API_ENDPOINTS.CATEGORIES.GET_ALL);
+      console.log('[mapCategorySlugToId] Categories response:', response);
       let categories = [];
       
       // Handle different response formats
@@ -47,6 +52,8 @@ async function mapCategorySlugToId(slugId) {
           categories = response.data;
         }
       }
+      
+      console.log('[mapCategorySlugToId] Extracted categories:', categories);
       
       categoryIdCache = {};
       
@@ -59,15 +66,21 @@ async function mapCategorySlugToId(slugId) {
         // Also map by direct ID match (in case database uses slug IDs)
         categoryIdCache[cat.id] = cat.id;
       });
+      
+      console.log('[mapCategorySlugToId] Built cache:', categoryIdCache);
     } catch (error) {
-      console.error('Error fetching categories for mapping:', error);
+      console.error('[mapCategorySlugToId] Error fetching categories:', error);
       // If fetch fails, return the slug ID as-is (maybe database uses slug IDs)
       return slugId;
     }
+  } else {
+    console.log('[mapCategorySlugToId] Using cached mapping:', categoryIdCache);
   }
 
   // Return mapped ID or original slug ID if not found
-  return categoryIdCache[slugId] || slugId;
+  const result = categoryIdCache[slugId] || slugId;
+  console.log('[mapCategorySlugToId] Final result:', result);
+  return result;
 }
 
 class EventService {
@@ -88,6 +101,7 @@ class EventService {
   // API: GET /api/events/search?q=...&categoryId=...&province=...&district=...&startDate=...&endDate=...&page=1&limit=20
   async searchEvents(filters = {}) {
     try {
+      console.log('[eventService.searchEvents] Input filters:', filters);
       const params = {};
       
       // Add search query (backend expects 'q', not 'title')
@@ -98,21 +112,33 @@ class EventService {
       // Add category filter (backend expects 'categoryId', not 'category')
       // Không thêm nếu là "tat-ca"
       if (filters.category && filters.category !== 'tat-ca') {
+        console.log('[eventService.searchEvents] Mapping category:', filters.category);
         // Map slug ID to database ID if needed
-        params.categoryId = await mapCategorySlugToId(filters.category);
+        const mappedId = await mapCategorySlugToId(filters.category);
+        console.log('[eventService.searchEvents] Mapped categoryId:', mappedId);
+        if (mappedId) {
+          params.categoryId = mappedId;
+        } else {
+          console.warn('[eventService.searchEvents] mappedId is null/undefined, using original category:', filters.category);
+          params.categoryId = filters.category;
+        }
       }
       
       // Add location filter (backend expects 'province' and 'district' separately)
-      // For now, if location is provided, we'll need to parse it or handle it differently
-      // TODO: Update to handle province/district separately if needed
       if (filters.location && filters.location !== 'all') {
-        // If location format is "province,district", split it
-        // Otherwise, treat as province
-        const locationParts = filters.location.split(',');
-        if (locationParts.length === 2) {
+        // Map location ID to province name in database
+        const provinceName = LOCATION_ID_TO_PROVINCE[filters.location];
+        
+        if (provinceName) {
+          console.log('[eventService.searchEvents] Mapping location:', filters.location, '->', provinceName);
+          params.province = provinceName;
+        } else if (filters.location.includes(',')) {
+          // If location format is "province,district", split it
+          const locationParts = filters.location.split(',');
           params.province = locationParts[0].trim();
           params.district = locationParts[1].trim();
         } else {
+          // Fallback: use as-is (might be province name already)
           params.province = filters.location;
         }
       }
@@ -136,6 +162,8 @@ class EventService {
       
       // Only show PUBLISHED events to public users
       params.status = "PUBLISHED";
+
+      console.log('[eventService.searchEvents] Final params:', params);
 
       // Thử dùng endpoint /events/search trước, nếu không có thì fallback về /events
       const response = await apiClient.get(API_ENDPOINTS.EVENTS_SEARCH, { params });

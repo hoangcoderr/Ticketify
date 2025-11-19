@@ -507,11 +507,31 @@ export const CATEGORIES = [
 
 export const LOCATIONS = [
   { id: "all", name: "Toàn quốc" },
-  { id: "hcm", name: "Hồ Chí Minh" },
+  { id: "hcm", name: "Thành phố Hồ Chí Minh" },
   { id: "hn", name: "Hà Nội" },
+  { id: "danang", name: "Đà Nẵng" },
+  { id: "nhatrang", name: "Nha Trang" },
   { id: "dalat", name: "Đà Lạt" },
   { id: "other", name: "Vị trí khác" },
 ];
+
+// Map location ID to database province name
+export const LOCATION_ID_TO_PROVINCE = {
+  "hcm": "Thành phố Hồ Chí Minh",
+  "hn": "Hà Nội",
+  "danang": "Đà Nẵng",
+  "nhatrang": "Khánh Hòa",
+  "dalat": "Lâm Đồng",
+};
+
+// Map province name to location ID
+export const PROVINCE_TO_LOCATION_ID = {
+  "Thành phố Hồ Chí Minh": "hcm",
+  "Hà Nội": "hn",
+  "Đà Nẵng": "danang",
+  "Khánh Hòa": "nhatrang",
+  "Lâm Đồng": "dalat",
+};
 
 // Helper function to get event by ID
 export const getEventById = (id) => {

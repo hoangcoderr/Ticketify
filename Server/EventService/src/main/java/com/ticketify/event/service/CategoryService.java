@@ -12,11 +12,8 @@ public interface CategoryService {
     CategoryResponse getById(String id);
     List<CategoryResponse> list(Boolean isActive);
     void delete(String id);
-    
-    /**
-     * Find category by name (case-insensitive)
-     * @param name Category name
-     * @return CategoryResponse or null if not found
-     */
+
     CategoryResponse findByName(String name);
+    List<String> findIdsByNames(List<String> names);
+    String findIdBySlugOrName(String slug);
 }

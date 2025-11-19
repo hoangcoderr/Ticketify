@@ -61,8 +61,10 @@ function FiltersModal({ open, onClose, initialCategory, onApply }) {
             <div className="space-y-2">
               {[
                 ["all", "Toàn quốc"],
-                ["hcm", "Hồ Chí Minh"],
+                ["hcm", "Thành phố Hồ Chí Minh"],
                 ["hn", "Hà Nội"],
+                ["danang", "Đà Nẵng"],
+                ["nhatrang", "Nha Trang"],
                 ["dalat", "Đà Lạt"],
                 ["other", "Vị trí khác"],
               ].map(([val, label]) => (

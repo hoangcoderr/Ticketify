@@ -36,6 +36,9 @@ public class CategoryController {
         return ResponseFactory.ok(categoryService.getById(id));
     }
 
+
+
+
     @GetMapping
     public ResponseEntity<BaseResponse<CategoriesListResponse>> list(@RequestParam(required = false) Boolean isActive) {
         java.util.List<CategoryResponse> list = categoryService.list(isActive);
