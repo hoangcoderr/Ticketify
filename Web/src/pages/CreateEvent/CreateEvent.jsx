@@ -23,6 +23,7 @@ import {
   getAllEvents,
   getTicketTypesByEvent,
   createVenue,
+  addEventImages,
 } from "../../services/adminService";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import AdminHeader from "../../components/admin/AdminHeader";
@@ -69,6 +70,10 @@ const CreateEvent = () => {
   // Image preview
   const [mainImageFile, setMainImageFile] = useState(null);
   const [mainImagePreview, setMainImagePreview] = useState(null);
+  
+  // Additional images (gallery)
+  const [additionalImages, setAdditionalImages] = useState([]);
+  const [additionalImagePreviews, setAdditionalImagePreviews] = useState([]);
 
   // UI states
   const [showOrganizerModal, setShowOrganizerModal] = useState(false);
@@ -525,6 +530,60 @@ const fetchMyEventsAndTickets = async () => {
     }
   };
 
+  const handleAdditionalImagesChange = (e) => {
+    const files = Array.from(e.target.files);
+    
+    if (files.length === 0) return;
+    
+    // Validate total number of images (max 10)
+    if (additionalImages.length + files.length > 10) {
+      setErrors((prev) => ({
+        ...prev,
+        additionalImages: "Tối đa 10 ảnh phụ!",
+      }));
+      return;
+    }
+    
+    // Validate each file
+    const validFiles = [];
+    const newPreviews = [];
+    
+    for (const file of files) {
+      // Validate file type
+      if (!file.type.startsWith("image/")) {
+        continue;
+      }
+      
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        continue;
+      }
+      
+      validFiles.push(file);
+      
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        newPreviews.push(reader.result);
+        if (newPreviews.length === validFiles.length) {
+          setAdditionalImagePreviews((prev) => [...prev, ...newPreviews]);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+    
+    setAdditionalImages((prev) => [...prev, ...validFiles]);
+    setErrors((prev) => ({
+      ...prev,
+      additionalImages: "",
+    }));
+  };
+
+  const removeAdditionalImage = (index) => {
+    setAdditionalImages((prev) => prev.filter((_, i) => i !== index));
+    setAdditionalImagePreviews((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const validateForm = () => {
     const newErrors = {};
 
@@ -651,6 +710,17 @@ const fetchMyEventsAndTickets = async () => {
       };
 
       const createdEvent = await createEvent(eventData, mainImageFile);
+      
+      // Upload additional images if any
+      if (additionalImages.length > 0 && createdEvent.id) {
+        try {
+          await addEventImages(createdEvent.id, additionalImages);
+          console.log("Additional images uploaded successfully");
+        } catch (imgErr) {
+          console.error("Error uploading additional images:", imgErr);
+          // Don't fail the whole process if additional images fail
+        }
+      }
       
       setSuccess("Tạo sự kiện thành công! Đang chuyển đến danh sách sự kiện của bạn...");
       // Chuyển về tab 'Sự kiện của tôi' để xem sự kiện vừa tạo
@@ -1119,6 +1189,76 @@ const fetchMyEventsAndTickets = async () => {
               )}
             </div>
           </div>
+
+                {/* Additional Images Gallery */}
+                <div className="rounded-2xl border border-white/10 bg-gray-900/70 p-6 backdrop-blur">
+                  <div className="flex items-center gap-2">
+                    <ImageIcon className="h-5 w-5 text-emerald-400" />
+                    <h3 className="text-lg font-semibold">Ảnh phụ (Gallery)</h3>
+                  </div>
+                  <p className="mt-2 text-sm text-gray-400">
+                    Thêm tối đa 10 ảnh để hiển thị trong gallery sự kiện. 
+                    Dung lượng mỗi ảnh dưới 5MB.
+                  </p>
+
+                  <div className="mt-4 space-y-4">
+                    <div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleAdditionalImagesChange}
+                        className="hidden"
+                        id="additionalImagesInput"
+                      />
+                      <label
+                        htmlFor="additionalImagesInput"
+                        className={`flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-4 text-sm transition ${
+                          errors.additionalImages
+                            ? "border-red-500/60 text-red-300 hover:bg-red-500/10"
+                            : "border-white/20 text-gray-300 hover:bg-white/5"
+                        }`}
+                      >
+                        <Upload className="h-4 w-4" />
+                        Chọn nhiều ảnh ({additionalImages.length}/10)
+                      </label>
+                      {errors.additionalImages && (
+                        <p className="mt-1 text-xs text-red-400">
+                          {errors.additionalImages}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Image Previews Grid */}
+                    {additionalImagePreviews.length > 0 && (
+                      <div className="grid grid-cols-2 gap-3">
+                        {additionalImagePreviews.map((preview, index) => (
+                          <div key={index} className="relative group">
+                            <img
+                              src={preview}
+                              alt={`Preview ${index + 1}`}
+                              className="h-32 w-full object-cover rounded-lg border border-white/10"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeAdditionalImage(index)}
+                              className="absolute top-2 right-2 p-1.5 bg-red-500/90 hover:bg-red-600 rounded-full transition-all opacity-0 group-hover:opacity-100"
+                            >
+                              <X className="h-4 w-4 text-white" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {additionalImagePreviews.length === 0 && (
+                      <div className="flex h-32 flex-col items-center justify-center rounded-xl border border-white/10 border-dashed bg-gray-950/70 text-sm text-gray-500">
+                        <ImageIcon className="mb-2 h-8 w-8 text-gray-700" />
+                        Chưa có ảnh phụ nào
+                      </div>
+                    )}
+                  </div>
+                </div>
 
                 {/* <div className="rounded-2xl border border-white/10 bg-gray-900/70 p-6 backdrop-blur">
                   <h3 className="text-lg font-semibold">

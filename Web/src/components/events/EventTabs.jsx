@@ -77,12 +77,14 @@ function EventTabs({ event, onBuyTicket }) {
                 </p>
               </div>
 
-              {/* Event Poster */}
+              {/* Event Images Gallery */}
               <div className="p-6 border shadow-lg bg-gray-900/60 backdrop-blur-md border-gray-700/40 rounded-xl">
                 <h3 className="mb-4 text-lg font-bold text-white">
                   Hình ảnh sự kiện
                 </h3>
-                <div className="overflow-hidden rounded-lg">
+                
+                {/* Main Image */}
+                <div className="overflow-hidden rounded-lg mb-4">
                   <img
                     src={event.image || event.mainImageUrl || "/placeholder-event.jpg"}
                     alt={event.title}
@@ -93,6 +95,36 @@ function EventTabs({ event, onBuyTicket }) {
                     }}
                   />
                 </div>
+
+                {/* Additional Images Gallery */}
+                {event.images && event.images.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    {event.images.map((img, index) => {
+                      // Helper to get full image URL
+                      const getImageUrl = (imagePath) => {
+                        if (!imagePath) return "/placeholder-event.jpg";
+                        if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+                          return imagePath;
+                        }
+                        return imagePath;
+                      };
+
+                      return (
+                        <div key={img.id || index} className="relative group aspect-square rounded-lg overflow-hidden border border-gray-800/40 hover:border-green-500/40 transition-all duration-300">
+                          <img
+                            src={getImageUrl(img.imageUrl || img.url)}
+                            alt={`${event.title} - Ảnh ${index + 1}`}
+                            className="object-cover w-full h-full transition-transform duration-300 group-hover:scale-110"
+                            onError={(e) => {
+                              e.target.src = "/placeholder-event.jpg";
+                            }}
+                          />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-300"></div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}

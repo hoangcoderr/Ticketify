@@ -41,8 +41,8 @@ function TicketSelectionModal({ isOpen, onClose, event }) {
           .filter(t => {
             // Only show available tickets with valid price
             const price = typeof t.price === 'number' ? t.price : parseFloat(t.price) || 0;
-            const available = t.available !== false && (t.availableQuantity || (t.available ? 999 : 0) || 0) > 0;
-            return price > 0 && available;
+            const availableQty = t.availableQuantity || 0;
+            return price > 0 && availableQty > 0;
           })
           .map(t => {
             const price = typeof t.price === 'number' ? t.price : parseFloat(t.price) || 0;
@@ -50,7 +50,7 @@ function TicketSelectionModal({ isOpen, onClose, event }) {
               id: t.id,
               name: t.name,
               price: price,
-              available: t.availableQuantity || (t.available ? 999 : 0) || 0,
+              available: t.availableQuantity || 0,
               description: t.description || "",
               benefits: t.benefits || [],
               badge: t.badge || null,

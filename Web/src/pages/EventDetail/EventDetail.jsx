@@ -98,6 +98,7 @@ function EventDetail() {
         name: ticket.ticketName || ticket.name || "Vé",
         description: ticket.ticketDescription || ticket.description || "",
         price: parseFloat(ticket.price || 0),
+        availableQuantity: ticket.availableQuantity || 0,
         available: (ticket.availableQuantity || 0) > 0,
         benefits: ticket.benefits || []
       }));
