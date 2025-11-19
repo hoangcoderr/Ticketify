@@ -18,12 +18,12 @@ const SVG_NUMBERS = {
   2: number2,
   3: number3,
   4: number4,
-  5: number6,
-  6: number7,
-  7: number8,
-  8: number9,
-  9: number10,
-  10: number1, // Fallback
+  5: number5,
+  6: number6,
+  7: number7,
+  8: number8,
+  9: number9,
+  10: number10, // Fallback
 };
 
 const Top10Card = ({ event, index, onClick }) => {
