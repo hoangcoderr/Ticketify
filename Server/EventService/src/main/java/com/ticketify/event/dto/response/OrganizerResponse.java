@@ -10,7 +10,6 @@ public class OrganizerResponse {
     private String userId;
     private String organizerName;
     private String organizerDescription;
-    private String organizerLogoUrl;
     private String contactEmail;
     private String contactPhone;
     private String bankAccountHolder;

@@ -16,6 +16,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -30,6 +31,13 @@ public class OrganizerServiceImpl implements OrganizerService {
 
     @Override
     public OrganizerResponse create(OrganizerRequest request) {
+        validateUniqueFields(
+                request.getOrganizerName(),
+                request.getContactEmail(),
+                request.getBankAccountNumber(),
+                null
+        );
+
         OrganizerEntity entity = organizerMapper.toEntity(request);
         
         // Generate ORGA### ID
@@ -54,11 +62,17 @@ public class OrganizerServiceImpl implements OrganizerService {
     public OrganizerResponse update(String id, OrganizerUpdateRequest request) {
         OrganizerEntity existing = organizerRepository.findById(id)
                 .orElseThrow(() -> new OrganizerNotFoundException(id));
+
+        validateUniqueFields(
+                request.getOrganizerName(),
+                request.getContactEmail(),
+                request.getBankAccountNumber(),
+                id
+        );
         
         if (request.getUserId() != null) existing.setUserId(request.getUserId());
         if (request.getOrganizerName() != null) existing.setOrganizerName(request.getOrganizerName());
         if (request.getOrganizerDescription() != null) existing.setOrganizerDescription(request.getOrganizerDescription());
-        if (request.getOrganizerLogoUrl() != null) existing.setOrganizerLogoUrl(request.getOrganizerLogoUrl());
         if (request.getContactEmail() != null) existing.setContactEmail(request.getContactEmail());
         if (request.getContactPhone() != null) existing.setContactPhone(request.getContactPhone());
         if (request.getBankAccountHolder() != null) existing.setBankAccountHolder(request.getBankAccountHolder());
@@ -118,5 +132,34 @@ public class OrganizerServiceImpl implements OrganizerService {
         organizerRepository.findById(id)
                 .orElseThrow(() -> new OrganizerNotFoundException(id));
         organizerRepository.deleteById(id);
+    }
+
+    private void validateUniqueFields(String organizerName, String contactEmail, String bankAccountNumber, String excludeId) {
+        if (StringUtils.hasText(organizerName)) {
+            boolean exists = excludeId == null
+                    ? organizerRepository.existsByOrganizerNameIgnoreCase(organizerName.trim())
+                    : organizerRepository.existsByOrganizerNameIgnoreCaseAndIdNot(organizerName.trim(), excludeId);
+            if (exists) {
+                throw new IllegalArgumentException("Tên đơn vị tổ chức đã được đăng ký.");
+            }
+        }
+
+        if (StringUtils.hasText(contactEmail)) {
+            boolean exists = excludeId == null
+                    ? organizerRepository.existsByContactEmailIgnoreCase(contactEmail.trim())
+                    : organizerRepository.existsByContactEmailIgnoreCaseAndIdNot(contactEmail.trim(), excludeId);
+            if (exists) {
+                throw new IllegalArgumentException("Email liên hệ đã được sử dụng bởi đơn vị tổ chức khác.");
+            }
+        }
+
+        if (StringUtils.hasText(bankAccountNumber)) {
+            boolean exists = excludeId == null
+                    ? organizerRepository.existsByBankAccountNumber(bankAccountNumber.trim())
+                    : organizerRepository.existsByBankAccountNumberAndIdNot(bankAccountNumber.trim(), excludeId);
+            if (exists) {
+                throw new IllegalArgumentException("Số tài khoản ngân hàng đã thuộc về một đơn vị tổ chức khác.");
+            }
+        }
     }
 }

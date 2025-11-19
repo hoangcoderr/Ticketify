@@ -46,7 +46,6 @@ public class EventResponse {
     @AllArgsConstructor
     public static class OrganizerInfo {
         private String organizerName;
-        private String organizerLogoUrl;
     }
 
     @Data

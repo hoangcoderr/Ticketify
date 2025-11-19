@@ -8,7 +8,6 @@ public class OrganizerUpdateRequest {
     private String userId;
     private String organizerName;
     private String organizerDescription;
-    private String organizerLogoUrl;
     
     @Email
     private String contactEmail;

@@ -52,7 +52,10 @@ const CreateEvent = () => {
     organizerDescription: "",
     contactEmail: "",
     contactPhone: "",
-    organizerLogo: null,
+  bankAccountHolder: "",
+  bankAccountNumber: "",
+  bankName: "",
+  bankBranch: "",
   });
 
   // Options
@@ -66,7 +69,6 @@ const CreateEvent = () => {
   // Image preview
   const [mainImageFile, setMainImageFile] = useState(null);
   const [mainImagePreview, setMainImagePreview] = useState(null);
-  const [organizerLogoPreview, setOrganizerLogoPreview] = useState(null);
 
   // UI states
   const [showOrganizerModal, setShowOrganizerModal] = useState(false);
@@ -89,6 +91,7 @@ const CreateEvent = () => {
 
   // Validation errors
   const [errors, setErrors] = useState({});
+const [requiresOrganizer, setRequiresOrganizer] = useState(false);
 
   // My data (from API)
   const [loadingMyEvents, setLoadingMyEvents] = useState(false);
@@ -283,6 +286,13 @@ const CreateEvent = () => {
       .sort((a, b) => b.revenue - a.revenue);
   }, [myTicketTypes]);
 
+const hasOrganizer = organizers.length > 0;
+const primaryOrganizer = hasOrganizer ? organizers[0] : null;
+const organizerDisplayName =
+  primaryOrganizer?.organizerName ||
+  primaryOrganizer?.name ||
+  "";
+
   // Check authentication
   useEffect(() => {
     if (!isAuthenticated()) {
@@ -428,18 +438,29 @@ const fetchMyEventsAndTickets = async () => {
     try {
       setLoadingOrganizers(true);
       const orgs = await getOrganizersByUserId(userId);
-      setOrganizers(Array.isArray(orgs) ? orgs : []);
-      
-      // Auto-select first organizer if available
-      if (orgs && orgs.length > 0) {
-        setFormData((prev) => ({
-          ...prev,
-          organizerId: orgs[0].id || orgs[0].organizerId,
-        }));
-      }
+    const normalizedOrgs = Array.isArray(orgs) ? orgs : [];
+    setOrganizers(normalizedOrgs);
+
+    const hasOrganizer = normalizedOrgs.length > 0;
+    setRequiresOrganizer(!hasOrganizer);
+
+    if (!hasOrganizer) {
+      setShowOrganizerModal(true);
+    } else {
+      setShowOrganizerModal(false);
+      setFormData((prev) => ({
+        ...prev,
+        organizerId:
+          prev.organizerId ||
+          normalizedOrgs[0].id ||
+          normalizedOrgs[0].organizerId,
+      }));
+    }
     } catch (err) {
       console.error("Error fetching organizers:", err);
       setOrganizers([]);
+    setRequiresOrganizer(true);
+    setShowOrganizerModal(true);
     } finally {
       setLoadingOrganizers(false);
     }
@@ -504,29 +525,6 @@ const fetchMyEventsAndTickets = async () => {
     }
   };
 
-  const handleOrganizerLogoChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (!file.type.startsWith("image/")) {
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        return;
-      }
-
-      setOrganizerForm((prev) => ({
-        ...prev,
-        organizerLogo: file,
-      }));
-
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setOrganizerLogoPreview(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const validateForm = () => {
     const newErrors = {};
 
@@ -557,6 +555,12 @@ const fetchMyEventsAndTickets = async () => {
     const currentUser = getCurrentUser();
     if (!currentUser) return;
 
+  if (organizers.length > 0) {
+    alert("Bạn chỉ có thể đăng ký một đơn vị tổ chức cho tài khoản này.");
+    setShowOrganizerModal(false);
+    return;
+  }
+
     // Validate organizer form
     if (!organizerForm.organizerName.trim()) {
       alert("Vui lòng nhập tên ban tổ chức");
@@ -566,6 +570,18 @@ const fetchMyEventsAndTickets = async () => {
       alert("Vui lòng nhập email liên hệ");
       return;
     }
+  if (!organizerForm.bankAccountHolder.trim()) {
+    alert("Vui lòng nhập tên chủ tài khoản ngân hàng");
+    return;
+  }
+  if (!organizerForm.bankAccountNumber.trim()) {
+    alert("Vui lòng nhập số tài khoản ngân hàng");
+    return;
+  }
+  if (!organizerForm.bankName.trim()) {
+    alert("Vui lòng nhập tên ngân hàng");
+    return;
+  }
 
     try {
       setCreatingOrganizer(true);
@@ -575,6 +591,10 @@ const fetchMyEventsAndTickets = async () => {
         organizerDescription: organizerForm.organizerDescription || "",
         contactEmail: organizerForm.contactEmail,
         contactPhone: organizerForm.contactPhone || "",
+      bankAccountHolder: organizerForm.bankAccountHolder,
+      bankAccountNumber: organizerForm.bankAccountNumber,
+      bankName: organizerForm.bankName,
+      bankBranch: organizerForm.bankBranch || "",
       };
 
       const newOrganizer = await createOrganizer(organizerData);
@@ -594,9 +614,11 @@ const fetchMyEventsAndTickets = async () => {
         organizerDescription: "",
         contactEmail: "",
         contactPhone: "",
-        organizerLogo: null,
+        bankAccountHolder: "",
+        bankAccountNumber: "",
+        bankName: "",
+        bankBranch: "",
       });
-      setOrganizerLogoPreview(null);
       setShowOrganizerModal(false);
       setSuccess("Tạo đơn vị tổ chức thành công!");
     } catch (err) {
@@ -701,6 +723,33 @@ const fetchMyEventsAndTickets = async () => {
           </div>
         )}
 
+          {requiresOrganizer && (
+            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-100 p-5 flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <AlertCircle className="w-5 h-5" />
+                <div>
+                  <p className="font-semibold">
+                    Đăng ký đơn vị tổ chức trước khi tạo sự kiện
+                  </p>
+                  <p className="text-sm text-amber-100/80">
+                    Mỗi tài khoản chỉ được sở hữu 1 đơn vị tổ chức. Hoàn tất biểu
+                    mẫu để mở khóa trang tạo sự kiện.
+                  </p>
+                </div>
+              </div>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowOrganizerModal(true)}
+                  className="inline-flex items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-400/10 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-400/20 transition"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  Mở biểu mẫu đăng ký
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Overview Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
             {summaryCards.map((card, idx) => (
@@ -774,9 +823,14 @@ const fetchMyEventsAndTickets = async () => {
               <div className="lg:col-span-2 space-y-6">
                 <form
                   onSubmit={handleSubmit}
-                  className="space-y-6 bg-gray-900/70 border border-white/10 rounded-2xl p-6 backdrop-blur"
+                  className="bg-gray-900/70 border border-white/10 rounded-2xl p-6 backdrop-blur"
                 >
-                  <div>
+                  <fieldset
+                    disabled={requiresOrganizer}
+                    className={`space-y-6 ${requiresOrganizer ? "opacity-60" : ""}`}
+                    style={{ border: "none", padding: 0, margin: 0 }}
+                  >
+                    <div>
                     <div className="flex items-center gap-2">
                       <FileText className="h-5 w-5 text-emerald-400" />
                       <h2 className="text-lg font-semibold">
@@ -932,44 +986,30 @@ const fetchMyEventsAndTickets = async () => {
                 </label>
                 <div className="flex gap-2">
                   {loadingOrganizers ? (
-                          <div className="flex-1 flex items-center gap-2 rounded-lg border border-white/10 bg-gray-950/70 px-4 py-3">
-                            <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
-                            <span className="text-sm text-gray-400">
-                              Đang tải đơn vị tổ chức...
-                            </span>
+                    <div className="flex-1 flex items-center gap-2 rounded-lg border border-white/10 bg-gray-950/70 px-4 py-3">
+                      <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+                      <span className="text-sm text-gray-400">
+                        Đang tải đơn vị tổ chức...
+                      </span>
                     </div>
+                  ) : hasOrganizer ? (
+                    <input
+                      type="text"
+                      value={
+                        organizerDisplayName ||
+                        "Đơn vị tổ chức của bạn"
+                      }
+                      readOnly
+                      className="w-full rounded-lg border border-emerald-500/30 bg-gray-950/70 px-4 py-3 text-white placeholder-gray-500 focus:outline-none cursor-not-allowed"
+                    />
                   ) : (
-                    <>
-                      <select
-                        name="organizerId"
-                        value={formData.organizerId}
-                        onChange={handleInputChange}
-                              className={`flex-1 rounded-lg border bg-gray-950/70 px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/60 ${
-                          errors.organizerId
-                                  ? "border-red-500/60 focus:ring-red-500/60"
-                            : "border-white/10"
-                              }`}
-                      >
-                              <option value="">
-                                -- Chọn đơn vị tổ chức --
-                              </option>
-                        {organizers.map((org) => (
-                          <option
-                            key={org.id || org.organizerId}
-                            value={org.id || org.organizerId}
-                          >
-                            {org.organizerName || org.name}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => setShowOrganizerModal(true)}
-                              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-300 transition hover:bg-emerald-500/20"
-                      >
-                              + Tạo mới
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => setShowOrganizerModal(true)}
+                      className="flex-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-300 transition hover:bg-emerald-500/20"
+                    >
+                      + Tạo mới
+                    </button>
                   )}
                 </div>
                 {errors.organizerId && (
@@ -996,29 +1036,30 @@ const fetchMyEventsAndTickets = async () => {
               </div>
             </div>
 
-                  <div className="flex gap-4 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => navigate(-1)}
-                      className="flex-1 rounded-lg border border-white/10 bg-transparent px-6 py-3 text-sm font-medium text-gray-300 transition hover:bg-white/5"
-                    >
-                      Hủy
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:from-emerald-600 hover:to-green-700 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {submitting ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Đang tạo sự kiện...
-                        </>
-                      ) : (
-                        "Tạo sự kiện"
-                      )}
-                    </button>
-                  </div>
+                    <div className="flex gap-4 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate(-1)}
+                        className="flex-1 rounded-lg border border-white/10 bg-transparent px-6 py-3 text-sm font-medium text-gray-300 transition hover:bg-white/5"
+                      >
+                        Hủy
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={submitting || requiresOrganizer}
+                        className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition hover:from-emerald-600 hover:to-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {submitting ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Đang tạo sự kiện...
+                          </>
+                        ) : (
+                          "Tạo sự kiện"
+                        )}
+                      </button>
+                    </div>
+                  </fieldset>
                 </form>
           </div>
 
@@ -1079,7 +1120,7 @@ const fetchMyEventsAndTickets = async () => {
             </div>
           </div>
 
-                <div className="rounded-2xl border border-white/10 bg-gray-900/70 p-6 backdrop-blur">
+                {/* <div className="rounded-2xl border border-white/10 bg-gray-900/70 p-6 backdrop-blur">
                   <h3 className="text-lg font-semibold">
                     Hướng dẫn cấu hình sự kiện
                   </h3>
@@ -1092,15 +1133,11 @@ const fetchMyEventsAndTickets = async () => {
                     <li className="flex items-start gap-2">
                       <span className="mt-1 h-1.5 w-1.5 rounded-full bg-emerald-400" />
                       Sau khi tạo sự kiện, hãy chuyển sang tab Quản lý vé để cấu
-                      hình gói vé và hạn mức.
+                      hình gói vé.
                     </li>
-                    <li className="flex items-start gap-2">
-                      <span className="mt-1 h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      Tab Doanh thu cung cấp số liệu theo từng danh mục sự kiện,
-                      dựa trên API ở collection Postman.
-                    </li>
+                  
                   </ul>
-                </div>
+                </div> */}
               </div>
             </div>
           )}
@@ -1420,16 +1457,24 @@ const fetchMyEventsAndTickets = async () => {
               <h2 className="text-xl font-bold text-white">
                 Tạo đơn vị tổ chức mới
               </h2>
-              <button
-                onClick={() => setShowOrganizerModal(false)}
-                className="p-2 text-gray-400 hover:text-white transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              {!requiresOrganizer && (
+                <button
+                  onClick={() => setShowOrganizerModal(false)}
+                  className="p-2 text-gray-400 hover:text-white transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              )}
             </div>
 
             {/* Form */}
             <div className="p-6 space-y-4">
+              {requiresOrganizer && (
+                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+                  Tạo đơn vị tổ chức là bước bắt buộc trước khi tạo sự kiện. Biểu mẫu
+                  sẽ được mở khóa sau khi bạn hoàn tất thông tin bên dưới.
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
                   Tên ban tổ chức <span className="text-red-400">*</span>
@@ -1496,15 +1541,89 @@ const fetchMyEventsAndTickets = async () => {
                 </div>
               </div>
 
+              <div className="rounded-xl border border-white/10 bg-gray-900/40 p-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-semibold text-white">
+                      Thông tin ngân hàng <span className="text-red-400">*</span>
+                    </p>
+                    <p className="text-xs text-gray-400">
+                      Dùng để nhận tiền bán vé & thanh toán đối soát
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Tên chủ tài khoản <span className="text-red-400">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="bankAccountHolder"
+                      value={organizerForm.bankAccountHolder}
+                      onChange={handleOrganizerInputChange}
+                      className="w-full px-4 py-2 bg-gray-900/50 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors"
+                      placeholder="VD: NGUYEN VAN A"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Số tài khoản <span className="text-red-400">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="bankAccountNumber"
+                      value={organizerForm.bankAccountNumber}
+                      onChange={handleOrganizerInputChange}
+                      inputMode="numeric"
+                      className="w-full px-4 py-2 bg-gray-900/50 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors"
+                      placeholder="VD: 0123456789"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Ngân hàng <span className="text-red-400">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="bankName"
+                      value={organizerForm.bankName}
+                      onChange={handleOrganizerInputChange}
+                      className="w-full px-4 py-2 bg-gray-900/50 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors"
+                      placeholder="VD: Vietcombank"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Chi nhánh (tuỳ chọn)
+                    </label>
+                    <input
+                      type="text"
+                      name="bankBranch"
+                      value={organizerForm.bankBranch}
+                      onChange={handleOrganizerInputChange}
+                      className="w-full px-4 py-2 bg-gray-900/50 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition-colors"
+                      placeholder="VD: CN Hồ Chí Minh"
+                    />
+                  </div>
+                </div>
+              </div>
+
               {/* Action Buttons */}
-              <div className="flex gap-3 pt-4 border-t border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setShowOrganizerModal(false)}
-                  className="flex-1 px-6 py-3 bg-gray-800 text-white font-medium rounded-lg hover:bg-gray-700 transition-colors"
-                >
-                  Hủy
-                </button>
+              <div
+                className={`flex gap-3 pt-4 border-t border-white/10 ${
+                  requiresOrganizer ? "justify-end" : ""
+                }`}
+              >
+                {!requiresOrganizer && (
+                  <button
+                    type="button"
+                    onClick={() => setShowOrganizerModal(false)}
+                    className="flex-1 px-6 py-3 bg-gray-800 text-white font-medium rounded-lg hover:bg-gray-700 transition-colors"
+                  >
+                    Hủy
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleCreateOrganizer}

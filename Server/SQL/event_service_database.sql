@@ -14,7 +14,6 @@ CREATE TABLE organizers (
                             user_id VARCHAR(255) NOT NULL,
                             organizer_name VARCHAR(255) NOT NULL,
                             organizer_description TEXT NULL,
-                            organizer_logo_url VARCHAR(500) NULL,
                             contact_email VARCHAR(255) NOT NULL,
                             contact_phone VARCHAR(20) NULL,
                             bank_account_holder VARCHAR(255) NULL,

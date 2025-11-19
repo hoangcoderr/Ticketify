@@ -13,7 +13,6 @@ public class OrganizerRequest {
     private String organizerName;
     
     private String organizerDescription;
-    private String organizerLogoUrl;
     
     @NotBlank
     @Email
