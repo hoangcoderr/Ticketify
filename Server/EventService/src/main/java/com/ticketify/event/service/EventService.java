@@ -60,4 +60,6 @@ public interface EventService {
     EventsListResponse getFeaturedEvents();
     EventDetailResponse setEventFeatured(String eventId);
     EventDetailResponse removeEventFeatured(String eventId);
+    
+    EventsListResponse getWeekendEvents(int limit);
 }

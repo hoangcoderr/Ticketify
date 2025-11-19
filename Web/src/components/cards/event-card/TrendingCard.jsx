@@ -71,7 +71,7 @@ const Top10Card = ({ event, index, onClick }) => {
             src={
               imageError
                 ? "https://via.placeholder.com/300x400/1a1a1a/666?text=No+Image"
-                : event.image
+                : event.mainImageUrl || event.image || "https://via.placeholder.com/300x400/1a1a1a/666?text=No+Image"
             }
             alt={event.title || "Sự kiện"}
             className={`object-cover w-full h-full transition-transform duration-500 ${

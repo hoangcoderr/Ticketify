@@ -61,4 +61,12 @@ public interface EventRepository extends JpaRepository<EventEntity, String>, Jpa
             EventEntity.EventStatus status,
             Pageable pageable
     );
+
+    // Find events happening during weekend (by lastSessionEnd)
+    List<EventEntity> findByStatusAndLastSessionEndBetween(
+            EventEntity.EventStatus status,
+            java.time.LocalDateTime startDate,
+            java.time.LocalDateTime endDate,
+            Pageable pageable
+    );
 }

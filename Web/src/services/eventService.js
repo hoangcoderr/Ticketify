@@ -305,6 +305,25 @@ class EventService {
       return SEARCH_EVENTS.slice(0, limit);
     }
   }
+
+  // Get weekend events
+  async getWeekendEvents(limit = 10) {
+    try {
+      const response = await apiClient.get(API_ENDPOINTS.EVENTS_WEEKEND, {
+        params: { limit },
+      });
+
+      if (response?.status === "100") {
+        const events = extractEventsFromResponse(response) || [];
+        return events.length ? events : SEARCH_EVENTS.slice(0, limit);
+      }
+
+      throw new Error(response?.description || "Không thể tải danh sách sự kiện cuối tuần!");
+    } catch (error) {
+      console.error('Error fetching weekend events:', error);
+      return SEARCH_EVENTS.slice(0, limit);
+    }
+  }
 }
 
 export const eventService = new EventService();

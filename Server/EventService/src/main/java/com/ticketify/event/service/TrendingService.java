@@ -55,4 +55,21 @@ public class TrendingService {
             log.error("Lỗi nghiêm trọng khi tính toán Top Trending: {}", e.getMessage(), e);
         }
     }
+
+    @Scheduled(cron = "0 0 2 * * ?") // thực hiện lúc 2h sáng cho đỡ đông người vô web
+    public void cleanupOldLogs() {
+        log.info("Bắt đầu dọn dẹp log xem cũ...");
+
+
+        // Xóa dữ liệu cũ hơn 48 giờ có thể config
+        LocalDateTime cutOff = LocalDateTime.now().minusHours(48);
+
+        try {
+            // Gọi hàm repository đã tối ưu
+            eventViewLogRepository.deleteByViewedAtBefore(cutOff);
+            log.info("Đã xóa các log xem cũ trước {}", cutOff);
+        } catch (Exception e) {
+            log.error("Lỗi khi dọn dẹp log: {}", e.getMessage());
+        }
+    }
 }

@@ -55,7 +55,8 @@ function Header() {
 
     // Listen for custom event to show login modal
     const handleShowLoginModal = () => {
-      openLoginModal();
+      setAuthMode("login");
+      setIsAuthModalOpen(true);
     };
 
     window.addEventListener("showLoginModal", handleShowLoginModal);

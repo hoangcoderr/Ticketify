@@ -216,4 +216,16 @@ public class EventController {
         EventsListResponse events = eventService.getFeaturedEvents();
         return ResponseFactory.ok(events);
     }
+
+    /**
+     * Get events happening this weekend
+     * GET /api/events/weekend
+     */
+    @GetMapping("/weekend")
+    public ResponseEntity<BaseResponse<EventsListResponse>> getWeekendEvents(
+            @RequestParam(defaultValue = "10") int limit) {
+        if (limit > 100) limit = 100;
+        EventsListResponse events = eventService.getWeekendEvents(limit);
+        return ResponseFactory.ok(events);
+    }
 }

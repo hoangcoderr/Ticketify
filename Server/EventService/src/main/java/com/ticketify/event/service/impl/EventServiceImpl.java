@@ -28,6 +28,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -1096,6 +1097,7 @@ public class EventServiceImpl implements EventService {
         return new EventsListResponse(sortedEvents, null);
     }
 
+
     @Override
     @Transactional(readOnly = true)
     public EventsListResponse getFeaturedEvents() {
@@ -1138,5 +1140,43 @@ public class EventServiceImpl implements EventService {
         event.setFeatured(false);
         EventEntity savedEvent = eventRepository.save(event);
         return buildEventDetailResponse(savedEvent);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EventsListResponse getWeekendEvents(int limit) {
+        log.info("Đang lấy danh sách sự kiện cuối tuần...");
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime startOfWeekend;
+        LocalDateTime endOfWeekend;
+        int dayOfWeek = now.getDayOfWeek().getValue();
+        if (dayOfWeek < 6) {
+            // Nếu đang là thứ 2-6, lấy cuối tuần này (Thứ 7 và CN)
+            startOfWeekend = now.plusDays(6 - dayOfWeek).withHour(0).withMinute(0).withSecond(0);
+            endOfWeekend = startOfWeekend.plusDays(1).withHour(23).withMinute(59).withSecond(59);
+        } else if (dayOfWeek == 6) {
+            // Nếu đang là thứ 7, lấy hôm nay và ngày mai
+            startOfWeekend = now.withHour(0).withMinute(0).withSecond(0);
+            endOfWeekend = now.plusDays(1).withHour(23).withMinute(59).withSecond(59);
+        } else {
+            // Nếu đang là Chủ nhật, lấy hôm nay
+            startOfWeekend = now.withHour(0).withMinute(0).withSecond(0);
+            endOfWeekend = now.withHour(23).withMinute(59).withSecond(59);
+        }
+        log.info("Tìm sự kiện từ {} đến {}", startOfWeekend, endOfWeekend);
+        // Tìm events có session trong khoảng thời gian cuối tuần
+        Pageable pageable = PageRequest.of(0, limit, Sort.by(Sort.Order.asc("lastSessionEnd")));
+        // Tìm events có lastSessionEnd trong khoảng cuối tuần và status = PUBLISHED
+        List<EventEntity> weekendEvents = eventRepository.findByStatusAndLastSessionEndBetween(
+                EventEntity.EventStatus.PUBLISHED,
+                startOfWeekend,
+                endOfWeekend,
+                pageable
+        );
+        List<EventResponse> events = weekendEvents.stream()
+                .map(this::buildEventResponse)
+                .collect(Collectors.toList());
+        log.info("Tìm thấy {} sự kiện cuối tuần", events.size());
+        return new EventsListResponse(events, null);
     }
 }
