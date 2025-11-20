@@ -6,8 +6,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.web.reactive.function.client.WebClient;
 import server.commonevents.events.evencommon.PayoutCompletedEvent;
 import server.commonevents.events.evencommon.PayoutRequestCreatedEvent;
@@ -15,6 +20,9 @@ import server.paymentservice.config.RabbitMQConfig;
 import server.paymentservice.dto.external.EventDto;
 import server.paymentservice.dto.external.OrganizerDto;
 import server.paymentservice.dto.request.PayoutRequest;
+import server.paymentservice.dto.response.PaginationResponse;
+import server.paymentservice.dto.response.PayoutListItem;
+import server.paymentservice.dto.response.PayoutListResponse;
 import server.paymentservice.dto.response.PayoutResponse;
 import server.paymentservice.entity.EventRevenueEntity;
 import server.paymentservice.entity.PayoutRequestEntity;
@@ -30,6 +38,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -191,6 +200,89 @@ public class PayoutServiceImpl implements PayoutService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public PayoutListResponse getPayoutsForOrganizer(String organizerId, PayoutStatus status, int page, int size) {
+        Pageable pageable = buildPageable(page, size);
+        Page<PayoutRequestEntity> payouts = payoutRequestRepository.searchPayouts(
+                organizerId,
+                status,
+                null,
+                null,
+                pageable
+        );
+        return toPagedResponse(payouts);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PayoutListResponse getAllPayouts(PayoutStatus status, LocalDateTime startDate, LocalDateTime endDate, int page, int size) {
+        Pageable pageable = buildPageable(page, size);
+        Page<PayoutRequestEntity> payouts = payoutRequestRepository.searchPayouts(
+                null,
+                status,
+                startDate,
+                endDate,
+                pageable
+        );
+        return toPagedResponse(payouts);
+    }
+
+    @Override
+    @Transactional
+    public PayoutListItem updatePayoutStatus(String payoutRequestId, PayoutStatus status, String note) {
+        PayoutRequestEntity payoutRequest = payoutRequestRepository.findByPayoutRequestId(payoutRequestId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy yêu cầu rút tiền: " + payoutRequestId));
+
+        PayoutStatus previousStatus = payoutRequest.getStatus();
+        LocalDateTime now = LocalDateTime.now();
+        String trimmedNote = StringUtils.hasText(note) ? note.trim() : null;
+
+        switch (status) {
+            case PENDING -> {
+                payoutRequest.setStatus(PayoutStatus.PENDING);
+                payoutRequest.setCompletedAt(null);
+                payoutRequest.setFailedAt(null);
+                payoutRequest.setFailureReason(null);
+            }
+            case PROCESSING -> {
+                payoutRequest.setStatus(PayoutStatus.PROCESSING);
+                payoutRequest.setCompletedAt(null);
+                payoutRequest.setFailedAt(null);
+                payoutRequest.setFailureReason(null);
+            }
+            case COMPLETED -> {
+                payoutRequest.setStatus(PayoutStatus.COMPLETED);
+                if (previousStatus != PayoutStatus.COMPLETED) {
+                    payoutRequest.setCompletedAt(now);
+                    payoutRequest.setFailureReason(null);
+                    payoutRequest.setFailedAt(null);
+                    eventRevenueRepository.completePayout(
+                            payoutRequest.getEventId(),
+                            payoutRequest.getTotalRevenue()
+                    );
+                    publishPayoutCompletedEvent(payoutRequest);
+                }
+            }
+            case FAILED -> {
+                payoutRequest.setStatus(PayoutStatus.FAILED);
+                payoutRequest.setFailedAt(now);
+                payoutRequest.setFailureReason(trimmedNote != null ? trimmedNote : "Admin đánh dấu thất bại");
+            }
+            case CANCELLED -> {
+                payoutRequest.setStatus(PayoutStatus.CANCELLED);
+                payoutRequest.setFailureReason(trimmedNote);
+                payoutRequest.setFailedAt(null);
+                payoutRequest.setCompletedAt(null);
+            }
+            default -> throw new IllegalArgumentException("Trạng thái không được hỗ trợ: " + status);
+        }
+
+        payoutRequest.setAdminNote(trimmedNote);
+        payoutRequest = payoutRequestRepository.save(payoutRequest);
+        return toListItem(payoutRequest);
+    }
+
+    @Override
     @Transactional
     public void handlePayoutWebhook(String payoutTransactionId, String status) {
         log.info("Handling payout webhook for SePay txnId: {}, status: {}", payoutTransactionId, status);
@@ -242,6 +334,49 @@ public class PayoutServiceImpl implements PayoutService {
             log.info("Payout status updated to: {} for payoutRequestId: {}", 
                     status, payoutRequest.getPayoutRequestId());
         }
+    }
+
+    private Pageable buildPageable(int page, int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        return PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+    }
+
+    private PayoutListResponse toPagedResponse(Page<PayoutRequestEntity> payouts) {
+        return PayoutListResponse.builder()
+                .payouts(payouts.getContent()
+                        .stream()
+                        .map(this::toListItem)
+                        .collect(Collectors.toList()))
+                .pagination(PaginationResponse.builder()
+                        .currentPage(payouts.getNumber())
+                        .totalPages(payouts.getTotalPages())
+                        .totalItems(payouts.getTotalElements())
+                        .build())
+                .build();
+    }
+
+    private PayoutListItem toListItem(PayoutRequestEntity entity) {
+        return PayoutListItem.builder()
+                .payoutRequestId(entity.getPayoutRequestId())
+                .eventId(entity.getEventId())
+                .eventTitle(entity.getEventTitle())
+                .organizerId(entity.getOrganizerId())
+                .organizerName(entity.getOrganizerName())
+                .totalRevenue(entity.getTotalRevenue())
+                .platformFee(entity.getPlatformFee())
+                .netPayoutAmount(entity.getNetPayoutAmount())
+                .currency(entity.getCurrency())
+                .status(entity.getStatus())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .completedAt(entity.getCompletedAt())
+                .failedAt(entity.getFailedAt())
+                .bankName(entity.getBankName())
+                .bankAccountNumberMasked(maskBankAccount(entity.getBankAccountNumber()))
+                .bankAccountHolder(entity.getBankAccountHolder())
+                .adminNote(entity.getAdminNote())
+                .build();
     }
 
     /**

@@ -1,7 +1,12 @@
 package server.paymentservice.service;
 
 import server.paymentservice.dto.request.PayoutRequest;
+import server.paymentservice.dto.response.PayoutListItem;
+import server.paymentservice.dto.response.PayoutListResponse;
 import server.paymentservice.dto.response.PayoutResponse;
+import server.paymentservice.entity.PayoutStatus;
+
+import java.time.LocalDateTime;
 
 /**
  * Service xử lý rút tiền cho người tổ chức sự kiện
@@ -34,4 +39,19 @@ public interface PayoutService {
      * @param status trạng thái từ webhook
      */
     void handlePayoutWebhook(String payoutTransactionId, String status);
+
+    /**
+     * Lấy danh sách payout của organizer hiện tại
+     */
+    PayoutListResponse getPayoutsForOrganizer(String organizerId, PayoutStatus status, int page, int size);
+
+    /**
+     * Admin xem danh sách payout theo bộ lọc
+     */
+    PayoutListResponse getAllPayouts(PayoutStatus status, LocalDateTime startDate, LocalDateTime endDate, int page, int size);
+
+    /**
+     * Admin cập nhật trạng thái payout
+     */
+    PayoutListItem updatePayoutStatus(String payoutRequestId, PayoutStatus status, String note);
 }

@@ -103,6 +103,13 @@ export const API_ENDPOINTS = {
     GET_BY_ORDER: (orderId) => `/payments/order/${orderId}`,
     CANCEL: (paymentId) => `/payments/${paymentId}/cancel`,
   },
+  PAYOUTS: {
+    REQUEST: "/payments/payouts/request",
+    ORGANIZER_LIST: "/payments/payouts/organizers/me",
+    ADMIN_LIST: "/payments/payouts",
+    UPDATE_STATUS: (payoutRequestId) =>
+      `/payments/payouts/${payoutRequestId}/status`,
+  },
   RESERVATIONS: {
     GET_ALL: "/reservations",
     CREATE: "/reservations",

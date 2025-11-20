@@ -27,6 +27,7 @@ const UserManagement = lazy(() => import("./pages/Admin/UserManagement"));
 const UserDetail = lazy(() => import("./pages/Admin/UserDetail"));
 const CategoryManagement = lazy(() => import("./pages/Admin/CategoryManagement"));
 const AdminEventDetail = lazy(() => import("./pages/Admin/EventDetail"));
+const PayoutManagement = lazy(() => import("./pages/Admin/PayoutManagement"));
 const GoogleCallback = lazy(() => {
   console.log("🔥 GoogleCallback component is being loaded!");
   return import("./pages/Auth/GoogleCallback");
@@ -225,6 +226,14 @@ function AppContent() {
               element={
                 <ProtectedRoute requiredRole="admin">
                   <CategoryManagement />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/payouts"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <PayoutManagement />
                 </ProtectedRoute>
               }
             />

@@ -6,8 +6,6 @@ import org.springframework.util.AntPathMatcher;
 import org.springframework.web.server.ServerWebExchange;
 
 import java.util.List;
-import java.util.Map;
-import java.util.function.Predicate;
 
 @Component
 public class RouteValidator {
@@ -46,7 +44,13 @@ public class RouteValidator {
             "/api/events/**/cancel",
             "/api/events/**/postpone",
             "/api/events/**/complete",
-            "/api/ticket-types/**" // Quản lý TicketType
+            "/api/ticket-types/**", // Quản lý TicketType
+            "/api/payments/payouts/**/status" // Cập nhật trạng thái payout
+    );
+
+    // Các API luôn yêu cầu ADMIN kể cả GET
+    public static final List<String> adminAlwaysApiEndpoints = List.of(
+            "/api/payments/payouts" // Danh sách payout
     );
 
     // (3) API yêu cầu xác thực (ví dụ: ROLE_USER)
@@ -54,7 +58,9 @@ public class RouteValidator {
     public static final List<String> userApiEndpoints = List.of(
             "/api/orders/**", // Đặt hàng, xem lịch sử đơn hàng
             "/api/users/updateUser/**", // Cập nhật profile
-            "/api/tickets/users/**" // Xem vé của tôi
+            "/api/tickets/users/**", // Xem vé của tôi
+            "/api/payments/payouts/request",
+            "/api/payments/payouts/organizers/**"
     );
 
     // --- KẾT THÚC ĐỊNH NGHĨA ---
@@ -70,6 +76,9 @@ public class RouteValidator {
     // Hàm kiểm tra xem có phải API admin không
     public boolean isAdminRoute(ServerWebExchange exchange) {
         String path = exchange.getRequest().getURI().getPath();
+        if (adminAlwaysApiEndpoints.stream().anyMatch(p -> pathMatcher.match(p, path))) {
+            return true;
+        }
         // Chỉ kiểm tra các phương thức nguy hiểm
         HttpMethod method = exchange.getRequest().getMethod();
         if (method == HttpMethod.POST || method == HttpMethod.PUT || method == HttpMethod.DELETE || method == HttpMethod.PATCH) {
