@@ -18,6 +18,7 @@ const MyTickets = lazy(() => import("./pages/MyTickets/MyTickets"));
 const Profile = lazy(() => import("./pages/Profile/Profile"));
 const CreateEvent = lazy(() => import("./pages/CreateEvent/CreateEvent"));
 const EditEvent = lazy(() => import("./pages/EditEvent/EditEvent"));
+const OrganizerTicketScanner = lazy(() => import("./pages/OrganizerTicketScanner/OrganizerTicketScanner"));
 
 // Admin pages
 const AdminDashboard = lazy(() => import("./pages/Admin/AdminDashboard"));
@@ -158,6 +159,22 @@ function AppContent() {
               element={
                 <ProtectedRoute>
                   <EditEvent />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/scanner"
+              element={
+                <ProtectedRoute>
+                  <OrganizerTicketScanner />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/ticket-scanner"
+              element={
+                <ProtectedRoute>
+                  <OrganizerTicketScanner />
                 </ProtectedRoute>
               }
             />
