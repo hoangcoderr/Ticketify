@@ -8,7 +8,6 @@ import com.ticketify.event.exception.CategoryNotFoundException;
 import com.ticketify.event.mapper.CategoryMapper;
 import com.ticketify.event.repository.CategoryRepository;
 import com.ticketify.event.service.CategoryService;
-import com.ticketify.event.util.SlugUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -83,26 +82,5 @@ public class CategoryServiceImpl implements CategoryService {
         return categoryRepository.findByNameIgnoreCase(name.trim())
                 .map(categoryMapper::toResponse)
                 .orElse(null);
-    }
-
-    @Override
-    public List<String> findIdsByNames(List<String> names) {
-        return categoryRepository.findByNameIn(names)
-                .stream()
-                .map(CategoryEntity::getId)
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    public String findIdBySlugOrName(String inputSlug) {
-        List<CategoryEntity> allCategories = categoryRepository.findAll();
-        for (CategoryEntity cat : allCategories) {
-            // Tạo slug từ Name trong DB: "Âm nhạc" -> "am-nhac"
-            String currentSlug = SlugUtils.toSlug(cat.getName());
-            if (currentSlug.equalsIgnoreCase(inputSlug) || cat.getName().equalsIgnoreCase(inputSlug)) {
-                return cat.getId();
-            }
-        }
-        return null;
     }
 }

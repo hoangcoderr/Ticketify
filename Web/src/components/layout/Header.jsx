@@ -6,7 +6,7 @@ import HomeIcon from "../icons/HomeIcon";
 import TvIcon from "../icons/TvIcon";
 import DashboardIcon from "../icons/DashboardIcon";
 import SearchIcon from "../icons/SearchIcon";
-import { CircleUserRound } from "lucide-react";
+import { CircleUserRound, Camera } from "lucide-react";
 import TicketIcon from "../icons/TicketIcon";
 import ProfileIcon from "../icons/ProfileIcon";
 import { getCurrentUser, logout } from "../../services/authService";
@@ -248,6 +248,15 @@ function Header() {
                         >
                           <TicketIcon />
                           Vé của tôi
+                        </Link>
+
+                        <Link
+                          to="/scanner"
+                          onClick={() => setIsDropdownOpen(false)}
+                          className="flex items-center gap-3 px-4 py-3 text-sm text-green-400 transition-colors hover:bg-white/10 hover:text-green-300 border-b border-white/10"
+                        >
+                          <Camera className="w-4 h-4" />
+                          Soát vé sự kiện
                         </Link>
 
                         <Link
