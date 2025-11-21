@@ -63,6 +63,16 @@ function QRCodePayment() {
       setCountdown((prev) => {
         if (prev <= 1) {
           setIsPolling(false);
+          // Redirect về trang event khi hết thời gian
+          setTimeout(() => {
+            if (event?.id) {
+              navigate(`/event/${event.id}`, {
+                state: { message: "Hết thời gian thanh toán. Vui lòng đặt vé lại." }
+              });
+            } else {
+              navigate("/");
+            }
+          }, 1000);
           return 0;
         }
         return prev - 1;
@@ -70,7 +80,7 @@ function QRCodePayment() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isPolling, paymentStatus]);
+  }, [isPolling, paymentStatus, navigate, event]);
 
   const formatTime = (seconds) => {
     const mins = Math.floor(seconds / 60);
