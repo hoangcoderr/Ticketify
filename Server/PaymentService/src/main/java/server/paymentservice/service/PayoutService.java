@@ -16,16 +16,16 @@ public interface PayoutService {
     /**
      * Tạo yêu cầu rút tiền
      * Flow:
-     * 1. Validate quyền sở hữu (gọi EventService)
+     * 1. Validate quyền sở hữu (gọi EventService để lấy organizerId của event, rồi so sánh userId)
      * 2. Tính toán revenue, fee, net amount
      * 3. Lưu PayoutRequest với status=PENDING
      * 4. Publish PayoutRequestCreatedEvent
      * 
      * @param request request từ API
-     * @param organizerId ID người tổ chức (từ X-User-Id header)
+     * @param userId User ID từ X-User-Id header (không phải organizerId)
      * @return PayoutResponse
      */
-    PayoutResponse createPayoutRequest(PayoutRequest request, String organizerId);
+    PayoutResponse createPayoutRequest(PayoutRequest request, String userId);
     
     /**
      * Xử lý webhook từ SePay khi rút tiền hoàn tất

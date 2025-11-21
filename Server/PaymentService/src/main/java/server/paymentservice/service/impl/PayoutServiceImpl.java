@@ -14,11 +14,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import server.commonevents.events.evencommon.PayoutCompletedEvent;
 import server.commonevents.events.evencommon.PayoutRequestCreatedEvent;
 import server.paymentservice.config.RabbitMQConfig;
 import server.paymentservice.dto.external.EventDto;
 import server.paymentservice.dto.external.OrganizerDto;
+import server.paymentservice.dto.response.BaseResponse;
 import server.paymentservice.dto.request.PayoutRequest;
 import server.paymentservice.dto.response.PaginationResponse;
 import server.paymentservice.dto.response.PayoutListItem;
@@ -59,25 +61,40 @@ public class PayoutServiceImpl implements PayoutService {
 
     @Override
     @Transactional
-    public PayoutResponse createPayoutRequest(PayoutRequest request, String organizerId) {
-        log.info("Creating payout request for eventId: {}, organizerId: {}", request.getEventId(), organizerId);
+    public PayoutResponse createPayoutRequest(PayoutRequest request, String userId) {
+        log.info("Creating payout request for eventId: {}, userId: {}", request.getEventId(), userId);
 
         // 1. Validate quyền sở hữu - Gọi EventService để lấy thông tin Event
         EventDto event = getEventInfo(request.getEventId());
         
-        if (!event.getOrganizerId().equals(organizerId)) {
-            log.error("Organizer {} does not own event {}", organizerId, request.getEventId());
+        String eventOrganizerId = event.getOrganizerId();
+        if (eventOrganizerId == null || eventOrganizerId.trim().isEmpty()) {
+            log.error("Event {} does not have an organizerId", request.getEventId());
+            throw new RuntimeException("Sự kiện không có thông tin người tổ chức. Vui lòng liên hệ admin.");
+        }
+        
+        // 2. Lấy thông tin organizer từ event để kiểm tra userId
+        // userId từ request phải khớp với userId của organizer sở hữu event
+        OrganizerDto eventOrganizer = getOrganizerInfo(eventOrganizerId);
+        if (eventOrganizer.getUserId() == null || eventOrganizer.getUserId().trim().isEmpty()) {
+            log.error("Organizer {} does not have userId", eventOrganizerId);
+            throw new RuntimeException("Thông tin người tổ chức không hợp lệ. Vui lòng liên hệ admin.");
+        }
+        
+        if (!eventOrganizer.getUserId().equals(userId)) {
+            log.error("User {} does not own event {} (event belongs to user {} via organizer {})", 
+                    userId, request.getEventId(), eventOrganizer.getUserId(), eventOrganizerId);
             throw new RuntimeException("Bạn không có quyền rút tiền từ sự kiện này");
         }
 
-        // 2. Kiểm tra trạng thái Event (phải COMPLETED mới cho rút tiền)
+        // 3. Kiểm tra trạng thái Event (phải COMPLETED mới cho rút tiền)
         if (!"COMPLETED".equalsIgnoreCase(event.getStatus())) {
             log.error("Event {} status is {}, must be COMPLETED to payout", 
                     request.getEventId(), event.getStatus());
             throw new RuntimeException("Sự kiện chưa hoàn thành, không thể rút tiền");
         }
 
-        // 3. Kiểm tra đã có yêu cầu rút tiền nào đang pending/processing không
+        // 4. Kiểm tra đã có yêu cầu rút tiền nào đang pending/processing không
         List<PayoutStatus> activeStatuses = Arrays.asList(
                 PayoutStatus.PENDING, 
                 PayoutStatus.PROCESSING
@@ -87,7 +104,7 @@ public class PayoutServiceImpl implements PayoutService {
             throw new RuntimeException("Đã có yêu cầu rút tiền đang được xử lý cho sự kiện này");
         }
 
-        // 4. Lấy thông tin doanh thu
+        // 5. Lấy thông tin doanh thu
         EventRevenueEntity revenue = eventRevenueRepository.findByEventId(request.getEventId())
                 .orElseThrow(() -> {
                     log.error("No revenue found for event: {}", request.getEventId());
@@ -104,21 +121,21 @@ public class PayoutServiceImpl implements PayoutService {
             );
         }
 
-        // 5. Lấy thông tin ngân hàng của Organizer
-        OrganizerDto organizer = getOrganizerInfo(organizerId);
+        // 6. Lấy thông tin ngân hàng của Organizer (đã có từ bước 2)
+        OrganizerDto organizer = eventOrganizer;
         
         if (organizer.getBankAccountNumber() == null || organizer.getBankName() == null) {
-            log.error("Organizer {} has incomplete bank information", organizerId);
+            log.error("Organizer {} has incomplete bank information", eventOrganizerId);
             throw new RuntimeException("Vui lòng cập nhật đầy đủ thông tin ngân hàng để rút tiền");
         }
 
-        // 6. Tính toán phí và số tiền thực nhận
+        // 7. Tính toán phí và số tiền thực nhận
         BigDecimal totalRevenue = revenue.getAvailableForPayout();
         BigDecimal platformFee = totalRevenue.multiply(platformFeeRate)
                 .setScale(2, RoundingMode.HALF_UP);
         BigDecimal netPayoutAmount = totalRevenue.subtract(platformFee);
 
-        // 7. Tạo PayoutRequest entity
+        // 8. Tạo PayoutRequest entity
         String payoutRequestId = "P_OUT_" + System.currentTimeMillis();
         
         Map<String, Object> bankInfo = new HashMap<>();
@@ -137,7 +154,7 @@ public class PayoutServiceImpl implements PayoutService {
                 .payoutRequestId(payoutRequestId)
                 .eventId(request.getEventId())
                 .eventTitle(event.getTitle())
-                .organizerId(organizerId)
+                .organizerId(eventOrganizerId)
                 .organizerEmail(organizer.getEmail())
                 .organizerName(organizer.getFullName())
                 .totalRevenue(totalRevenue)
@@ -156,18 +173,18 @@ public class PayoutServiceImpl implements PayoutService {
         log.info("Created PayoutRequest: {}, amount: {} {}", 
                 payoutRequestId, netPayoutAmount, revenue.getCurrency());
 
-        // 8. Reserve số tiền trong EventRevenue (trừ availableForPayout)
+        // 9. Reserve số tiền trong EventRevenue (trừ availableForPayout)
         int updated = eventRevenueRepository.reservePayout(request.getEventId(), totalRevenue);
         if (updated == 0) {
             log.error("Failed to reserve payout amount for event: {}", request.getEventId());
             throw new RuntimeException("Không thể đặt trước số tiền rút, vui lòng thử lại");
         }
 
-        // 9. Publish PayoutRequestCreatedEvent (async để gọi SePay)
+        // 10. Publish PayoutRequestCreatedEvent (async để gọi SePay)
         PayoutRequestCreatedEvent event1 = PayoutRequestCreatedEvent.builder()
                 .payoutRequestId(payoutRequestId)
                 .eventId(request.getEventId())
-                .organizerId(organizerId)
+                .organizerId(eventOrganizerId)
                 .organizerEmail(organizer.getEmail())
                 .organizerName(organizer.getFullName())
                 .totalRevenue(totalRevenue)
@@ -185,7 +202,7 @@ public class PayoutServiceImpl implements PayoutService {
 
         log.info("Published PayoutRequestCreatedEvent for payoutRequestId: {}", payoutRequestId);
 
-        // 10. Return response
+        // 11. Return response
         return PayoutResponse.builder()
                 .payoutRequestId(payoutRequestId)
                 .eventId(request.getEventId())
@@ -384,14 +401,60 @@ public class PayoutServiceImpl implements PayoutService {
      */
     private EventDto getEventInfo(String eventId) {
         try {
-            return gatewayWebClient.get()
+            // EventService trả về BaseResponse<EventDetailResponse>, cần deserialize đúng
+            BaseResponse<EventDto> response = gatewayWebClient.get()
                     .uri("/api/events/{eventId}", eventId)
                     .retrieve()
-                    .bodyToMono(EventDto.class)
+                    .bodyToMono(new org.springframework.core.ParameterizedTypeReference<BaseResponse<EventDto>>() {})
                     .block();
+            
+            if (response == null) {
+                log.error("Received null response for eventId: {}", eventId);
+                throw new RuntimeException("Không nhận được phản hồi từ dịch vụ sự kiện");
+            }
+            
+            if (!"100".equals(response.getStatus())) {
+                log.error("EventService returned error status: {}, description: {} for eventId: {}", 
+                        response.getStatus(), response.getDescription(), eventId);
+                throw new RuntimeException(
+                    String.format("Lỗi từ dịch vụ sự kiện: %s", 
+                        response.getDescription() != null ? response.getDescription() : "Unknown error"));
+            }
+            
+            EventDto event = response.getData();
+            if (event == null) {
+                log.error("Event data is null in response for eventId: {}", eventId);
+                throw new RuntimeException("Không tìm thấy thông tin sự kiện");
+            }
+            
+            // Log để debug
+            log.debug("Received event info for eventId: {}, organizer: {}, organizerId: {}", 
+                    eventId, event.getOrganizer(), event.getOrganizerId());
+            
+            return event;
+        } catch (WebClientResponseException e) {
+            int statusCode = e.getStatusCode().value();
+            String errorMessage = switch (statusCode) {
+                case 503 -> String.format(
+                    "Dịch vụ sự kiện hiện không khả dụng (Service Unavailable). " +
+                    "Vui lòng thử lại sau. EventId: %s", eventId);
+                case 404 -> String.format(
+                    "Không tìm thấy sự kiện với ID: %s", eventId);
+                case 500, 502, 504 -> String.format(
+                    "Lỗi từ dịch vụ sự kiện (HTTP %d). Vui lòng thử lại sau. EventId: %s", 
+                    statusCode, eventId);
+                default -> String.format(
+                    "Không thể lấy thông tin sự kiện (HTTP %d). EventId: %s", 
+                    statusCode, eventId);
+            };
+            log.error("Failed to get event info for eventId: {}. HTTP Status: {}, Response: {}", 
+                    eventId, statusCode, e.getResponseBodyAsString(), e);
+            throw new RuntimeException(errorMessage, e);
         } catch (Exception e) {
             log.error("Failed to get event info for eventId: {}", eventId, e);
-            throw new RuntimeException("Không thể lấy thông tin sự kiện", e);
+            throw new RuntimeException(
+                String.format("Không thể lấy thông tin sự kiện: %s. Vui lòng thử lại sau.", 
+                    e.getMessage()), e);
         }
     }
 
@@ -400,14 +463,56 @@ public class PayoutServiceImpl implements PayoutService {
      */
     private OrganizerDto getOrganizerInfo(String organizerId) {
         try {
-            return gatewayWebClient.get()
+            // EventService trả về BaseResponse<OrganizerResponse>, cần deserialize đúng
+            BaseResponse<OrganizerDto> response = gatewayWebClient.get()
                     .uri("/api/events/organizers/{organizerId}", organizerId)
                     .retrieve()
-                    .bodyToMono(OrganizerDto.class)
+                    .bodyToMono(new org.springframework.core.ParameterizedTypeReference<BaseResponse<OrganizerDto>>() {})
                     .block();
+            
+            if (response == null) {
+                log.error("Received null response for organizerId: {}", organizerId);
+                throw new RuntimeException("Không nhận được phản hồi từ dịch vụ sự kiện");
+            }
+            
+            if (!"100".equals(response.getStatus())) {
+                log.error("EventService returned error status: {}, description: {} for organizerId: {}", 
+                        response.getStatus(), response.getDescription(), organizerId);
+                throw new RuntimeException(
+                    String.format("Lỗi từ dịch vụ sự kiện: %s", 
+                        response.getDescription() != null ? response.getDescription() : "Unknown error"));
+            }
+            
+            OrganizerDto organizer = response.getData();
+            if (organizer == null) {
+                log.error("Organizer data is null in response for organizerId: {}", organizerId);
+                throw new RuntimeException("Không tìm thấy thông tin người tổ chức");
+            }
+            
+            return organizer;
+        } catch (WebClientResponseException e) {
+            int statusCode = e.getStatusCode().value();
+            String errorMessage = switch (statusCode) {
+                case 503 -> String.format(
+                    "Dịch vụ sự kiện hiện không khả dụng (Service Unavailable). " +
+                    "Vui lòng thử lại sau. OrganizerId: %s", organizerId);
+                case 404 -> String.format(
+                    "Không tìm thấy người tổ chức với ID: %s", organizerId);
+                case 500, 502, 504 -> String.format(
+                    "Lỗi từ dịch vụ sự kiện (HTTP %d). Vui lòng thử lại sau. OrganizerId: %s", 
+                    statusCode, organizerId);
+                default -> String.format(
+                    "Không thể lấy thông tin người tổ chức (HTTP %d). OrganizerId: %s", 
+                    statusCode, organizerId);
+            };
+            log.error("Failed to get organizer info for organizerId: {}. HTTP Status: {}, Response: {}", 
+                    organizerId, statusCode, e.getResponseBodyAsString(), e);
+            throw new RuntimeException(errorMessage, e);
         } catch (Exception e) {
             log.error("Failed to get organizer info for organizerId: {}", organizerId, e);
-            throw new RuntimeException("Không thể lấy thông tin người tổ chức", e);
+            throw new RuntimeException(
+                String.format("Không thể lấy thông tin người tổ chức: %s. Vui lòng thử lại sau.", 
+                    e.getMessage()), e);
         }
     }
 

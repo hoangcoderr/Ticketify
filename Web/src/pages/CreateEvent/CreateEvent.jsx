@@ -436,12 +436,6 @@ const renderPayoutStatusBadge = (status) => {
   }, [organizers]);
 
   useEffect(() => {
-    if (activeTab === "payouts" && hasOrganizer) {
-      fetchPayouts(0);
-    }
-  }, [activeTab, hasOrganizer, fetchPayouts]);
-
-  useEffect(() => {
     if (!hasOrganizer) {
       setPayouts([]);
       setPayoutPagination({
@@ -632,6 +626,12 @@ const fetchMyEventsAndTickets = async () => {
     },
     [hasOrganizer, payoutStatusFilter]
   );
+
+  useEffect(() => {
+    if (activeTab === "payouts" && hasOrganizer) {
+      fetchPayouts(0);
+    }
+  }, [activeTab, hasOrganizer, fetchPayouts]);
 
   const handleRequestPayout = async (eventId) => {
     if (!eventId) return;

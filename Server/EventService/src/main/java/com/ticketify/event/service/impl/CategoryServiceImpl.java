@@ -83,4 +83,14 @@ public class CategoryServiceImpl implements CategoryService {
                 .map(categoryMapper::toResponse)
                 .orElse(null);
     }
+
+    @Override
+    public List<String> findIdsByNames(List<String> names) {
+        return List.of();
+    }
+
+    @Override
+    public String findIdBySlugOrName(String slug) {
+        return "";
+    }
 }

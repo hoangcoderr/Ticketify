@@ -328,6 +328,8 @@ public class EventServiceImpl implements EventService {
             ));
         }
 
+        // Luôn set organizer với ít nhất organizerId từ event
+        // Nếu tìm thấy organizer entity thì lấy đầy đủ thông tin, nếu không thì chỉ set ID
         OrganizerEntity organizer = organizerRepository.findById(event.getOrganizerId()).orElse(null);
         if (organizer != null) {
             response.setOrganizer(new EventDetailResponse.OrganizerInfo(
@@ -336,6 +338,18 @@ public class EventServiceImpl implements EventService {
                     organizer.getOrganizerDescription(),
                     organizer.getContactEmail(),
                     organizer.getContactPhone()
+            ));
+        } else if (event.getOrganizerId() != null && !event.getOrganizerId().trim().isEmpty()) {
+            // Nếu không tìm thấy organizer entity nhưng event có organizerId, 
+            // vẫn set organizer với ID để PaymentService có thể sử dụng
+            log.warn("Organizer entity not found for organizerId: {} in event: {}, but event has organizerId. Setting organizer with ID only.", 
+                    event.getOrganizerId(), event.getId());
+            response.setOrganizer(new EventDetailResponse.OrganizerInfo(
+                    event.getOrganizerId(),
+                    null, // organizerName
+                    null, // organizerDescription
+                    null, // contactEmail
+                    null  // contactPhone
             ));
         }
 

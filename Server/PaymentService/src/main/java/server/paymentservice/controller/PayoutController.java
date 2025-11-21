@@ -36,31 +36,31 @@ public class PayoutController {
      * 
      * Yêu cầu:
      * - JWT authentication (qua API Gateway)
-     * - X-User-Id header (thêm bởi API Gateway)
-     * - Người dùng phải là organizer của event
+     * - X-User-Id header (thêm bởi API Gateway) - đây là userId, không phải organizerId
+     * - Người dùng phải là owner của organizer sở hữu event (userId phải khớp với userId của organizer)
      * 
      * @param request chứa eventId
-     * @param organizerId ID người tổ chức (từ X-User-Id header)
+     * @param userId User ID từ X-User-Id header (sẽ được so sánh với userId của organizer sở hữu event)
      * @return 202 ACCEPTED với PayoutResponse
      */
     @PostMapping("/request")
     public ResponseEntity<PayoutResponse> requestPayout(
             @Valid @RequestBody PayoutRequest request,
-            @RequestHeader("X-User-Id") String organizerId) {
+            @RequestHeader("X-User-Id") String userId) {
 
-        log.info("Payout request received for eventId: {}, organizerId: {}", 
-                request.getEventId(), organizerId);
+        log.info("Payout request received for eventId: {}, userId: {}", 
+                request.getEventId(), userId);
 
         try {
-            PayoutResponse response = payoutService.createPayoutRequest(request, organizerId);
+            PayoutResponse response = payoutService.createPayoutRequest(request, userId);
 
             return ResponseEntity
                     .status(HttpStatus.ACCEPTED) // 202 ACCEPTED
                     .body(response);
 
         } catch (RuntimeException e) {
-            log.error("Failed to create payout request for eventId: {}, organizerId: {}: {}",
-                    request.getEventId(), organizerId, e.getMessage());
+            log.error("Failed to create payout request for eventId: {}, userId: {}: {}",
+                    request.getEventId(), userId, e.getMessage());
 
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)

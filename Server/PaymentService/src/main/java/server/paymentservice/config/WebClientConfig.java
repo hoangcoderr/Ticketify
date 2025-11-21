@@ -1,5 +1,6 @@
  package server.paymentservice.config;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
@@ -88,15 +89,20 @@ public class WebClientConfig {
     /**
      * WebClient để gọi các services khác qua API Gateway
      * Sử dụng @Qualifier("gatewayWebClient") khi inject
+     * 
+     * Sử dụng plainWebClientBuilder (không có LoadBalancer) vì gatewayBaseUrl là full URL
+     * (http://localhost:8000 hoặc http://api-gateway:8000), không phải service name
      */
     @Bean("gatewayWebClient")
-    public WebClient gatewayWebClient(@LoadBalanced WebClient.Builder builder) {
-        return builder
+    public WebClient gatewayWebClient(@Qualifier("plainWebClientBuilder") WebClient.Builder plainWebClientBuilder) {
+        return plainWebClientBuilder
                 .baseUrl(gatewayBaseUrl)
                 .filter((request, next) -> {
                     // Đánh dấu đây là internal service call
+                    // API Gateway yêu cầu cả X-User-Id và X-Internal-Call để bypass authentication
                     var filtered = org.springframework.web.reactive.function.client.ClientRequest.from(request)
                             .header("X-Internal-Call", "true")
+                            .header("X-User-Id", "SYSTEM") // Giá trị đặc biệt cho internal service calls
                             .build();
                     return next.exchange(filtered);
                 })
