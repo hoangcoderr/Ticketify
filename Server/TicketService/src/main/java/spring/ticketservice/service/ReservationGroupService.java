@@ -21,4 +21,7 @@ public interface ReservationGroupService {
     void convertReservationGroup(String groupId, ReservationGroupConvertRequest request);
     // Hết hạn các nhóm đặt chỗ đã quá thời gian giữ
     void expireReservationGroups();
+    
+    // Tự động hủy các Reservation hết hạn và trả về số lượng đã hủy
+    int expireReservations();
 }

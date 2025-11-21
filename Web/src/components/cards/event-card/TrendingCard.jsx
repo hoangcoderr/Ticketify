@@ -6,7 +6,7 @@ import number1 from "../../../assets/images/top-numbers/number_001.svg";
 import number2 from "../../../assets/images/top-numbers/number_002.svg";
 import number3 from "../../../assets/images/top-numbers/number_003.svg";
 import number4 from "../../../assets/images/top-numbers/number_004.svg";
-import number5 from "../../../assets/images/top-numbers/number_006.svg";
+import number5 from "../../../assets/images/top-numbers/number_005.svg";
 import number6 from "../../../assets/images/top-numbers/number_006.svg";
 import number7 from "../../../assets/images/top-numbers/number_007.svg";
 import number8 from "../../../assets/images/top-numbers/number_008.svg";

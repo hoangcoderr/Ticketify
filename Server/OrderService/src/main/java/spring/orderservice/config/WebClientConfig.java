@@ -1,9 +1,11 @@
 package spring.orderservice.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.codec.json.Jackson2JsonDecoder;
 import org.springframework.http.codec.json.Jackson2JsonEncoder;
 import org.springframework.web.reactive.function.client.ClientRequest;
@@ -39,12 +41,15 @@ public class WebClientConfig {
         return WebClient.builder().exchangeStrategies(strategies);
     }
 
+
     /**
      * WebClient cho tất cả external service calls (qua Gateway).
      * Tự động thêm X-User-* headers từ RequestContext.
      */
     @Bean("gatewayWebClient")
-    public WebClient gatewayWebClient(WebClient.Builder builder) {
+    public WebClient gatewayWebClient(
+            WebClient.Builder builder, 
+            InternalServiceConfig internalServiceConfig) {
         return builder
             .baseUrl(gatewayBaseUrl)
             .filter((request, next) -> {
@@ -71,6 +76,13 @@ public class WebClientConfig {
                         
                         // Đánh dấu đây là internal service call
                         headers.set("X-Internal-Call", "true");
+                        
+                        // Thêm Internal API Key cho scheduled tasks
+                        // Nếu không có user context, đây có thể là scheduled task
+                        if (userId == null || userId.isEmpty()) {
+                            headers.set(InternalServiceConfig.INTERNAL_API_KEY_HEADER, 
+                                    internalServiceConfig.getInternalApiKey());
+                        }
                     })
                     .build();
                 return next.exchange(filtered);

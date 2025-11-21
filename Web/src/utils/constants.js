@@ -49,6 +49,8 @@ export const API_ENDPOINTS = {
   EVENTS_SEARCH: "/events/search", // Search events with filters
   EVENTS_TRENDING: "/events/trending",
   EVENTS_WEEKEND: "/events/weekend",
+  EVENTS_LATEST: "/events/latest",
+  EVENTS_RANDOM: "/events/random",
   FEATURED_EVENTS: "/events/featured",
   EVENT_DETAIL: (id) => `/events/${id}`,
   EVENT_CREATE: "/events", // POST - Create new event (multipart/form-data)

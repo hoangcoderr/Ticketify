@@ -1,0 +1,11 @@
+<svg width="170" height="170" viewBox="0 0 170 170" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <g opacity="0.4" clip-path="url(#clip0)">
+        <path d="M60 30H140V50H80V70H130C140 70 150 80 150 90V120C150 130 140 140 130 140H70C60 140 50 130 50 120V110H70V120H130V90H70C60 90 50 80 50 70V50C50 40 60 30 70 30H140"
+              stroke="white" stroke-width="4"/>
+    </g>
+    <defs>
+        <clipPath id="clip0">
+            <rect width="170" height="170" fill="white"/>
+        </clipPath>
+    </defs>
+</svg>

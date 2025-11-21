@@ -67,6 +67,7 @@ public class OrderServiceImpl implements OrderService {
     private final RabbitTemplate rabbitTemplate;
     private final TicketServiceClient ticketServiceClient;
     private final EventSessionClient eventSessionClient;
+    private final org.springframework.retry.support.RetryTemplate reservationCancelRetryTemplate;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -395,31 +396,38 @@ public class OrderServiceImpl implements OrderService {
             return;
         }
         log.info("Chuyển đơn hàng {} sang trạng thái {} với lý do: {}", order.getId(), newStatus, reason);
-        try {
-            ReservationGroupCancelRequest cancelRequest = new ReservationGroupCancelRequest(reason);
-            ticketServiceClient.cancelReservation(order.getReservationGroupId(), cancelRequest);
-            log.info("Đã hủy Reservation {} thành công.", order.getReservationGroupId());
-        } catch (Exception e) {
-            log.warn("Không thể hủy Reservation {} (sẽ được quét tự động sau). Lỗi: {}",
-                    order.getReservationGroupId(), e.getMessage());
-        }
+        
+        // Cancel reservation với retry mechanism
+        cancelReservationWithRetry(order.getReservationGroupId(), reason);
+        
         order.setStatus(newStatus);
         orderRepository.save(order);
 
+        // Publish event - check if transaction is active
+        boolean hasActiveTransaction = TransactionSynchronizationManager.isActualTransactionActive();
+        
         if (newStatus == OrderStatus.CANCELLED) {
             OrderCancelledEvent event = OrderCancelledEvent.builder()
                     .orderId(order.getId())
                     .customerEmail(order.getCustomerEmail())
                     .reason(reason)
                     .build();
-            publishEventAfterCommit(ORDER_CANCELLED_ROUTING_KEY, event);
+            if (hasActiveTransaction) {
+                publishEventAfterCommit(ORDER_CANCELLED_ROUTING_KEY, event);
+            } else {
+                publishEventImmediately(ORDER_CANCELLED_ROUTING_KEY, event);
+            }
         } else if (newStatus == OrderStatus.FAILED || newStatus == OrderStatus.EXPIRED) {
             OrderFailedEvent event = OrderFailedEvent.builder()
                     .orderId(order.getId())
                     .customerEmail(order.getCustomerEmail())
                     .reason(reason)
                     .build();
-            publishEventAfterCommit(ORDER_FAILED_ROUTING_KEY, event);
+            if (hasActiveTransaction) {
+                publishEventAfterCommit(ORDER_FAILED_ROUTING_KEY, event);
+            } else {
+                publishEventImmediately(ORDER_FAILED_ROUTING_KEY, event);
+            }
         }
     }
 
@@ -436,5 +444,53 @@ public class OrderServiceImpl implements OrderService {
                 }
             }
         });
+    }
+
+    private void publishEventImmediately(String routingKey, Object event) {
+        try {
+            log.info("Publishing event immediately [{}]: {}", routingKey, event);
+            rabbitTemplate.convertAndSend(ORDER_EXCHANGE, routingKey, event);
+        } catch (Exception e) {
+            log.error("LỖI: Không thể gửi sự kiện {}: {}", routingKey, e.getMessage());
+        }
+    }
+
+    /**
+     * Hủy Reservation với retry mechanism
+     * Đảm bảo vé được trả lại ngay cả khi gặp lỗi tạm thời
+     */
+    private void cancelReservationWithRetry(String reservationGroupId, String reason) {
+        try {
+            reservationCancelRetryTemplate.execute(context -> {
+                try {
+                    ReservationGroupCancelRequest cancelRequest = new ReservationGroupCancelRequest(reason);
+                    ticketServiceClient.cancelReservation(reservationGroupId, cancelRequest);
+                    log.info("Đã hủy Reservation {} thành công (attempt {})", 
+                            reservationGroupId, context.getRetryCount() + 1);
+                    return null;
+                } catch (Exception e) {
+                    // Bỏ qua lỗi 401 từ scheduled tasks (không có auth context)
+                    if (e.getMessage() != null && e.getMessage().contains("401")) {
+                        log.warn("Không thể hủy Reservation {} do thiếu auth context. " +
+                                "TicketService scheduler sẽ tự động hủy.", reservationGroupId);
+                        return null; // Không retry cho lỗi 401
+                    }
+                    
+                    log.warn("Lỗi khi hủy Reservation {} (attempt {}): {}", 
+                            reservationGroupId, context.getRetryCount() + 1, e.getMessage());
+                    throw e; // Retry cho các lỗi khác
+                }
+            });
+        } catch (Exception finalException) {
+            // Sau khi retry hết lần, vẫn thất bại
+            log.error("CẢNH BÁO: Không thể hủy Reservation {} sau {} lần thử. " +
+                    "TicketService scheduler sẽ tự động hủy khi hết hạn. Lỗi: {}", 
+                    reservationGroupId, 
+                    reservationCancelRetryTemplate.getRetryPolicy().getMaxAttempts(),
+                    finalException.getMessage());
+            
+            // Không throw exception để không làm fail transaction của Order
+            // TicketService scheduler sẽ tự động hủy Reservation khi hết hạn
+        }
     }
 }

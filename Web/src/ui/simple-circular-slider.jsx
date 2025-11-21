@@ -138,6 +138,7 @@ export default function SimpleCircularSlider({
                     {/* Image */}
                     <img
                       src={
+                        item.mainImageUrl ||
                         item.image ||
                         item.poster ||
                         item.thumbnail ||

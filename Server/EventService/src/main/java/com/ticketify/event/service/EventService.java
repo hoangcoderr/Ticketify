@@ -62,4 +62,6 @@ public interface EventService {
     EventDetailResponse removeEventFeatured(String eventId);
     
     EventsListResponse getWeekendEvents(int limit);
+    EventsListResponse getLatestEvents(int limit);
+    EventsListResponse getRandomEvents(String excludeId, int limit);
 }

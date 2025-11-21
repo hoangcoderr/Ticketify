@@ -284,17 +284,12 @@ function EventDetail() {
 
           // Get recommended events from API (exclude current event)
           try {
-            const recommendedResponse = await eventService.searchEvents({
-              limit: 9,
-              page: 1,
-            });
+            const randomEvents = await eventService.getRandomEvents(id, 8);
             
-            if (recommendedResponse && recommendedResponse.events) {
-
-              const filteredEvents = recommendedResponse.events
-                .filter(evt => evt.id !== id)
-                .slice(0, 8);
-              setRecommendedEvents(filteredEvents);
+            if (Array.isArray(randomEvents) && randomEvents.length > 0) {
+              setRecommendedEvents(randomEvents);
+            } else {
+              setRecommendedEvents([]);
             }
           } catch (err) {
             console.error("Error fetching recommended events:", err);
