@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { LayoutDashboard, Calendar, Users, ArrowUpRight, Tag, PlusCircle, ClipboardList, BarChart3 } from "lucide-react";
+import { LayoutDashboard, Calendar, Users, ArrowUpRight, Tag, PlusCircle, ClipboardList, BarChart3, Wallet } from "lucide-react";
 import logo from "../../assets/logo-ticket.png";
 
 const AdminSidebar = ({ mode = "admin" }) => {
@@ -47,6 +47,13 @@ const AdminSidebar = ({ mode = "admin" }) => {
               <BarChart3 className="w-5 h-5" />
               Doanh thu
             </Link>
+            <Link
+              to="/create-event?tab=payouts"
+              className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-gray-400 transition-colors hover:bg-white/5 hover:text-white rounded-lg"
+            >
+              <Wallet className="w-5 h-5" />
+              Lệnh rút tiền
+            </Link>
           </>
         ) : (
           <>
@@ -77,6 +84,13 @@ const AdminSidebar = ({ mode = "admin" }) => {
         >
           <Tag className="w-5 h-5" />
           Quản lý danh mục
+        </Link>
+        <Link
+          to="/admin/payouts"
+          className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-gray-400 transition-colors hover:bg-white/5 hover:text-white rounded-lg"
+        >
+          <Wallet className="w-5 h-5" />
+          Quản lý rút tiền
         </Link>
           </>
         )}

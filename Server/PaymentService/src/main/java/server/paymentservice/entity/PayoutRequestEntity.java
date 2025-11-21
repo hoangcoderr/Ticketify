@@ -172,6 +172,12 @@ public class PayoutRequestEntity {
     @Column(name = "failure_reason", columnDefinition = "TEXT")
     private String failureReason;
 
+    /**
+     * Ghi chú nội bộ cho admin khi cập nhật trạng thái
+     */
+    @Column(name = "admin_note", columnDefinition = "TEXT")
+    private String adminNote;
+
     @PrePersist
     public void prePersist() {
         LocalDateTime now = LocalDateTime.now();

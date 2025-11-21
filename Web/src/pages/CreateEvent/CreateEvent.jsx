@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Calendar,
@@ -12,6 +12,9 @@ import {
   PlusCircle,
   ClipboardList,
   BarChart3,
+  Wallet,
+  Banknote,
+  RefreshCw,
 } from "lucide-react";
 import { getCurrentUser, isAuthenticated } from "../../services/authService";
 import {
@@ -25,6 +28,10 @@ import {
   createVenue,
   addEventImages,
 } from "../../services/adminService";
+import {
+  requestPayout,
+  getOrganizerPayouts,
+} from "../../services/payoutService";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import AdminHeader from "../../components/admin/AdminHeader";
 const CreateEvent = () => {
@@ -103,11 +110,24 @@ const [requiresOrganizer, setRequiresOrganizer] = useState(false);
   const [myEvents, setMyEvents] = useState([]);
   const [loadingMyTickets, setLoadingMyTickets] = useState(false);
   const [myTicketTypes, setMyTicketTypes] = useState([]);
-  const formatCurrency = (amount) => {
+  const [payouts, setPayouts] = useState([]);
+  const [loadingPayouts, setLoadingPayouts] = useState(false);
+  const [payoutError, setPayoutError] = useState("");
+  const [payoutStatusFilter, setPayoutStatusFilter] = useState("ALL");
+  const [payoutPagination, setPayoutPagination] = useState({
+    currentPage: 0,
+    totalPages: 0,
+    totalItems: 0,
+  });
+  const [payoutPage, setPayoutPage] = useState(0);
+  const [requestingEventId, setRequestingEventId] = useState(null);
+  const formatCurrency = (amount, currency = "VND") => {
+    const safeValue =
+      typeof amount === "number" ? amount : Number(amount) || 0;
     return new Intl.NumberFormat("vi-VN", {
       style: "currency",
-      currency: "VND",
-    }).format(amount);
+      currency,
+    }).format(safeValue);
   };
 
   const getTicketQuantity = (ticket) => {
@@ -291,12 +311,92 @@ const [requiresOrganizer, setRequiresOrganizer] = useState(false);
       .sort((a, b) => b.revenue - a.revenue);
   }, [myTicketTypes]);
 
+const eligibleEvents = useMemo(() => {
+  return myEvents.filter(
+    (event) => (event.status || "").toUpperCase() === "COMPLETED"
+  );
+}, [myEvents]);
+
+const activePayoutEventIds = useMemo(() => {
+  return new Set(
+    (payouts || [])
+      .filter((payout) =>
+        ["PENDING", "PROCESSING"].includes(
+          (payout?.status || "").toUpperCase()
+        )
+      )
+      .map((payout) => payout.eventId)
+      .filter(Boolean)
+  );
+}, [payouts]);
+
+const hasMorePayoutPages =
+  payoutPagination.totalPages > payoutPage + 1;
+
 const hasOrganizer = organizers.length > 0;
 const primaryOrganizer = hasOrganizer ? organizers[0] : null;
 const organizerDisplayName =
   primaryOrganizer?.organizerName ||
   primaryOrganizer?.name ||
   "";
+const payoutStatusOptions = [
+  { value: "ALL", label: "Tất cả" },
+  { value: "PENDING", label: "Chưa xử lý" },
+  { value: "PROCESSING", label: "Đang xử lý" },
+  { value: "COMPLETED", label: "Đã xử lý" },
+  { value: "FAILED", label: "Thất bại" },
+  { value: "CANCELLED", label: "Đã hủy" },
+];
+const payoutStatusConfig = {
+  PENDING: {
+    label: "Chưa xử lý",
+    className: "bg-yellow-500/10 text-yellow-300 border border-yellow-500/30",
+  },
+  PROCESSING: {
+    label: "Đang xử lý",
+    className: "bg-blue-500/10 text-blue-300 border border-blue-500/30",
+  },
+  COMPLETED: {
+    label: "Đã xử lý",
+    className:
+      "bg-emerald-500/10 text-emerald-300 border border-emerald-500/30",
+  },
+  FAILED: {
+    label: "Thất bại",
+    className: "bg-red-500/10 text-red-300 border border-red-500/30",
+  },
+  CANCELLED: {
+    label: "Đã hủy",
+    className: "bg-gray-500/10 text-gray-300 border border-gray-500/30",
+  },
+  DEFAULT: {
+    label: "Không xác định",
+    className: "bg-gray-500/10 text-gray-200 border border-gray-500/30",
+  },
+};
+
+const formatDateTime = (value) => {
+  if (!value) return "—";
+  try {
+    return new Date(value).toLocaleString("vi-VN", {
+      hour12: false,
+    });
+  } catch (error) {
+    return value;
+  }
+};
+
+const renderPayoutStatusBadge = (status) => {
+  const normalized = (status || "").toUpperCase();
+  const config = payoutStatusConfig[normalized] || payoutStatusConfig.DEFAULT;
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${config.className}`}
+    >
+      {config.label}
+    </span>
+  );
+};
 
   // Check authentication
   useEffect(() => {
@@ -334,6 +434,17 @@ const organizerDisplayName =
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organizers]);
+
+  useEffect(() => {
+    if (!hasOrganizer) {
+      setPayouts([]);
+      setPayoutPagination({
+        currentPage: 0,
+        totalPages: 0,
+        totalItems: 0,
+      });
+    }
+  }, [hasOrganizer]);
 
   const loadInitialData = async () => {
     const currentUser = getCurrentUser();
@@ -469,6 +580,82 @@ const fetchMyEventsAndTickets = async () => {
     } finally {
       setLoadingOrganizers(false);
     }
+  };
+
+  const fetchPayouts = useCallback(
+    async (pageToLoad = 0, { append = false } = {}) => {
+      if (!hasOrganizer) return;
+      setLoadingPayouts(true);
+      setPayoutError("");
+      try {
+        const statusParam =
+          payoutStatusFilter === "ALL" ? undefined : payoutStatusFilter;
+        const data = await getOrganizerPayouts({
+          status: statusParam,
+          page: pageToLoad,
+          size: 10,
+        });
+        const nextPayouts = data?.payouts || [];
+        setPayoutPagination(
+          data?.pagination || {
+            currentPage: pageToLoad,
+            totalPages: pageToLoad + 1,
+            totalItems: nextPayouts.length,
+          }
+        );
+        setPayoutPage(pageToLoad);
+        setPayouts((prev) =>
+          append && pageToLoad !== 0 ? [...prev, ...nextPayouts] : nextPayouts
+        );
+      } catch (err) {
+        console.error("Error fetching payouts:", err);
+        setPayoutError(
+          err.message || "Không thể tải lịch sử lệnh rút tiền!"
+        );
+        if (!append || pageToLoad === 0) {
+          setPayouts([]);
+          setPayoutPagination({
+            currentPage: 0,
+            totalPages: 0,
+            totalItems: 0,
+          });
+        }
+      } finally {
+        setLoadingPayouts(false);
+      }
+    },
+    [hasOrganizer, payoutStatusFilter]
+  );
+
+  useEffect(() => {
+    if (activeTab === "payouts" && hasOrganizer) {
+      fetchPayouts(0);
+    }
+  }, [activeTab, hasOrganizer, fetchPayouts]);
+
+  const handleRequestPayout = async (eventId) => {
+    if (!eventId) return;
+    setError("");
+    setSuccess("");
+    setRequestingEventId(eventId);
+    try {
+      await requestPayout(eventId);
+      setSuccess("Đã gửi yêu cầu rút tiền. Vui lòng chờ admin xử lý!");
+      fetchPayouts(0);
+    } catch (err) {
+      console.error("Error creating payout request:", err);
+      setError(err.message || "Không thể tạo lệnh rút tiền. Vui lòng thử lại!");
+    } finally {
+      setRequestingEventId(null);
+    }
+  };
+
+  const handleRefreshPayouts = () => {
+    fetchPayouts(0);
+  };
+
+  const handleLoadMorePayouts = () => {
+    fetchPayouts(payoutPage + 1, { append: true });
   };
 
   const handleInputChange = (e) => {
@@ -871,6 +1058,11 @@ const fetchMyEventsAndTickets = async () => {
                 label: "Doanh thu của tôi",
                 icon: BarChart3,
               },
+            {
+              id: "payouts",
+              label: "Lệnh rút tiền",
+              icon: Wallet,
+            },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -1584,6 +1776,240 @@ const fetchMyEventsAndTickets = async () => {
                 </div>
               </div>
             </div>
+          )}
+
+          {activeTab === "payouts" && (
+            hasOrganizer ? (
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-white/10 bg-gray-900/70 p-6 backdrop-blur">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10">
+                        <Banknote className="h-6 w-6 text-emerald-300" />
+                      </div>
+                      <div>
+                        <h2 className="text-lg font-semibold text-white">
+                          Tạo lệnh rút tiền
+                        </h2>
+                        <p className="text-sm text-gray-400">
+                          Chỉ những sự kiện đã hoàn tất mới được phép rút tiền.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRefreshPayouts}
+                      disabled={loadingPayouts}
+                      className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-sm font-medium text-gray-300 transition hover:text-white disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={`h-4 w-4 ${
+                          loadingPayouts ? "animate-spin" : ""
+                        }`}
+                      />
+                      Làm mới
+                    </button>
+                  </div>
+                  {eligibleEvents.length > 0 ? (
+                    <div className="mt-6 space-y-4">
+                      {eligibleEvents.map((event) => {
+                        const eventId = event.id || event.eventId;
+                        const hasActivePayout =
+                          eventId && activePayoutEventIds.has(eventId);
+                        const isRequesting =
+                          requestingEventId &&
+                          eventId &&
+                          requestingEventId === eventId;
+                        const buttonDisabled =
+                          !eventId || hasActivePayout || isRequesting;
+                        return (
+                          <div
+                            key={eventId || event.title}
+                            className="flex flex-col gap-4 rounded-xl border border-white/10 bg-gray-950/60 p-4 md:flex-row md:items-center md:justify-between"
+                          >
+                            <div>
+                              <p className="text-base font-semibold text-white">
+                                {event.title}
+                              </p>
+                              <p className="text-sm text-gray-400">
+                                Trạng thái sự kiện:{" "}
+                                {(event.status || "UNKNOWN").toUpperCase()}
+                              </p>
+                              {hasActivePayout && (
+                                <p className="text-xs text-amber-300 mt-1">
+                                  Đã có lệnh rút tiền đang chờ xử lý
+                                </p>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleRequestPayout(eventId)}
+                              disabled={buttonDisabled}
+                              className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:from-emerald-600 hover:to-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              {isRequesting ? (
+                                <>
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                  Đang gửi...
+                                </>
+                              ) : hasActivePayout ? (
+                                "Đang chờ xử lý"
+                              ) : (
+                                "Tạo lệnh rút"
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="mt-6 rounded-xl border border-dashed border-white/10 bg-gray-950/60 p-6 text-center text-sm text-gray-400">
+                      Bạn chưa có sự kiện nào ở trạng thái{" "}
+                      <span className="text-emerald-300 font-semibold">
+                        COMPLETED
+                      </span>
+                      . Hoàn tất sự kiện để mở khóa lệnh rút tiền.
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-gray-900/70 p-6 backdrop-blur">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-lg font-semibold text-white">
+                        Lịch sử lệnh rút tiền
+                      </h2>
+                      <p className="text-sm text-gray-400">
+                        Theo dõi trạng thái xử lý từng lệnh rút.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <select
+                        value={payoutStatusFilter}
+                        onChange={(e) => setPayoutStatusFilter(e.target.value)}
+                        className="rounded-lg border border-white/10 bg-gray-950/70 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
+                      >
+                        {payoutStatusOptions.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={handleRefreshPayouts}
+                        disabled={loadingPayouts}
+                        className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-sm text-gray-300 transition hover:text-white disabled:opacity-50"
+                      >
+                        <RefreshCw
+                          className={`h-4 w-4 ${
+                            loadingPayouts ? "animate-spin" : ""
+                          }`}
+                        />
+                        Làm mới
+                      </button>
+                    </div>
+                  </div>
+                  {payoutError && (
+                    <p className="mt-4 text-sm text-red-400">{payoutError}</p>
+                  )}
+                  {loadingPayouts ? (
+                    <div className="flex h-40 items-center justify-center">
+                      <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
+                    </div>
+                  ) : payouts.length > 0 ? (
+                    <div className="mt-4 overflow-x-auto">
+                      <table className="min-w-full divide-y divide-white/10 text-sm">
+                        <thead>
+                          <tr className="text-left text-xs uppercase text-gray-400">
+                            <th className="px-4 py-3">Mã lệnh</th>
+                            <th className="px-4 py-3">Sự kiện</th>
+                            <th className="px-4 py-3">Số tiền</th>
+                            <th className="px-4 py-3">Trạng thái</th>
+                            <th className="px-4 py-3">Cập nhật</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                          {payouts.map((payout) => (
+                            <tr key={payout.payoutRequestId}>
+                              <td className="px-4 py-3 font-mono text-xs text-gray-400">
+                                {payout.payoutRequestId}
+                              </td>
+                              <td className="px-4 py-3">
+                                <p className="text-sm font-medium text-white">
+                                  {payout.eventTitle || payout.eventId}
+                                </p>
+                                <p className="text-xs text-gray-400">
+                                  {payout.bankName
+                                    ? `${payout.bankName} • ${
+                                        payout.bankAccountNumberMasked || ""
+                                      }`
+                                    : "—"}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3">
+                                <p className="font-semibold text-emerald-300">
+                                  {formatCurrency(
+                                    payout.netPayoutAmount ??
+                                      payout.totalRevenue,
+                                    payout.currency || "VND"
+                                  )}
+                                </p>
+                                <p className="text-xs text-gray-400">
+                                  {payout.currency || "VND"}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3">
+                                {renderPayoutStatusBadge(payout.status)}
+                              </td>
+                              <td className="px-4 py-3">
+                                <p className="text-sm text-white">
+                                  {formatDateTime(
+                                    payout.updatedAt || payout.createdAt
+                                  )}
+                                </p>
+                                {payout.adminNote && (
+                                  <p className="mt-1 text-xs text-gray-400 italic">
+                                    {payout.adminNote}
+                                  </p>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {hasMorePayoutPages && (
+                        <div className="mt-4 flex justify-center">
+                          <button
+                            type="button"
+                            onClick={handleLoadMorePayouts}
+                            disabled={loadingPayouts}
+                            className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-sm text-gray-200 transition hover:text-white disabled:opacity-50"
+                          >
+                            {loadingPayouts ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                Đang tải...
+                              </>
+                            ) : (
+                              "Tải thêm"
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="mt-6 rounded-xl border border-dashed border-white/10 bg-gray-950/60 p-8 text-center text-sm text-gray-400">
+                      Bạn chưa có lệnh rút tiền nào.
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-amber-100">
+                Vui lòng đăng ký đơn vị tổ chức để sử dụng chức năng rút tiền.
+              </div>
+            )
           )}
         </div>
       </div>

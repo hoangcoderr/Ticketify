@@ -21,3 +21,23 @@ Quick start
 2) Set DB credentials, PAYMENT_* values and SEPAY_WEBHOOK_API_KEY
 3) Run:
    mvn -f D:\Coding\java\Ticketify\Server\PaymentService clean spring-boot:run
+
+## Payout APIs
+
+The payout workflow lets organizers request withdrawals once their events are completed and gives admins full visibility over the queue.
+
+### Organizer endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `POST` | `/api/payments/payouts/request` | Organizer triggers a payout for an event (requires `X-User-Id`). |
+| `GET` | `/api/payments/payouts/organizers/me` | Paginated history of the organizer’s payout requests. Supports `status`, `page`, `size` query params. |
+
+### Admin endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/payments/payouts` | Admin list with optional `status`, `startDate`, `endDate`, paging params. |
+| `PUT` | `/api/payments/payouts/{payoutRequestId}/status` | Update status to `PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`, or `CANCELLED` (optional `note`). |
+
+Statuses progress from **Chưa xử lý** (`PENDING`) → **Đang xử lý** (`PROCESSING`) → **Đã xử lý** (`COMPLETED`). Admins can also mark failures (`FAILED`) which stores the note for audit. Completing a payout will update event revenue totals and emit the existing `PayoutCompletedEvent`.

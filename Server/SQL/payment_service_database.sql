@@ -184,6 +184,43 @@ CREATE TABLE refunds (
 );
 
 -- =============================================
+-- PAYOUT REQUESTS TABLE
+-- =============================================
+CREATE TABLE payout_requests (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    payout_request_id VARCHAR(64) NOT NULL UNIQUE,
+    event_id VARCHAR(64) NOT NULL,
+    event_title VARCHAR(255),
+    organizer_id VARCHAR(64) NOT NULL,
+    organizer_email VARCHAR(128),
+    organizer_name VARCHAR(128),
+    total_revenue DECIMAL(19, 2) NOT NULL,
+    platform_fee DECIMAL(19, 2) NOT NULL,
+    platform_fee_rate DECIMAL(5, 4),
+    net_payout_amount DECIMAL(19, 2) NOT NULL,
+    currency VARCHAR(8) NOT NULL DEFAULT 'VND',
+    bank_name VARCHAR(128),
+    bank_account_number VARCHAR(64),
+    bank_account_holder VARCHAR(128),
+    bank_account_info TEXT,
+    status ENUM('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED') DEFAULT 'PENDING',
+    sepay_payout_transaction_id VARCHAR(128),
+    sepay_status VARCHAR(32),
+    sepay_raw_payload TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP NULL,
+    failed_at TIMESTAMP NULL,
+    failure_reason TEXT,
+    admin_note TEXT,
+    INDEX idx_payout_event_id (event_id),
+    INDEX idx_payout_organizer_id (organizer_id),
+    INDEX idx_payout_status (status),
+    INDEX idx_payout_created_at (created_at),
+    INDEX idx_payout_sepay_txn_id (sepay_payout_transaction_id)
+);
+
+-- =============================================
 -- SEPAY_CONFIG TABLE (Optional - có thể xóa nếu không dùng)
 -- =============================================
 -- Bảng này có thể được xóa nếu chỉ dùng application.properties
