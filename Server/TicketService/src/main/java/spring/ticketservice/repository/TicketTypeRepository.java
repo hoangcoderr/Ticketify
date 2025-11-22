@@ -41,7 +41,7 @@ public interface TicketTypeRepository extends JpaRepository<TicketTypeEntity, St
     @Query("UPDATE TicketTypeEntity tt SET tt.availableQuantity = tt.availableQuantity + :quantity, " +
             "tt.reservedQuantity = tt.reservedQuantity - :quantity " +
             "WHERE tt.id = :ticketTypeId AND tt.reservedQuantity >= :quantity")
-    void releaseReservedTickets(@Param("ticketTypeId") String ticketTypeId, @Param("quantity") Integer quantity);
+    int releaseReservedTickets(@Param("ticketTypeId") String ticketTypeId, @Param("quantity") Integer quantity);
 
     @Modifying
     @Query("UPDATE TicketTypeEntity tt SET tt.reservedQuantity = tt.reservedQuantity - :quantity, " +

@@ -127,9 +127,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse updateUser(String userId, UserUpdateRequest userUpdateRequest) {
         UserEntity existingUser = userRepository.findById(userId)
-                .orElseThrow(() -> {
-                    return new UserNotFoundException("User not found with ID: " + userId);
-                });
+                .orElseThrow(() -> new UserNotFoundException("User not found with ID: " + userId));
 
         if (userUpdateRequest.getPhone() != null &&
                 !userUpdateRequest.getPhone().equals(existingUser.getPhone()) &&

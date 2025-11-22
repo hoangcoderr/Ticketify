@@ -222,4 +222,71 @@ public class EventController {
         EventsListResponse events = eventService.getTrendingEvents();
         return ResponseFactory.ok(events);
     }
+
+    /**
+     * Get featured events
+     * GET /api/events/featured
+     */
+    @GetMapping("/featured")
+    public ResponseEntity<BaseResponse<EventsListResponse>> getFeaturedEvents(
+            @RequestParam(defaultValue = "6") int limit) {
+        EventsListResponse events = eventService.getFeaturedEvents();
+        return ResponseFactory.ok(events);
+    }
+
+    /**
+     * Get weekend events
+     * GET /api/events/weekend
+     */
+    @GetMapping("/weekend")
+    public ResponseEntity<BaseResponse<EventsListResponse>> getWeekendEvents(
+            @RequestParam(defaultValue = "10") int limit) {
+        EventsListResponse events = eventService.getWeekendEvents(limit);
+        return ResponseFactory.ok(events);
+    }
+
+    /**
+     * Set event as featured
+     * PUT /api/events/{eventId}/featured
+     */
+    @PutMapping("/{eventId}/featured")
+    public ResponseEntity<BaseResponse<EventDetailResponse>> setEventFeatured(@PathVariable String eventId) {
+        EventDetailResponse event = eventService.setEventFeatured(eventId);
+        return ResponseFactory.ok(event);
+    }
+
+    /**
+     * Remove event from featured
+     * DELETE /api/events/{eventId}/featured
+     */
+    @DeleteMapping("/{eventId}/featured")
+    public ResponseEntity<BaseResponse<EventDetailResponse>> removeEventFeatured(@PathVariable String eventId) {
+        EventDetailResponse event = eventService.removeEventFeatured(eventId);
+        return ResponseFactory.ok(event);
+    }
+
+    /**
+     * Get latest events
+     * GET /api/events/latest
+     */
+    @GetMapping("/latest")
+    public ResponseEntity<BaseResponse<EventsListResponse>> getLatestEvents(
+            @RequestParam(defaultValue = "5") int limit) {
+        if (limit > 100) limit = 100;
+        EventsListResponse events = eventService.getLatestEvents(limit);
+        return ResponseFactory.ok(events);
+    }
+
+    /**
+     * Get random events (excluding specific event)
+     * GET /api/events/random
+     */
+    @GetMapping("/random")
+    public ResponseEntity<BaseResponse<EventsListResponse>> getRandomEvents(
+            @RequestParam(required = false) String excludeId,
+            @RequestParam(defaultValue = "6") int limit) {
+        if (limit > 100) limit = 100;
+        EventsListResponse events = eventService.getRandomEvents(excludeId, limit);
+        return ResponseFactory.ok(events);
+    }
 }

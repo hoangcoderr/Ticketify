@@ -8,7 +8,7 @@ const AdminSidebar = ({ mode = "admin" }) => {
       <div className="flex items-center gap-3 px-6 py-6 border-b border-white/10">
         <div>
           <div>
-            <img src={logo} alt="Ticketbox Admin" className="w-32" />
+            <img src={logo} alt="Ticketify Admin" className="w-32" />
           </div>
           <p className="text-xs text-gray-400">
             {mode === "creator" ? "Trung tâm sự kiện" : "Quản lý hệ thống"}

@@ -1078,54 +1078,8 @@ public class EventServiceImpl implements EventService {
         return new WardsListResponse(wards);
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public EventsListResponse getTrendingEvents() {
-        log.debug("Đang lấy Top Trending từ cache");
-
-        // 1. Lấy danh sách ID đã tính toán từ cache
-        List<String> trendingEventIds = trendingService.getCachedTrendingEventIds();
-
-        if (trendingEventIds == null || trendingEventIds.isEmpty()) {
-            log.debug("Cache rỗng, trả về danh sách rỗng.");
-            return new EventsListResponse(new ArrayList<>(), null);
-        }
-
-        // 2. Lấy thông tin chi tiết của các Event từ DB
-        List<EventEntity> events = eventRepository.findAllById(trendingEventIds);
-
-        // 3. Sắp xếp lại 'events' theo đúng thứ tự 'trendingEventIds'
-        Map<String, EventEntity> eventMap = events.stream()
-                .collect(Collectors.toMap(EventEntity::getId, e -> e));
-
-        List<EventResponse> sortedEvents = trendingEventIds.stream()
-                .map(eventMap::get)
-                .filter(Objects::nonNull)
-                .map(this::buildEventResponse)
-                .collect(Collectors.toList());
-
-        return new EventsListResponse(sortedEvents, null);
-    }
 
 
-    @Override
-    @Transactional(readOnly = true)
-    public EventsListResponse getFeaturedEvents() {
-        log.info("Đang lấy danh sách Sự kiện Đặc biệt (Featured Events)...");
-
-        int limit = 10;
-        Pageable pageable = PageRequest.of(0, limit, Sort.by(Sort.Order.desc("publishedAt")));
-
-        List<EventEntity> featuredEvents = eventRepository.findByIsFeaturedTrueAndStatus(
-                EventEntity.EventStatus.PUBLISHED,
-                pageable
-        );
-        List<EventResponse> events = featuredEvents.stream()
-                .map(this::buildEventResponse)
-                .collect(Collectors.toList());
-
-        return new EventsListResponse(events, null);
-    }
 
     @Override
     @Transactional
@@ -1187,6 +1141,92 @@ public class EventServiceImpl implements EventService {
                 .map(this::buildEventResponse)
                 .collect(Collectors.toList());
         log.info("Tìm thấy {} sự kiện cuối tuần", events.size());
+        return new EventsListResponse(events, null);
+    }
+    @Override
+    @Transactional(readOnly = true)
+    public EventsListResponse getTrendingEvents() {
+        log.debug("Đang lấy Top Trending từ cache");
+
+        List<String> trendingEventIds = trendingService.getCachedTrendingEventIds();
+        if (trendingEventIds == null || trendingEventIds.isEmpty()) {
+            log.debug("Cache rỗng, trả về danh sách rỗng.");
+            return new EventsListResponse(new ArrayList<>(), null);
+        }
+
+        List<EventEntity> events = eventRepository.findAllById(trendingEventIds);
+
+        Map<String, EventEntity> eventMap = events.stream()
+                .collect(Collectors.toMap(EventEntity::getId, e -> e));
+
+        List<EventResponse> sortedEvents = trendingEventIds.stream()
+                .map(eventMap::get)
+                .filter(Objects::nonNull)
+                .map(this::buildEventResponse)
+                .collect(Collectors.toList());
+
+        return new EventsListResponse(sortedEvents, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EventsListResponse getFeaturedEvents() {
+        log.info("Đang lấy danh sách Sự kiện Đặc biệt (Featured Events)...");
+
+        int limit = 10;
+        Pageable pageable = PageRequest.of(0, limit, Sort.by(Sort.Order.desc("publishedAt")));
+
+        List<EventEntity> featuredEvents = eventRepository.findByIsFeaturedTrueAndStatus(
+                EventEntity.EventStatus.PUBLISHED,
+                pageable
+        );
+        List<EventResponse> events = featuredEvents.stream()
+                .map(this::buildEventResponse)
+                .collect(Collectors.toList());
+
+        return new EventsListResponse(events, null);
+    }
+
+
+    @Override
+    @Transactional(readOnly = true)
+    public EventsListResponse getLatestEvents(int limit) {
+        log.info("Lấy {} sự kiện mới nhất", limit);
+        Pageable pageable = PageRequest.of(0, limit, Sort.by(Sort.Order.desc("createdAt")));
+        Page<EventEntity> eventPage = eventRepository.findByStatus(EventEntity.EventStatus.PUBLISHED, pageable);
+        
+        List<EventResponse> events = eventPage.getContent().stream()
+                .map(this::buildEventResponse)
+                .collect(Collectors.toList());
+        
+        log.info("Tìm thấy {} sự kiện mới nhất", events.size());
+        return new EventsListResponse(events, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EventsListResponse getRandomEvents(String excludeId, int limit) {
+        log.info("Lấy {} sự kiện ngẫu nhiên, loại trừ: {}", limit, excludeId);
+
+        List<EventEntity> allEvents = eventRepository.findByStatus(
+                EventEntity.EventStatus.PUBLISHED, 
+                PageRequest.of(0, 100, Sort.by(Sort.Order.desc("createdAt")))
+        ).getContent();
+
+        if (excludeId != null && !excludeId.isEmpty()) {
+            allEvents = allEvents.stream()
+                    .filter(e -> !e.getId().equals(excludeId))
+                    .collect(Collectors.toList());
+        }
+        Collections.shuffle(allEvents);
+        List<EventEntity> randomEvents = allEvents.stream()
+                .limit(limit)
+                .toList();
+        List<EventResponse> events = randomEvents.stream()
+                .map(this::buildEventResponse)
+                .collect(Collectors.toList());
+        
+        log.info("Tìm thấy {} sự kiện ngẫu nhiên", events.size());
         return new EventsListResponse(events, null);
     }
 }

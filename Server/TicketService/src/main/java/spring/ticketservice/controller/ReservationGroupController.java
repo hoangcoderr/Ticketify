@@ -56,8 +56,8 @@ public class ReservationGroupController {
     }
 
     @PostMapping("/expire")
-    public ResponseEntity<BaseResponse<Void>> expireSweep() {
-        reservationGroupService.expireReservationGroups();
-        return ResponseFactory.ok(null);
+    public ResponseEntity<BaseResponse<Integer>> expireSweep() {
+        int expiredCount = reservationGroupService.expireReservations();
+        return ResponseFactory.ok(expiredCount);
     }
 }

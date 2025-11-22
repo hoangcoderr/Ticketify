@@ -69,4 +69,14 @@ public interface EventRepository extends JpaRepository<EventEntity, String>, Jpa
             java.time.LocalDateTime endDate,
             Pageable pageable
     );
+
+    // Find featured events
+    Page<EventEntity> findByStatusAndFeatured(
+            EventEntity.EventStatus status,
+            Boolean featured,
+            Pageable pageable
+    );
+
+    // Find by status only
+    Page<EventEntity> findByStatus(EventEntity.EventStatus status, Pageable pageable);
 }

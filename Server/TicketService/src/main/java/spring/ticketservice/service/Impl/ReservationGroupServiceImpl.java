@@ -140,7 +140,14 @@ public class ReservationGroupServiceImpl implements ReservationGroupService {
                 ticketReservationRepository.findByGroupIdAndStatus(groupId, ReservationStatus.ACTIVE);
 
         for (TicketReservationEntity reservation : activeReservations) {
-            ticketTypeRepository.releaseReservedTickets(reservation.getTicketTypeId(), reservation.getQuantity());
+            int affected = ticketTypeRepository.releaseReservedTickets(reservation.getTicketTypeId(), reservation.getQuantity());
+            if (affected > 0) {
+                log.debug("Đã trả lại {} vé loại {} khi hủy Reservation {}", 
+                        reservation.getQuantity(), reservation.getTicketTypeId(), reservation.getId());
+            } else {
+                log.warn("Không thể trả lại vé khi hủy Reservation {} - reservedQuantity không đủ", 
+                        reservation.getId());
+            }
             reservation.setStatus(ReservationStatus.CANCELLED);
         }
 
@@ -214,23 +221,77 @@ public class ReservationGroupServiceImpl implements ReservationGroupService {
         reservationGroupRepository.save(group);
     }
 
+
+
     @Override
-    public void expireReservationGroups() {
+    @Transactional
+        public int expireReservations() {
         LocalDateTime now = LocalDateTime.now();
-        List<ReservationGroupEntity> groups = reservationGroupRepository.findGroupsToExpire(
+        
+        // Tìm tất cả ReservationGroup ACTIVE đã hết hạn
+        List<ReservationGroupEntity> expiredGroups = reservationGroupRepository.findGroupsToExpire(
                 ReservationGroupStatus.ACTIVE, now);
-        for (ReservationGroupEntity group : groups) {
-            List<TicketReservationEntity> reservations =
-                    ticketReservationRepository.findActiveItems(group.getId(), now);
-
-            for (TicketReservationEntity reservation : reservations) {
-                ticketTypeRepository.releaseReservedTickets(reservation.getTicketTypeId(), reservation.getQuantity());
-                reservation.setStatus(ReservationStatus.EXPIRED);
-            }
-
-            ticketReservationRepository.saveAll(reservations);
-            group.setStatus(ReservationGroupStatus.EXPIRED);
-            reservationGroupRepository.save(group);
+        
+        if (expiredGroups.isEmpty()) {
+            return 0;
         }
+        
+        log.info("Tìm thấy {} ReservationGroup hết hạn, bắt đầu xử lý...", expiredGroups.size());
+        int totalExpired = 0;
+        
+        for (ReservationGroupEntity group : expiredGroups) {
+            try {
+                // Lấy tất cả reservation items của group
+                List<TicketReservationEntity> reservations =
+                        ticketReservationRepository.findActiveItems(group.getId(), now);
+                
+                // Trả lại vé cho từng reservation item
+                for (TicketReservationEntity reservation : reservations) {
+                    try {
+                        int affected = ticketTypeRepository.releaseReservedTickets(
+                                reservation.getTicketTypeId(), 
+                                reservation.getQuantity()
+                        );
+                        
+                        if (affected > 0) {
+                            log.debug("Đã trả lại {} vé loại {} từ Reservation {}", 
+                                    reservation.getQuantity(), 
+                                    reservation.getTicketTypeId(), 
+                                    reservation.getId());
+                            reservation.setStatus(ReservationStatus.EXPIRED);
+                        } else {
+                            log.warn("Không thể trả lại vé cho Reservation {} - reservedQuantity không đủ", 
+                                    reservation.getId());
+                            reservation.setStatus(ReservationStatus.EXPIRED);
+                        }
+                    } catch (Exception e) {
+                        log.error("Lỗi khi trả vé cho Reservation {}: {}", 
+                                reservation.getId(), e.getMessage());
+                        reservation.setStatus(ReservationStatus.EXPIRED);
+                    }
+                }
+                
+                // Lưu tất cả reservation items
+                ticketReservationRepository.saveAll(reservations);
+                
+                // Cập nhật trạng thái group
+                group.setStatus(ReservationGroupStatus.EXPIRED);
+                reservationGroupRepository.save(group);
+                
+                totalExpired++;
+                log.info("Đã hủy ReservationGroup {} (User: {}, Event: {})", 
+                        group.getId(), group.getUserId(), group.getEventId());
+                
+            } catch (Exception e) {
+                log.error("Lỗi nghiêm trọng khi xử lý ReservationGroup {}: {}", 
+                        group.getId(), e.getMessage(), e);
+                // Tiếp tục xử lý các group khác
+            }
+        }
+        
+        log.info("Hoàn thành xử lý hết hạn: {}/{} ReservationGroup đã được hủy thành công", 
+                totalExpired, expiredGroups.size());
+        
+        return totalExpired;
     }
 }

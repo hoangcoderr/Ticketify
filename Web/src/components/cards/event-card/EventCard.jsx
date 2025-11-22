@@ -110,9 +110,9 @@ const EventCard = memo(({ event, onClick, variant = "home" }) => {
       className="cursor-pointer group"
       onClick={() => onClick && onClick(event)}
     >
-      <div className="overflow-hidden transition-all duration-300 bg-gray-900/80 backdrop-blur-md border border-gray-700/40 rounded-lg hover:border-green-500/50 shadow-lg hover:shadow-green-500/20 hover:shadow-xl">
-        {/* Image */}
-        <div className="relative aspect-[3/4] overflow-hidden">
+      <div className="relative overflow-hidden transition-all duration-500 rounded-2xl shadow-xl hover:shadow-2xl hover:shadow-green-500/20 hover:-translate-y-2">
+        {/* Image Container */}
+        <div className="relative aspect-[3/4] overflow-hidden bg-gradient-to-br from-gray-900 via-gray-800 to-black">
           <img
             src={
               imageError
@@ -120,25 +120,59 @@ const EventCard = memo(({ event, onClick, variant = "home" }) => {
                 : imageUrl || "https://via.placeholder.com/300x400/1a1a1a/666?text=No+Image"
             }
             alt={event.title || "Sự kiện"}
-            className="object-cover w-full h-full transition-transform duration-500 transform group-hover:scale-110"
+            className="object-cover w-full h-full transition-transform duration-700 transform group-hover:scale-110"
             onError={() => setImageError(true)}
             loading="lazy"
           />
-          {/* Gradient overlay on hover */}
-          <div className="absolute inset-0 transition-opacity duration-300 opacity-0 bg-gradient-to-t from-black/60 via-transparent to-transparent group-hover:opacity-100" />
+          
+          {/* Gradient Overlay - Always visible */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent opacity-80" />
+          
+          {/* Enhanced Gradient on Hover */}
+          <div className="absolute inset-0 transition-opacity duration-500 opacity-0 bg-gradient-to-t from-green-900/40 via-transparent to-transparent group-hover:opacity-100" />
         </div>
 
-        {/* Info */}
-        <div className="p-3 space-y-2 bg-gradient-to-b from-black/70 to-black/80 backdrop-blur-md">
-          <h3 className="text-white text-sm font-semibold line-clamp-2 group-hover:text-green-400 transition-colors min-h-[2.5rem]">
+        {/* Info Overlay - Positioned at bottom */}
+        <div className="absolute bottom-0 left-0 right-0 p-4 space-y-3">
+          {/* Title */}
+          <h3 className="text-white text-base font-bold line-clamp-2 leading-tight group-hover:text-green-300 transition-colors duration-300 drop-shadow-lg">
             {event.title}
           </h3>
+          
+          {/* Date & Location */}
+          <div className="space-y-1.5 text-xs text-gray-300">
+            {event.startDate && (
+              <div className="flex items-center gap-2">
+                <svg className="w-3.5 h-3.5 flex-shrink-0 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span className="line-clamp-1 drop-shadow">
+                  {new Date(event.startDate).toLocaleDateString('vi-VN', { 
+                    day: '2-digit', 
+                    month: '2-digit', 
+                    year: 'numeric' 
+                  })}
+                </span>
+              </div>
+            )}
+            {event.location && (
+              <div className="flex items-center gap-2">
+                <svg className="w-3.5 h-3.5 flex-shrink-0 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span className="line-clamp-1 drop-shadow">{event.location}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Price */}
           {event.price !== undefined && event.price !== null && (
-            <div className="flex items-center justify-between pt-2 border-t border-gray-800/40">
-              <span className="text-xs text-gray-500">
-                {event.isFree ? "Miễn phí" : "Từ"}
+            <div className="flex items-center justify-between pt-3 border-t border-white/10">
+              <span className="text-xs font-medium text-gray-400 uppercase tracking-wide">
+                {event.isFree ? "" : "Giá vé"}
               </span>
-              <span className="text-base font-bold text-green-500 group-hover:text-green-400 transition-colors">
+              <span className="text-lg font-bold text-green-400 group-hover:text-green-300 transition-colors duration-300 drop-shadow-lg">
                 {event.isFree
                   ? "Miễn phí"
                   : typeof event.price === "number"
@@ -148,6 +182,9 @@ const EventCard = memo(({ event, onClick, variant = "home" }) => {
             </div>
           )}
         </div>
+
+        {/* Hover Border Effect */}
+        <div className="absolute inset-0 transition-opacity duration-500 opacity-0 rounded-2xl ring-2 ring-green-500/50 group-hover:opacity-100" />
       </div>
     </div>
   );

@@ -41,7 +41,28 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange);
         }
 
-        // 1.5. Cho phép internal service calls (đã có X-User-Id và X-Internal-Call headers)
+        // 1.5. Cho phép internal service calls với Internal API Key
+        String internalApiKey = headers.getFirst("X-Internal-API-Key");
+        if (internalApiKey != null && !internalApiKey.isEmpty()) {
+            // Validate internal API key (nên match với config)
+            String expectedKey = System.getenv("INTERNAL_API_KEY");
+            if (expectedKey == null || expectedKey.isEmpty()) {
+                expectedKey = "INTERNAL_SERVICE_KEY_CHANGE_IN_PRODUCTION";
+            }
+            
+            log.debug("Checking internal API key for path: {}", path);
+            log.debug("Received key prefix: {}", internalApiKey.length() > 10 ? internalApiKey.substring(0, 10) + "..." : internalApiKey);
+            log.debug("Expected key prefix: {}", expectedKey.length() > 10 ? expectedKey.substring(0, 10) + "..." : expectedKey);
+            
+            if (internalApiKey.equals(expectedKey)) {
+                log.info("Internal API key validated, allowing access for scheduled task to: {}", path);
+                return chain.filter(exchange);
+            } else {
+                log.warn("Invalid internal API key provided for path: {}", path);
+            }
+        }
+        
+        // 1.6. Cho phép internal service calls (đã có X-User-Id và X-Internal-Call headers)
         if (headers.containsKey("X-User-Id") && headers.containsKey("X-Internal-Call")) {
             log.debug("Internal service call detected, allowing access");
             return chain.filter(exchange);

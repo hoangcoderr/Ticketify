@@ -31,7 +31,6 @@ public class OrderRefundEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    // Không dùng FK
     @Column(name = "order_id", nullable = false, length = 255)
     private String orderId;
 

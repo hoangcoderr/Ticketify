@@ -8,7 +8,6 @@ import EventTabs from "../../components/events/EventTabs";
 import EventGrid from "../../components/events/EventGrid";
 import TicketSelectionModal from "../../components/modals/TicketSelectionModal";
 import { eventService } from "../../services/eventService";
-import { getRecommendedEvents } from "../../mock/mockData";
 import { APP_CONFIG } from "../../utils/constants";
 import { getTicketTypesByEvent } from "../../services/adminService";
 import { isAuthenticated } from "../../services/authService";
@@ -283,9 +282,19 @@ function EventDetail() {
             setSelectedSession(sortedSessions[0]);
           }
 
-          // Get recommended events (exclude current) - TODO: Replace with API call
-          const recommended = getRecommendedEvents(id, 8);
-          setRecommendedEvents(recommended);
+          // Get recommended events from API (exclude current event)
+          try {
+            const randomEvents = await eventService.getRandomEvents(id, 8);
+            
+            if (Array.isArray(randomEvents) && randomEvents.length > 0) {
+              setRecommendedEvents(randomEvents);
+            } else {
+              setRecommendedEvents([]);
+            }
+          } catch (err) {
+            console.error("Error fetching recommended events:", err);
+            setRecommendedEvents([]);
+          }
         } else {
           console.warn("[EventDetail] No data in response:", response);
           setEvent(null);

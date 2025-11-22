@@ -47,7 +47,7 @@ function AuthModal({ isOpen, onClose, initialMode = "login", onLoginSuccess }) {
   const getSubtitle = () => {
     switch (currentMode) {
       case "register":
-        return "Tham gia TicketBox để khám phá nhiều sự kiện hấp dẫn";
+        return "Tham gia Ticketify để khám phá nhiều sự kiện hấp dẫn";
       case "forgot-password":
         return "Nhập email để nhận liên kết đặt lại mật khẩu";
       default:
@@ -81,7 +81,7 @@ function AuthModal({ isOpen, onClose, initialMode = "login", onLoginSuccess }) {
           <div className="flex justify-center mb-3">
             <div className="relative">
               <div className="rounded-full bg-gray-800/50 p-2 shadow-md">
-                <img src={Logo} alt="TicketBox Logo" className="h-10 w-auto" />
+                <img src={Logo} alt="Ticketify Logo" className="h-10 w-auto" />
               </div>
             </div>
           </div>

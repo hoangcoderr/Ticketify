@@ -27,11 +27,12 @@ function Home() {
     const fetchHomeData = async () => {
       try {
         setLoading(true);
-        const [featured, trending, specials, weekend] = await Promise.all([
+        const [featured, trending, specials, weekend, latest] = await Promise.all([
           eventService.getFeaturedEvents(),
           eventService.getTrendingEvents(),
           eventService.getSpecialEvents(),
           eventService.getWeekendEvents(),
+          eventService.getLatestEvents(5),
         ]);
 
         if (!isMounted) return;
@@ -48,11 +49,13 @@ function Home() {
             : mockSpecialEvents;
         const weekendList =
           Array.isArray(weekend) && weekend.length ? weekend : mockWeekendEvents;
+        const latestList =
+          Array.isArray(latest) && latest.length ? latest : mockForYouEvents;
 
         setFeaturedEvents(featuredList);
         setTrendingEvents(trendingList);
         setSpecialEvents(specialList);
-        setForYouEvents(mockForYouEvents);
+        setForYouEvents(latestList);
         setWeekendEvents(weekendList);
       } catch (error) {
         console.error("Error loading home data:", error);

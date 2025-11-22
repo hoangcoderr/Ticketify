@@ -324,6 +324,47 @@ class EventService {
       return SEARCH_EVENTS.slice(0, limit);
     }
   }
+
+  // Get latest events
+  async getLatestEvents(limit = 5) {
+    try {
+      const response = await apiClient.get(API_ENDPOINTS.EVENTS_LATEST, {
+        params: { limit },
+      });
+
+      if (response?.status === "100") {
+        const events = extractEventsFromResponse(response) || [];
+        return events.length ? events : SEARCH_EVENTS.slice(0, limit);
+      }
+
+      throw new Error(response?.description || "Không thể tải danh sách sự kiện mới nhất!");
+    } catch (error) {
+      console.error('Error fetching latest events:', error);
+      return SEARCH_EVENTS.slice(0, limit);
+    }
+  }
+
+  // Get random events (excluding specific event)
+  async getRandomEvents(excludeId = null, limit = 6) {
+    try {
+      const params = { limit };
+      if (excludeId) {
+        params.excludeId = excludeId;
+      }
+
+      const response = await apiClient.get(API_ENDPOINTS.EVENTS_RANDOM, { params });
+
+      if (response?.status === "100") {
+        const events = extractEventsFromResponse(response) || [];
+        return events.length ? events : SEARCH_EVENTS.slice(0, limit);
+      }
+
+      throw new Error(response?.description || "Không thể tải danh sách sự kiện!");
+    } catch (error) {
+      console.error('Error fetching random events:', error);
+      return SEARCH_EVENTS.slice(0, limit);
+    }
+  }
 }
 
 export const eventService = new EventService();

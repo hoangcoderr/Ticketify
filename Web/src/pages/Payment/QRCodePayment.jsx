@@ -2,12 +2,10 @@ import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import RippleButton from "../../components/common/RippleButton";
 import {
-  QrCode,
   CheckCircle2,
   XCircle,
   Clock,
   ChevronLeft,
-  RefreshCw,
   Copy,
   Check,
 } from "lucide-react";
@@ -63,6 +61,16 @@ function QRCodePayment() {
       setCountdown((prev) => {
         if (prev <= 1) {
           setIsPolling(false);
+          // Redirect về trang event khi hết thời gian
+          setTimeout(() => {
+            if (event?.id) {
+              navigate(`/event/${event.id}`, {
+                state: { message: "Hết thời gian thanh toán. Vui lòng đặt vé lại." }
+              });
+            } else {
+              navigate("/");
+            }
+          }, 1000);
           return 0;
         }
         return prev - 1;
@@ -70,7 +78,7 @@ function QRCodePayment() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isPolling, paymentStatus]);
+  }, [isPolling, paymentStatus, navigate, event]);
 
   const formatTime = (seconds) => {
     const mins = Math.floor(seconds / 60);
@@ -268,26 +276,14 @@ function QRCodePayment() {
               </div>
             )}
 
-            {/* Action Buttons */}
-            <div className="flex gap-4">
+            {/* Action Button */}
+            <div className="flex justify-center">
               <RippleButton
                 onClick={() => navigate(-1)}
-                className="flex-1 py-3 font-semibold text-white transition-all duration-300 bg-gray-800 hover:bg-gray-700 rounded-xl"
+                className="px-8 py-3 font-semibold text-white transition-all duration-300 bg-gray-800 hover:bg-gray-700 rounded-xl"
               >
                 Quay lại
               </RippleButton>
-              {paymentStatus === "PENDING" && (
-                <RippleButton
-                  onClick={() => {
-                    setIsPolling(true);
-                    setCountdown(15 * 60);
-                  }}
-                  className="flex-1 py-3 font-semibold text-white transition-all duration-300 bg-green-600 hover:bg-green-500 rounded-xl flex items-center justify-center gap-2"
-                >
-                  <RefreshCw className="w-5 h-5" />
-                  Làm mới
-                </RippleButton>
-              )}
             </div>
           </div>
         </div>

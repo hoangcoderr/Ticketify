@@ -85,7 +85,7 @@ function RockConcertIntro({ onComplete }) {
   const logoRef = useRef(null);
   const horizontalStreakRef = useRef(null);
 
-  const fullText = "Chào bạn đến với TanConcern – nơi hội tụ những buổi trình diễn đỉnh cao.";
+  const fullText = "Chào bạn đến với Ticketify – nơi hội tụ những buổi trình diễn đỉnh cao.";
   const wordsRef = useRef(fullText.split(" ").filter(word => word && word.trim() !== "" && word.trim() !== "undefined"));
 
   // Initialize audio context
@@ -637,7 +637,7 @@ function RockConcertIntro({ onComplete }) {
             <motion.img
               ref={logoRef}
               src={Logo}
-              alt="TanConcern Logo"
+              alt="Ticketify Logo"
               className="intro-logo relative z-10 w-40 h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 object-contain"
               style={{
                 filter: "drop-shadow(0 0 50px rgba(160, 32, 240, 0.9)) drop-shadow(0 0 100px rgba(0, 191, 255, 0.7))",
