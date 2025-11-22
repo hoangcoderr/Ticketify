@@ -140,7 +140,14 @@ public class ReservationGroupServiceImpl implements ReservationGroupService {
                 ticketReservationRepository.findByGroupIdAndStatus(groupId, ReservationStatus.ACTIVE);
 
         for (TicketReservationEntity reservation : activeReservations) {
-            ticketTypeRepository.releaseReservedTickets(reservation.getTicketTypeId(), reservation.getQuantity());
+            int affected = ticketTypeRepository.releaseReservedTickets(reservation.getTicketTypeId(), reservation.getQuantity());
+            if (affected > 0) {
+                log.debug("Đã trả lại {} vé loại {} khi hủy Reservation {}", 
+                        reservation.getQuantity(), reservation.getTicketTypeId(), reservation.getId());
+            } else {
+                log.warn("Không thể trả lại vé khi hủy Reservation {} - reservedQuantity không đủ", 
+                        reservation.getId());
+            }
             reservation.setStatus(ReservationStatus.CANCELLED);
         }
 
@@ -214,29 +221,11 @@ public class ReservationGroupServiceImpl implements ReservationGroupService {
         reservationGroupRepository.save(group);
     }
 
-    @Override
-    public void expireReservationGroups() {
-        LocalDateTime now = LocalDateTime.now();
-        List<ReservationGroupEntity> groups = reservationGroupRepository.findGroupsToExpire(
-                ReservationGroupStatus.ACTIVE, now);
-        for (ReservationGroupEntity group : groups) {
-            List<TicketReservationEntity> reservations =
-                    ticketReservationRepository.findActiveItems(group.getId(), now);
 
-            for (TicketReservationEntity reservation : reservations) {
-                ticketTypeRepository.releaseReservedTickets(reservation.getTicketTypeId(), reservation.getQuantity());
-                reservation.setStatus(ReservationStatus.EXPIRED);
-            }
-
-            ticketReservationRepository.saveAll(reservations);
-            group.setStatus(ReservationGroupStatus.EXPIRED);
-            reservationGroupRepository.save(group);
-        }
-    }
 
     @Override
     @Transactional
-    public int expireReservations() {
+        public int expireReservations() {
         LocalDateTime now = LocalDateTime.now();
         
         // Tìm tất cả ReservationGroup ACTIVE đã hết hạn
@@ -259,23 +248,26 @@ public class ReservationGroupServiceImpl implements ReservationGroupService {
                 // Trả lại vé cho từng reservation item
                 for (TicketReservationEntity reservation : reservations) {
                     try {
-                        int released = ticketTypeRepository.releaseReservedTickets(
+                        int affected = ticketTypeRepository.releaseReservedTickets(
                                 reservation.getTicketTypeId(), 
                                 reservation.getQuantity()
                         );
                         
-                        if (released > 0) {
+                        if (affected > 0) {
                             log.debug("Đã trả lại {} vé loại {} từ Reservation {}", 
                                     reservation.getQuantity(), 
                                     reservation.getTicketTypeId(), 
                                     reservation.getId());
+                            reservation.setStatus(ReservationStatus.EXPIRED);
+                        } else {
+                            log.warn("Không thể trả lại vé cho Reservation {} - reservedQuantity không đủ", 
+                                    reservation.getId());
+                            reservation.setStatus(ReservationStatus.EXPIRED);
                         }
-                        
-                        reservation.setStatus(ReservationStatus.EXPIRED);
                     } catch (Exception e) {
                         log.error("Lỗi khi trả vé cho Reservation {}: {}", 
                                 reservation.getId(), e.getMessage());
-                        // Tiếp tục xử lý các reservation khác
+                        reservation.setStatus(ReservationStatus.EXPIRED);
                     }
                 }
                 

@@ -80,8 +80,14 @@ public class WebClientConfig {
                         // Thêm Internal API Key cho scheduled tasks
                         // Nếu không có user context, đây có thể là scheduled task
                         if (userId == null || userId.isEmpty()) {
-                            headers.set(InternalServiceConfig.INTERNAL_API_KEY_HEADER, 
-                                    internalServiceConfig.getInternalApiKey());
+                            String apiKey = internalServiceConfig.getInternalApiKey();
+                            headers.set(InternalServiceConfig.INTERNAL_API_KEY_HEADER, apiKey);
+                            // Log để debug (chỉ log prefix để bảo mật)
+                            String keyPrefix = apiKey != null && apiKey.length() > 10 
+                                    ? apiKey.substring(0, 10) + "..." 
+                                    : "null";
+                            org.slf4j.LoggerFactory.getLogger(WebClientConfig.class)
+                                    .debug("Adding Internal API Key for scheduled task: {}", keyPrefix);
                         }
                     })
                     .build();

@@ -123,7 +123,7 @@ function Header() {
           {/* Logo and Primary Navigation */}
           <div className="flex items-center gap-8">
             <Link to="/" className="flex items-center flex-shrink-0">
-              <img src={Logo} alt="Ticketbox" className="w-auto h-12" />
+              <img src={Logo} alt="Ticketify" className="w-auto h-12" />
             </Link>
 
             <div className="items-center hidden gap-6 lg:flex">

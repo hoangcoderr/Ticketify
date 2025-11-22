@@ -337,21 +337,28 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public void processExpiredOrders() {
-        log.debug("Bắt đầu quét các đơn hàng hết hạn...");
-        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        log.info("OrderService.processExpiredOrders() được gọi");
+        LocalDateTime now = LocalDateTime.now(); // Dùng local time thay vì UTC
+        log.info("Thời gian hiện tại (Local): {}", now);
+        
         List<OrderEntity> expiredOrders = orderRepository.findByStatusAndExpiresAtBefore(OrderStatus.PENDING, now);
+        log.info("Tìm thấy {} đơn hàng PENDING có expiresAt < {}", expiredOrders.size(), now);
+        
         if (expiredOrders.isEmpty()) {
-            log.debug("Không tìm thấy đơn hàng nào hết hạn.");
+            log.info("Không có đơn hàng nào cần xử lý hết hạn");
             return;
         }
-        log.info("Tìm thấy {} đơn hàng PENDING đã hết hạn. Bắt đầu xử lý...", expiredOrders.size());
+        
+        log.info("Bắt đầu xử lý {} đơn hàng hết hạn...", expiredOrders.size());
         for (OrderEntity order : expiredOrders) {
             try {
+                log.info("Xử lý đơn hàng hết hạn: {} (expiresAt: {})", order.getId(), order.getExpiresAt());
                 failOrCancelOrderInternal(order, OrderStatus.EXPIRED, "Order expired");
             } catch (Exception e) {
-                log.error("Lỗi khi xử lý hết hạn cho đơn hàng {}: {}", order.getId(), e.getMessage());
+                log.error("Lỗi khi xử lý hết hạn cho đơn hàng {}: {}", order.getId(), e.getMessage(), e);
             }
         }
+        log.info("Hoàn thành xử lý {} đơn hàng hết hạn", expiredOrders.size());
     }
 
     private Map<String, TicketTypeDetailResponse> fetchTicketPrices(List<OrderItemRequest> items) {
@@ -455,10 +462,7 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
-    /**
-     * Hủy Reservation với retry mechanism
-     * Đảm bảo vé được trả lại ngay cả khi gặp lỗi tạm thời
-     */
+
     private void cancelReservationWithRetry(String reservationGroupId, String reason) {
         try {
             reservationCancelRetryTemplate.execute(context -> {
@@ -469,28 +473,22 @@ public class OrderServiceImpl implements OrderService {
                             reservationGroupId, context.getRetryCount() + 1);
                     return null;
                 } catch (Exception e) {
-                    // Bỏ qua lỗi 401 từ scheduled tasks (không có auth context)
                     if (e.getMessage() != null && e.getMessage().contains("401")) {
                         log.warn("Không thể hủy Reservation {} do thiếu auth context. " +
                                 "TicketService scheduler sẽ tự động hủy.", reservationGroupId);
-                        return null; // Không retry cho lỗi 401
+                        return null;
                     }
                     
                     log.warn("Lỗi khi hủy Reservation {} (attempt {}): {}", 
                             reservationGroupId, context.getRetryCount() + 1, e.getMessage());
-                    throw e; // Retry cho các lỗi khác
+                    throw e;
                 }
             });
         } catch (Exception finalException) {
-            // Sau khi retry hết lần, vẫn thất bại
-            log.error("CẢNH BÁO: Không thể hủy Reservation {} sau {} lần thử. " +
+            log.error("CẢNH BÁO: Không thể hủy Reservation {} sau 3 lần thử. " +
                     "TicketService scheduler sẽ tự động hủy khi hết hạn. Lỗi: {}", 
                     reservationGroupId, 
-                    reservationCancelRetryTemplate.getRetryPolicy().getMaxAttempts(),
                     finalException.getMessage());
-            
-            // Không throw exception để không làm fail transaction của Order
-            // TicketService scheduler sẽ tự động hủy Reservation khi hết hạn
         }
     }
 }

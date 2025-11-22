@@ -23,7 +23,7 @@ function Footer() {
             <div className="flex items-center justify-center md:justify-start gap-3 mb-6">
               <img
                 src={Logo}
-                alt="TicketBox Logo"
+                alt="Ticketify Logo"
                 className="h-[70px] sm:h-[90px] md:h-[100px] w-auto"
               />
             </div>
@@ -46,10 +46,10 @@ function Footer() {
                 <div>
                   <p className="text-sm text-gray-400">Email</p>
                   <a
-                    href="mailto:support@ticketbox.vn"
+                    href="mailto:support@Ticketify.vn"
                     className="text-white hover:text-green-500 transition-colors text-sm break-all"
                   >
-                    support@ticketbox.vn
+                    support@ticketify.vn
                   </a>
                 </div>
               </div>
@@ -136,49 +136,7 @@ function Footer() {
           </div>
         </div>
 
-        {/* --- App Section --- */}
-        <div className="border-t border-gray-700/40 pt-8 grid grid-cols-1 md:grid-cols-2 gap-10">
-          {[
-            {
-              title: "Ứng dụng TicketBox",
-              subtitle: "Dành cho khách hàng",
-            },
-            {
-              title: "Ứng dụng check-in cho Ban tổ chức",
-              subtitle: "Dễ dàng quản lý sự kiện của bạn",
-            },
-          ].map((app, i) => (
-            <div key={i} className="space-y-3 text-center md:text-left">
-              <h3 className="text-sm font-semibold text-white flex justify-center md:justify-start items-center gap-2">
-                <Smartphone className="w-4 h-4 text-green-500" />
-                {app.title}
-              </h3>
-              <p className="text-xs text-gray-400">{app.subtitle}</p>
-              <div className="flex flex-wrap justify-center md:justify-start gap-4">
-                <a
-                  href="#"
-                  className="block w-32 sm:w-36 hover:scale-105 transition-transform duration-200"
-                >
-                  <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg"
-                    alt="Google Play"
-                    className="w-full h-auto"
-                  />
-                </a>
-                <a
-                  href="#"
-                  className="block w-32 sm:w-36 hover:scale-105 transition-transform duration-200"
-                >
-                  <img
-                    src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg"
-                    alt="App Store"
-                    className="w-full h-auto"
-                  />
-                </a>
-              </div>
-            </div>
-          ))}
-        </div>
+
       </div>
     </footer>
   );
