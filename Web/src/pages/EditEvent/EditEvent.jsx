@@ -799,6 +799,198 @@ const EditEvent = () => {
         />
       </div>
 
+      {/* Sessions Table */}
+      {sessions.length > 0 && (
+        <div className="rounded-2xl border border-white/10 bg-gray-900/60">
+          <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10">
+                <Layers className="h-5 w-5 text-emerald-300" />
+              </div>
+              <div className="text-left">
+                <h3 className="text-lg font-semibold text-white">Phiên sự kiện</h3>
+                <p className="text-xs text-gray-400">Danh sách các phiên diễn ra</p>
+              </div>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-white/10">
+              <thead>
+                <tr className="text-center text-xs uppercase tracking-wider text-gray-400">
+                  <th className="px-6 py-3 w-[25%] text-center">Phiên</th>
+                  <th className="px-6 py-3 w-[25%] text-center">Thời gian diễn ra</th>
+                  <th className="px-6 py-3 w-[25%] text-center">Thời gian mở bán</th>
+                  <th className="px-6 py-3 w-[15%] text-center">Trạng thái</th>
+                  <th className="px-6 py-3 w-[10%] text-center">Hành động</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {sessions.map((session) => {
+                  const sessionStart =
+                    session.startDatetime || session.startTime || session.startDate;
+                  const sessionEnd =
+                    session.endDatetime || session.endTime || session.endDate;
+                  const saleStart =
+                    session.saleStartDatetime || session.saleStartTime || session.openSaleTime;
+                  const saleEnd =
+                    session.saleEndDatetime || session.saleEndTime || session.closeSaleTime;
+                  const normalizedStatus = String(session.status || "")
+                    .toUpperCase()
+                    .trim();
+                  const isInactive =
+                    session.isActive === false ||
+                    normalizedStatus === "INACTIVE" ||
+                    normalizedStatus === "CANCELLED" ||
+                    normalizedStatus === "CANCELED";
+
+                  return (
+                    <tr key={session.id || session.sessionId} className="transition hover:bg-white/5">
+                      <td className="px-6 py-4 text-center">
+                        <p className="text-sm font-medium text-white">
+                          {session.sessionName || session.name || "Phiên không tên"}
+                        </p>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <div className="text-sm text-gray-200">
+                          {formatDateTime(sessionStart)}
+                        </div>
+                        <div className="text-xs text-gray-400">
+                          Kết thúc: {formatDateTime(sessionEnd)}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <div className="text-sm text-gray-200">
+                          {formatDateTime(saleStart)}
+                        </div>
+                        <div className="text-xs text-gray-400">
+                          Đóng bán: {formatDateTime(saleEnd)}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <span
+                          className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
+                            isInactive
+                              ? "bg-red-500/10 text-red-300 border border-red-500/30"
+                              : "bg-emerald-500/10 text-emerald-300 border border-emerald-500/30"
+                          }`}
+                        >
+                          {isInactive ? "Tạm dừng" : "Đang hoạt động"}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditSessionModal(session)}
+                            className="inline-flex items-center rounded-lg border border-white/15 px-3 py-1.5 text-xs text-gray-200 hover:bg-white/10 transition-colors"
+                          >
+                            Sửa
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tickets Table */}
+      {ticketTypes.length > 0 && (
+        <div className="rounded-2xl border border-white/10 bg-gray-900/60">
+          <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10">
+                <Ticket className="h-5 w-5 text-emerald-300" />
+              </div>
+              <div className="text-left">
+                <h3 className="text-lg font-semibold text-white">Gói vé & giá</h3>
+                <p className="text-xs text-gray-400">Danh sách các gói vé</p>
+              </div>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-white/10">
+              <thead>
+                <tr className="text-center text-xs uppercase tracking-wider text-gray-400">
+                  <th className="px-6 py-3 w-[25%] text-center">Tên gói vé</th>
+                  <th className="px-6 py-3 w-[20%] text-center">Phiên áp dụng</th>
+                  <th className="px-6 py-3 w-[20%] text-center">Giá bán</th>
+                  <th className="px-6 py-3 w-[15%] text-center">Số lượng</th>
+                  <th className="px-6 py-3 w-[10%] text-center">Trạng thái</th>
+                  <th className="px-6 py-3 w-[10%] text-center">Hành động</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {ticketTypes.map((ticket) => {
+                  const quantity =
+                    ticket.totalQuantity ?? ticket.quantity ?? ticket.maxQuantity;
+                  const currency = (ticket.currency || "VND").toString().toUpperCase();
+                  const ticketStatus =
+                    ticket.status || ticket.ticketStatus || (ticket.isActive === false ? "INACTIVE" : "ACTIVE");
+                  const ticketInactive =
+                    ticket.isActive === false ||
+                    ["INACTIVE", "CANCELLED", "CANCELED"].includes(
+                      String(ticketStatus).toUpperCase()
+                    );
+
+                  return (
+                    <tr key={ticket.id || ticket.ticketTypeId} className="transition hover:bg-white/5">
+                      <td className="px-6 py-4 text-center">
+                        <p className="text-sm font-medium text-white">
+                          {ticket.name || ticket.ticketName || "Gói vé không tên"}
+                        </p>
+                        {ticket.description && (
+                          <p className="mt-1 text-xs text-gray-400">{ticket.description}</p>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-center text-sm text-gray-300">
+                        {ticket.sessionName || ticket.session?.sessionName || "—"}
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <span className="text-sm font-semibold text-emerald-300">
+                          {formatCurrency(ticket.price || 0)} {currency}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-center text-sm text-gray-300">
+                        {quantity ?? "—"}
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <span
+                          className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
+                            ticketInactive
+                              ? "bg-red-500/10 text-red-300 border border-red-500/30"
+                              : "bg-emerald-500/10 text-emerald-300 border border-emerald-500/30"
+                          }`}
+                        >
+                          {ticketInactive ? "Tạm dừng" : "Đang bán"}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingTicketType(ticket);
+                              setShowTicketModal(true);
+                            }}
+                            className="inline-flex items-center rounded-lg border border-white/15 px-3 py-1.5 text-xs text-gray-200 hover:bg-white/10 transition-colors"
+                          >
+                            Sửa
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Nội dung & Ảnh moved to its own tab */}
     </div>
   );

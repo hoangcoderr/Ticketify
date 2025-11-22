@@ -64,6 +64,20 @@ function EventDetail() {
     return now > saleEndDate;
   };
 
+  // Helper function to check if sale has not started yet
+  const isSaleNotStarted = (session) => {
+    if (!session || !session.saleStartDatetime) return false;
+    const now = new Date();
+    const saleStartDate = new Date(session.saleStartDatetime);
+    return now < saleStartDate;
+  };
+
+  // Helper function to check if sale is active (started and not ended)
+  const isSaleActive = (session) => {
+    if (!session) return false;
+    return !isSaleNotStarted(session) && !isSaleEnded(session);
+  };
+
   const handleBuyTicket = async () => {
     // Kiểm tra đăng nhập trước
     if (!isAuthenticated()) {
@@ -80,10 +94,22 @@ function EventDetail() {
       return;
     }
 
+    // Kiểm tra xem đã tới ngày mở bán chưa
+    if (isSaleNotStarted(selectedSession)) {
+      const saleStartDate = new Date(selectedSession.saleStartDatetime);
+      const formattedDate = saleStartDate.toLocaleString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      alert(`Vé chưa được mở bán! Thời gian mở bán: ${formattedDate}`);
+      return;
+    }
+
     // Kiểm tra xem đã hết hạn bán vé chưa
-    const now = new Date();
-    const saleEndDate = new Date(selectedSession.saleEndDatetime);
-    if (now > saleEndDate) {
+    if (isSaleEnded(selectedSession)) {
       alert("Đã hết hạn bán vé cho phiên này!");
       return;
     }
@@ -390,16 +416,18 @@ function EventDetail() {
                     </div>
                     <RippleButton
                         className={`w-full py-3.5 text-white font-bold rounded-xl shadow-lg transition-all duration-300 flex items-center justify-center gap-2 ${
-                            !selectedSession || isSaleEnded(selectedSession)
+                            !selectedSession || isSaleEnded(selectedSession) || isSaleNotStarted(selectedSession)
                                 ? 'bg-gray-600 cursor-not-allowed'
                                 : 'bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-600 shadow-green-500/30 hover:shadow-green-500/50'
                         }`}
                         onClick={handleBuyTicket}
-                        disabled={!selectedSession || isSaleEnded(selectedSession)}
+                        disabled={!selectedSession || isSaleEnded(selectedSession) || isSaleNotStarted(selectedSession)}
                     >
                       <Ticket className="w-5 h-5" />
                       {!selectedSession 
                         ? 'Chọn suất diễn' 
+                        : isSaleNotStarted(selectedSession)
+                        ? 'Chưa mở bán'
                         : isSaleEnded(selectedSession)
                         ? 'Hết hạn bán vé'
                         : 'Mua vé ngay'}

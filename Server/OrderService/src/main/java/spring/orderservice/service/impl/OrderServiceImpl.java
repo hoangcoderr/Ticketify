@@ -43,6 +43,7 @@ import spring.orderservice.service.OrderService;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +54,6 @@ import java.util.stream.Collectors;
 @Slf4j
 public class OrderServiceImpl implements OrderService {
 
-
     private static final String ORDER_EXCHANGE = "order_exchange";
     private static final String ORDER_CREATED_ROUTING_KEY = "order.created";
     private static final String ORDER_COMPLETED_ROUTING_KEY = "order.completed";
@@ -61,6 +61,7 @@ public class OrderServiceImpl implements OrderService {
     private static final String ORDER_FAILED_ROUTING_KEY = "order.failed"; // (failed, expired)
 
     private static final int RESERVATION_HOLD_MINUTES = 15;
+    private static final ZoneId VIETNAM_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final OrderMapper orderMapper;
@@ -197,7 +198,7 @@ public class OrderServiceImpl implements OrderService {
                 .customerEmail(request.getCustomerEmail())
                 .totalAmount(totalAmount)
                 .currency(order.getCurrency())
-                .expiresAt(reservationResponse.getExpiresAt().toInstant(ZoneOffset.UTC))
+                .expiresAt(reservationResponse.getExpiresAt().atZone(VIETNAM_ZONE).toInstant())
                 .build();
 
         // hết test thì bỏ cmt
@@ -271,7 +272,7 @@ public class OrderServiceImpl implements OrderService {
             RequestContext.clear();
         }
         order.setStatus(OrderStatus.COMPLETED);
-        order.setPaidAt(event.getPaidAt().atZone(ZoneOffset.UTC).toLocalDateTime());
+        order.setPaidAt(event.getPaidAt().atZone(VIETNAM_ZONE).toLocalDateTime());
         
         // Map payment method từ event, với fallback
         try {
@@ -316,7 +317,7 @@ public class OrderServiceImpl implements OrderService {
                 .customerEmail(order.getCustomerEmail())
                 .customerPhone(order.getCustomerPhone())
                 .eventTitle(order.getEventTitle())
-                .eventDate(order.getEventDate().toInstant(ZoneOffset.UTC))
+                .eventDate(order.getEventDate().atZone(VIETNAM_ZONE).toInstant())
                 .totalAmount(order.getTotalAmount())
                 .currency(order.getCurrency())
                 .items(itemDetails)

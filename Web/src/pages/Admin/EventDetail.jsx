@@ -29,6 +29,7 @@ import AdminSidebar from "../../components/admin/AdminSidebar";
 import AdminHeader from "../../components/admin/AdminHeader";
 import SessionFormModal from "../../components/admin/SessionFormModal";
 import TicketTypeFormModal from "../../components/admin/TicketTypeFormModal";
+import { APP_CONFIG } from "../../utils/constants";
 
 const EventDetail = () => {
   const { eventId } = useParams();
@@ -60,14 +61,22 @@ const EventDetail = () => {
     }
   }, [eventId]);
 
-  // Fetch sessions when tab is active
+  // Fetch sessions and ticket types when event is loaded
+  useEffect(() => {
+    if (eventId && event) {
+      // Load both sessions and ticket types immediately when event is loaded
+      fetchSessions();
+      fetchTicketTypes();
+    }
+  }, [event, eventId]);
+
+  // Also fetch when tab is active (for refresh)
   useEffect(() => {
     if (activeTab === "sessions" && eventId) {
       fetchSessions();
     }
   }, [activeTab, eventId]);
 
-  // Fetch ticket types when tab is active
   useEffect(() => {
     if (activeTab === "ticket-types" && eventId) {
       fetchTicketTypes();
@@ -203,6 +212,32 @@ const EventDetail = () => {
     }).format(amount);
   };
 
+  const getStatusLabel = (status) => {
+    const s = (status || "").toUpperCase();
+    if (s === "PUBLISHED") return "Đã xuất bản";
+    if (s === "PENDING_REVIEW") return "Chờ duyệt";
+    if (s === "REJECTED") return "Đã từ chối";
+    if (s === "CANCELLED" || s === "CANCELED") return "Đã hủy";
+    return "Nháp";
+  };
+
+  const getStatusClasses = (status) => {
+    const s = (status || "").toUpperCase();
+    if (s === "PUBLISHED") return "bg-emerald-500/10 text-emerald-300 border border-emerald-500/30";
+    if (s === "PENDING_REVIEW") return "bg-blue-500/10 text-blue-300 border border-blue-500/30";
+    if (s === "REJECTED") return "bg-red-500/10 text-red-300 border border-red-500/30";
+    if (s === "CANCELLED" || s === "CANCELED") return "bg-red-500/10 text-red-300 border border-red-500/30";
+    return "bg-yellow-500/10 text-yellow-300 border border-yellow-500/20";
+  };
+
+  const buildImageUrl = (imagePath) => {
+    if (!imagePath) return null;
+    if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
+      return imagePath;
+    }
+    return `${APP_CONFIG.API_BASE_URL}${imagePath}`;
+  };
+
   if (loading && !event) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
@@ -294,42 +329,170 @@ const EventDetail = () => {
           <div className="bg-gray-800/50 backdrop-blur-sm border border-white/10 rounded-xl p-6">
             {activeTab === "overview" && event && (
               <div className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <h3 className="text-lg font-bold text-white mb-4">Thông tin cơ bản</h3>
-                    <div className="space-y-3">
-                      <div>
-                        <p className="text-sm text-gray-400">Tiêu đề</p>
-                        <p className="text-white font-medium">{event.title}</p>
+                {/* Event Image */}
+                {event.mainImageUrl || event.image ? (
+                  <div className="w-full mb-6">
+                    <div className="relative w-full h-64 md:h-96 rounded-xl overflow-hidden border border-white/10 bg-gray-900">
+                      <img
+                        src={buildImageUrl(event.mainImageUrl || event.image)}
+                        alt={event.title || "Event"}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.src = "https://via.placeholder.com/800x400/1a1a1a/666?text=No+Image";
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="w-full h-64 md:h-96 rounded-xl border border-white/10 bg-gray-900 flex items-center justify-center">
+                    <div className="text-center">
+                      <ImageIcon className="w-16 h-16 text-gray-600 mx-auto mb-2" />
+                      <p className="text-gray-500">Chưa có hình ảnh</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Main Info Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Left Column - Basic Info */}
+                  <div className="lg:col-span-2 space-y-6">
+                    {/* Basic Information Card */}
+                    <div className="bg-gray-900/50 border border-white/10 rounded-xl p-6">
+                      <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                        <Calendar className="w-5 h-5 text-emerald-400" />
+                        Thông tin cơ bản
+                      </h3>
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-sm text-gray-400 mb-1">Tiêu đề sự kiện</p>
+                          <p className="text-white font-semibold text-lg">{event.title || "—"}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-400 mb-1">Mô tả</p>
+                          <p className="text-white leading-relaxed whitespace-pre-wrap">{event.description || "—"}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-400 mb-1">Trạng thái</p>
+                          <span className={`inline-block px-4 py-2 text-sm font-medium rounded-lg ${getStatusClasses(event.status)}`}>
+                            {getStatusLabel(event.status)}
+                          </span>
+                        </div>
+                        {event.confirmationMessage && (
+                          <div>
+                            <p className="text-sm text-gray-400 mb-1">Thông báo xác nhận</p>
+                            <p className="text-white">{event.confirmationMessage}</p>
+                          </div>
+                        )}
                       </div>
-                      <div>
-                        <p className="text-sm text-gray-400">Mô tả</p>
-                        <p className="text-white">{event.description || "—"}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-400">Trạng thái</p>
-                        <span className="inline-block px-3 py-1 text-xs font-medium rounded-full bg-green-500/10 text-green-400">
-                          {event.status || "DRAFT"}
-                        </span>
+                    </div>
+
+                    {/* Related Information Card */}
+                    <div className="bg-gray-900/50 border border-white/10 rounded-xl p-6">
+                      <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                        <Settings className="w-5 h-5 text-blue-400" />
+                        Thông tin liên quan
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-sm text-gray-400 mb-1">Danh mục</p>
+                          <p className="text-white font-medium">
+                            {event.categoryName || event.category?.name || event.categoryId || "—"}
+                          </p>
+                          {event.categoryId && (
+                            <p className="text-xs text-gray-500 mt-1">ID: {event.categoryId}</p>
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-400 mb-1">Địa điểm</p>
+                          <p className="text-white font-medium">
+                            {event.venue?.venueName || event.venue?.name || event.venueId || "—"}
+                          </p>
+                          {event.venue?.fullAddress && (
+                            <p className="text-xs text-gray-500 mt-1">{event.venue.fullAddress}</p>
+                          )}
+                          {event.venueId && !event.venue?.venueName && (
+                            <p className="text-xs text-gray-500 mt-1">ID: {event.venueId}</p>
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-400 mb-1">Người tổ chức</p>
+                          <p className="text-white font-medium">
+                            {event.organizer?.organizerName || event.organizer?.name || event.organizerId || "—"}
+                          </p>
+                          {event.organizerId && !event.organizer?.organizerName && (
+                            <p className="text-xs text-gray-500 mt-1">ID: {event.organizerId}</p>
+                          )}
+                        </div>
+                        {event.featured !== undefined && (
+                          <div>
+                            <p className="text-sm text-gray-400 mb-1">Nổi bật</p>
+                            <span className={`inline-block px-3 py-1 text-xs font-medium rounded-lg ${
+                              event.featured 
+                                ? "bg-emerald-500/10 text-emerald-300 border border-emerald-500/30"
+                                : "bg-gray-500/10 text-gray-400 border border-gray-500/30"
+                            }`}>
+                              {event.featured ? "Có" : "Không"}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-white mb-4">Thông tin liên quan</h3>
-                    <div className="space-y-3">
-                      <div>
-                        <p className="text-sm text-gray-400">Category ID</p>
-                        <p className="text-white font-medium">{event.categoryId || "—"}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-400">Venue ID</p>
-                        <p className="text-white font-medium">{event.venueId || "—"}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-400">Organizer ID</p>
-                        <p className="text-white font-medium">{event.organizerId || "—"}</p>
+
+                  {/* Right Column - Metadata */}
+                  <div className="space-y-6">
+                    {/* Timestamps Card */}
+                    <div className="bg-gray-900/50 border border-white/10 rounded-xl p-6">
+                      <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                        <Clock className="w-5 h-5 text-purple-400" />
+                        Thời gian
+                      </h3>
+                      <div className="space-y-3">
+                        {event.createdAt && (
+                          <div>
+                            <p className="text-xs text-gray-400 mb-1">Ngày tạo</p>
+                            <p className="text-white text-sm">{formatDateTime(event.createdAt)}</p>
+                          </div>
+                        )}
+                        {event.updatedAt && (
+                          <div>
+                            <p className="text-xs text-gray-400 mb-1">Cập nhật lần cuối</p>
+                            <p className="text-white text-sm">{formatDateTime(event.updatedAt)}</p>
+                          </div>
+                        )}
+                        {event.publishedAt && (
+                          <div>
+                            <p className="text-xs text-gray-400 mb-1">Ngày xuất bản</p>
+                            <p className="text-white text-sm">{formatDateTime(event.publishedAt)}</p>
+                          </div>
+                        )}
                       </div>
                     </div>
+
+                    {/* Event ID Card */}
+                    <div className="bg-gray-900/50 border border-white/10 rounded-xl p-6">
+                      <h3 className="text-lg font-bold text-white mb-4">Thông tin kỹ thuật</h3>
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-xs text-gray-400 mb-1">Event ID</p>
+                          <p className="text-white text-sm font-mono break-all">{eventId}</p>
+                        </div>
+                        {event.id && event.id !== eventId && (
+                          <div>
+                            <p className="text-xs text-gray-400 mb-1">Internal ID</p>
+                            <p className="text-white text-sm font-mono break-all">{event.id}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Cancellation Info */}
+                    {event.cancellationReason && (
+                      <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-6">
+                        <h3 className="text-lg font-bold text-red-300 mb-2">Lý do hủy</h3>
+                        <p className="text-red-200 text-sm">{event.cancellationReason}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -498,4 +661,5 @@ const EventDetail = () => {
 };
 
 export default EventDetail;
+
 

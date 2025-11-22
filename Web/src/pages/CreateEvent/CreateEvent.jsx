@@ -411,11 +411,11 @@ const renderPayoutStatusBadge = (status) => {
     loadInitialData();
   }, []);
 
-  // Set initial tab from query param ?tab=events|tickets|revenue|create
+  // Set initial tab from query param ?tab=events|tickets|revenue|create|payouts
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const tab = params.get("tab");
-    if (tab && ["create", "events", "tickets", "revenue"].includes(tab)) {
+    if (tab && ["create", "events", "tickets", "revenue", "payouts"].includes(tab)) {
       setActiveTab(tab);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -434,6 +434,16 @@ const renderPayoutStatusBadge = (status) => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organizers]);
+
+  // Refresh events list when switching to "events" tab
+  useEffect(() => {
+    if (activeTab === "events" && organizers.length > 0) {
+      fetchMyEventsAndTickets().catch((e) =>
+        console.error("Error refreshing my events/tickets:", e)
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
 
   useEffect(() => {
     if (!hasOrganizer) {
@@ -910,9 +920,14 @@ const fetchMyEventsAndTickets = async () => {
       }
       
       setSuccess("Tạo sự kiện thành công! Đang chuyển đến danh sách sự kiện của bạn...");
+      // Refresh danh sách sự kiện trước khi chuyển tab
+      if (organizers.length > 0) {
+        await fetchMyEventsAndTickets();
+      }
       // Chuyển về tab 'Sự kiện của tôi' để xem sự kiện vừa tạo
       setTimeout(() => {
-        navigate(`/create-event?tab=events`);
+        setActiveTab("events");
+        navigate(`/create-event?tab=events`, { replace: true });
       }, 1200);
     } catch (err) {
       console.error("Error creating event:", err);
@@ -951,10 +966,10 @@ const fetchMyEventsAndTickets = async () => {
           align="center"
         />
 
-        <div className="p-8 space-y-8">
+        <div className="p-8 space-y-8 text-left">
           {/* Alerts */}
           {(error || success) && (
-            <div className="grid grid-cols-1 gap-4">
+            <div className="w-full grid grid-cols-1 gap-4">
         {error && (
                 <div className="bg-red-500/10 border border-red-500/40 rounded-xl p-4 flex items-center gap-3">
                   <AlertCircle className="w-5 h-5 text-red-400" />
@@ -1621,7 +1636,8 @@ const fetchMyEventsAndTickets = async () => {
                 {loadingMyTickets ? (
                   <div className="p-6 text-sm text-gray-400">Đang tải gói vé của bạn...</div>
                 ) : myTicketTypes.length > 0 ? (
-                  <div className="mt-6 overflow-x-auto">
+                  <div className="mt-6 overflow-x-auto flex justify-center">
+                    <div className="w-full max-w-6xl">
                     <table className="min-w-full divide-y divide-white/10 text-sm table-fixed">
                       <thead>
                         <tr className="text-center text-xs uppercase tracking-wider text-gray-400">
@@ -1665,6 +1681,7 @@ const fetchMyEventsAndTickets = async () => {
                         ))}
                       </tbody>
                     </table>
+                    </div>
                   </div>
                 ) : (
                   <div className="p-6">

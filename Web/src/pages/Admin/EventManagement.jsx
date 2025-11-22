@@ -39,6 +39,8 @@ const PROVINCE_NAME_LOOKUP = Object.entries(PROVINCE_TO_LOCATION_ID || {}).reduc
   {}
 );
 const STATUS_PENDING = "PENDING_REVIEW";
+const STATUS_DRAFT = "DRAFT";
+const STATUS_PUBLISHED = "PUBLISHED";
 
 const normalizeLocationCandidate = (candidate) => {
   if (!candidate && candidate !== 0) return null;
@@ -144,6 +146,16 @@ const getFirstUpcomingSession = (event = {}) => {
 
 const isPendingStatus = (status) =>
   (status || "").toString().toUpperCase() === STATUS_PENDING;
+
+const isDraftStatus = (status) => {
+  const s = (status || "").toString().toUpperCase();
+  return s === STATUS_DRAFT || (s !== STATUS_PENDING && s !== STATUS_PUBLISHED && s !== "REJECTED" && s !== "CANCELLED" && s !== "CANCELED");
+};
+
+const isPublishedStatus = (status) => {
+  const s = (status || "").toString().toUpperCase();
+  return s === STATUS_PUBLISHED;
+};
 
 const EventManagement = () => {
   const [events, setEvents] = useState([]);
@@ -297,8 +309,13 @@ const EventManagement = () => {
     [filteredEvents]
   );
 
+  const draftEvents = useMemo(
+    () => filteredEvents.filter((event) => isDraftStatus(event.status)),
+    [filteredEvents]
+  );
+
   const approvedEvents = useMemo(
-    () => filteredEvents.filter((event) => !isPendingStatus(event.status)),
+    () => filteredEvents.filter((event) => isPublishedStatus(event.status)),
     [filteredEvents]
   );
 
@@ -526,6 +543,155 @@ const EventManagement = () => {
                         >
                           <Eye className="w-4 h-4" />
                           Xem
+                        </Link>
+                        <button
+                          onClick={() => handleEditEvent(event)}
+                          className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 text-xs font-semibold transition-colors"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                          Sửa
+                        </button>
+                        <button
+                          onClick={() => handleDeleteEvent(event.eventId || event.id)}
+                          className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs font-semibold transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          Xóa
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  };
+
+  const renderDraftTable = () => {
+    if (draftEvents.length === 0) {
+      return renderEmptyState("Không có sự kiện nháp");
+    }
+
+    return (
+      <div className="bg-gray-800/50 backdrop-blur-sm border border-white/10 rounded-xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-white/10">
+            <thead className="bg-gray-900/40 text-left">
+              <tr>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Sự kiện
+                </th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Tổ chức
+                </th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Lịch gần nhất
+                </th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Địa điểm
+                </th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Phiên / Vé
+                </th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Trạng thái
+                </th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Hành động
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {draftEvents.map((event) => {
+                const imageUrl = buildImageUrl(event.mainImageUrl || event.image);
+                const session = getFirstUpcomingSession(event);
+                const scheduleLabel = session
+                  ? `${formatDateTime(session.startDatetime)}`
+                  : formatDateTime(event.startDate || event.publishedAt);
+                const sessionCount = event.sessionsCount ?? event.sessions?.length ?? 0;
+                const ticketsSold =
+                  event.ticketsSold ??
+                  event.totalTicketsSold ??
+                  event.statistics?.ticketsSold;
+                const totalTickets =
+                  event.totalTickets ??
+                  event.capacity ??
+                  event.statistics?.totalTickets;
+                const totalRevenue =
+                  event.totalRevenue ?? event.statistics?.totalRevenue;
+
+                return (
+                  <tr key={event.eventId || event.id} className="hover:bg-gray-900/30 transition-colors">
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-700 flex-shrink-0">
+                          {imageUrl ? (
+                            <img
+                              src={imageUrl}
+                              alt={event.title || "Event"}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                e.currentTarget.src = "https://via.placeholder.com/80x80/1a1a1a/666?text=No+Image";
+                              }}
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-xs text-gray-500">
+                              Không ảnh
+                            </div>
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-white font-medium line-clamp-2">{event.title}</p>
+                          <p className="text-xs text-gray-400 mt-1">
+                            Mã: {getEventIdentifier(event)}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4 text-sm text-gray-300">
+                      {getOrganizerName(event)}
+                    </td>
+                    <td className="px-4 py-4 text-sm text-gray-300">
+                      {scheduleLabel}
+                      {session?.venueName && (
+                        <div className="text-xs text-gray-500">{session.venueName}</div>
+                      )}
+                    </td>
+                    <td className="px-4 py-4 text-sm text-gray-300">
+                      {getLocationDisplayName(event)}
+                    </td>
+                    <td className="px-4 py-4 text-sm text-gray-300">
+                      <div>{sessionCount} phiên</div>
+                      {ticketsSold !== undefined && (
+                        <div className="text-xs text-gray-400">
+                          {ticketsSold}
+                          {totalTickets ? ` / ${totalTickets}` : ""} vé
+                        </div>
+                      )}
+                      {typeof totalRevenue === "number" && (
+                        <div className="text-xs text-emerald-300">
+                          {formatCurrency(totalRevenue)}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-4 text-sm">
+                      <span
+                        className={`px-2 py-1 text-xs font-medium rounded ${getStatusClasses(event.status)}`}
+                      >
+                        {getStatusLabel(event.status)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-4 text-sm">
+                      <div className="flex flex-wrap gap-2">
+                        <Link
+                          to={`/admin/events/${event.eventId || event.id}`}
+                          className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-green-500/10 text-green-400 hover:bg-green-500/20 text-xs font-semibold transition-colors"
+                        >
+                          <Eye className="w-4 h-4" />
+                          Quản lý
                         </Link>
                         <button
                           onClick={() => handleEditEvent(event)}
@@ -788,6 +954,7 @@ const EventManagement = () => {
               {[
                 { id: "approved", label: `Đã duyệt (${approvedEvents.length})` },
                 { id: "pending", label: `Chờ duyệt (${pendingEvents.length})` },
+                { id: "draft", label: `Nháp (${draftEvents.length})` },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -807,7 +974,11 @@ const EventManagement = () => {
           {/* Tables */}
           {!loading && (
             <>
-              {activeTab === "pending" ? renderPendingTable() : renderApprovedTable()}
+              {activeTab === "pending" 
+                ? renderPendingTable() 
+                : activeTab === "draft"
+                ? renderDraftTable()
+                : renderApprovedTable()}
             </>
           )}
 

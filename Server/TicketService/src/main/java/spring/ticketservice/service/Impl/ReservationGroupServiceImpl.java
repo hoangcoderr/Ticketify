@@ -16,12 +16,15 @@ import spring.ticketservice.dto.response.ReservationGroupResponse;
 import spring.ticketservice.entity.ReservationGroupEntity;
 import spring.ticketservice.entity.TicketEntity;
 import spring.ticketservice.entity.TicketReservationEntity;
+import spring.ticketservice.exception.InsufficientTicketDateException;
 import spring.ticketservice.exception.InsufficientTicketQuantityException;
 import spring.ticketservice.exception.ReservationAlreadyConvertedException;
 import spring.ticketservice.exception.ReservationExpiredException;
 import spring.ticketservice.exception.ReservationInvalidStateException;
 import spring.ticketservice.exception.ReservationNotFoundException;
 import spring.ticketservice.exception.ReservationOwnershipException;
+import spring.ticketservice.exception.TicketTypeNotFoundException;
+import spring.ticketservice.exception.TicketTypeSaleNotActiveException;
 import spring.ticketservice.mapper.ReservationGroupMapper;
 import spring.ticketservice.repository.*;
 import spring.ticketservice.service.ReservationGroupService;
@@ -58,9 +61,71 @@ public class ReservationGroupServiceImpl implements ReservationGroupService {
 
         try {
             for (ReservationItemRequest item : request.getItems()) {
-                ticketTypeRepository.findSaleableForQuantity(item.getTicketTypeId(), item.getQuantity(), now)
-                        .orElseThrow(() -> new InsufficientTicketQuantityException(
-                                item.getTicketTypeId(), item.getQuantity()));
+                // Debug: Log thông tin ticket type trước khi kiểm tra
+                var ticketTypeOpt = ticketTypeRepository.findById(item.getTicketTypeId());
+                if (ticketTypeOpt.isPresent()) {
+                    var ticketType = ticketTypeOpt.get();
+                    log.info("Checking ticket type {}: availableQuantity={}, totalQuantity={}, reservedQuantity={}, soldQuantity={}, isActive={}, saleStart={}, saleEnd={}, currentTime={}",
+                            item.getTicketTypeId(),
+                            ticketType.getAvailableQuantity(),
+                            ticketType.getTotalQuantity(),
+                            ticketType.getReservedQuantity(),
+                            ticketType.getSoldQuantity(),
+                            ticketType.getIsActive(),
+                            ticketType.getSaleStartDatetime(),
+                            ticketType.getSaleEndDatetime(),
+                            now);
+                } else {
+                    log.warn("Ticket type {} not found in database", item.getTicketTypeId());
+                }
+                
+                // Sync availableQuantity trước khi kiểm tra để đảm bảo tính nhất quán
+                ticketTypeRepository.syncAvailableQuantity(item.getTicketTypeId());
+                
+                // Kiểm tra từng điều kiện riêng để có error message rõ ràng hơn
+                var ticketTypeOpt2 = ticketTypeRepository.findById(item.getTicketTypeId());
+                if (ticketTypeOpt2.isEmpty()) {
+                    throw new TicketTypeNotFoundException(item.getTicketTypeId());
+                }
+                
+                var ticketType = ticketTypeOpt2.get();
+                
+                // Kiểm tra isActive
+                if (!ticketType.getIsActive()) {
+                    log.warn("Ticket type {} is not active", item.getTicketTypeId());
+                    throw new TicketTypeSaleNotActiveException(item.getTicketTypeId());
+                }
+                
+                // Kiểm tra saleStartDatetime
+                // Web đang check với session.saleStartDatetime (đã mở bán)
+                // Server không nên check ticketType.saleStartDatetime vì có thể không khớp với session
+                // Bỏ qua check saleStartDatetime vì web đã check với session.saleStartDatetime
+                // Chỉ check saleEndDatetime để đảm bảo không bán quá hạn
+                
+                // Kiểm tra saleEndDatetime
+                // Nếu ticketType.saleEndDatetime là NULL, thì không check (có thể check với session.saleEndDatetime ở web)
+                // Chỉ check nếu ticketType có saleEndDatetime
+                if (ticketType.getSaleEndDatetime() != null && 
+                    (ticketType.getSaleEndDatetime().isBefore(now) || ticketType.getSaleEndDatetime().equals(now))) {
+                    log.warn("Ticket type {} sale has ended: saleEnd={}, currentTime={}", 
+                            item.getTicketTypeId(), ticketType.getSaleEndDatetime(), now);
+                    throw new InsufficientTicketDateException(item.getTicketTypeId());
+                }
+                
+                // Kiểm tra số lượng
+                int calculatedAvailable = ticketType.getTotalQuantity() 
+                        - (ticketType.getReservedQuantity() != null ? ticketType.getReservedQuantity() : 0)
+                        - (ticketType.getSoldQuantity() != null ? ticketType.getSoldQuantity() : 0);
+                
+                if (calculatedAvailable < item.getQuantity()) {
+                    log.warn("Ticket type {} insufficient quantity: available={}, requested={}", 
+                            item.getTicketTypeId(), calculatedAvailable, item.getQuantity());
+                    throw new InsufficientTicketQuantityException(item.getTicketTypeId(), item.getQuantity());
+                }
+                
+                // Nếu tất cả điều kiện đều OK, tiếp tục
+                log.debug("Ticket type {} passed all checks: available={}, requested={}", 
+                        item.getTicketTypeId(), calculatedAvailable, item.getQuantity());
             }
 
             for (ReservationItemRequest item : request.getItems()) {

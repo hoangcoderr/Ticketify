@@ -9,26 +9,46 @@ export const formatCurrency = (amount) => {
   }).format(amount);
 };
 
-// Format date - Vietnamese format
+// Vietnamese timezone
+const VIETNAM_TIMEZONE = 'Asia/Ho_Chi_Minh';
+
+// Format date - Vietnamese format with VN timezone
 export const formatDate = (dateString) => {
   if (!dateString) return '';
   const date = new Date(dateString);
   return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: VIETNAM_TIMEZONE,
     day: '2-digit',
     month: '2-digit',
     year: 'numeric'
   }).format(date);
 };
 
-// Format date with day name
+// Format date with day name - Vietnamese format with VN timezone
 export const formatDateWithDay = (dateString) => {
   if (!dateString) return '';
   const date = new Date(dateString);
   return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: VIETNAM_TIMEZONE,
     weekday: 'long',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric'
+  }).format(date);
+};
+
+// Format date and time - Vietnamese format with VN timezone
+export const formatDateTime = (dateString, options = {}) => {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: VIETNAM_TIMEZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    ...options
   }).format(date);
 };
 
@@ -76,6 +96,7 @@ export const formatters = {
   formatCurrency,
   formatDate,
   formatDateWithDay,
+  formatDateTime,
   formatTime,
   formatRelativeTime,
   formatPhoneNumber,

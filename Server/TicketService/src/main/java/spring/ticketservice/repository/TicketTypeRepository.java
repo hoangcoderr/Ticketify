@@ -25,8 +25,8 @@ public interface TicketTypeRepository extends JpaRepository<TicketTypeEntity, St
     @Query("SELECT tt FROM TicketTypeEntity tt " +
             "WHERE tt.id = :ticketTypeId AND tt.isActive = true " +
             "AND (tt.saleStartDatetime IS NULL OR tt.saleStartDatetime <= :currentTime) " +
-            "AND (tt.saleEndDatetime IS NULL OR tt.saleEndDatetime >= :currentTime) " +
-            "AND tt.availableQuantity >= :requestedQuantity")
+            "AND (tt.saleEndDatetime IS NULL OR tt.saleEndDatetime > :currentTime) " +
+            "AND (tt.totalQuantity - COALESCE(tt.reservedQuantity, 0) - COALESCE(tt.soldQuantity, 0)) >= :requestedQuantity")
     Optional<TicketTypeEntity> findSaleableForQuantity(@Param("ticketTypeId") String ticketTypeId,
                                                        @Param("requestedQuantity") Integer requestedQuantity,
                                                         @Param("currentTime") LocalDateTime currentTime);
@@ -61,5 +61,10 @@ public interface TicketTypeRepository extends JpaRepository<TicketTypeEntity, St
             "tt.soldQuantity = tt.soldQuantity - :quantity " +
             "WHERE tt.id = :ticketTypeId AND tt.soldQuantity >= :quantity")
     int refundSoldTickets(@Param("ticketTypeId") String ticketTypeId,
-                          @Param("quantity") Integer quantity);
+                         @Param("quantity") Integer quantity);
+
+    @Modifying
+    @Query("UPDATE TicketTypeEntity tt SET tt.availableQuantity = tt.totalQuantity - COALESCE(tt.reservedQuantity, 0) - COALESCE(tt.soldQuantity, 0) " +
+            "WHERE tt.id = :ticketTypeId")
+    int syncAvailableQuantity(@Param("ticketTypeId") String ticketTypeId);
 }

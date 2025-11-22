@@ -108,7 +108,7 @@ public class PayoutServiceImpl implements PayoutService {
         EventRevenueEntity revenue = eventRevenueRepository.findByEventId(request.getEventId())
                 .orElseThrow(() -> {
                     log.error("No revenue found for event: {}", request.getEventId());
-                    return new RuntimeException("Không tìm thấy thông tin doanh thu cho sự kiện này");
+                    return new RuntimeException("Sự kiện chưa có doanh thu. Vui lòng đợi có đơn hàng thành công trước khi rút tiền.");
                 });
 
         if (revenue.getAvailableForPayout().compareTo(minPayoutAmount) < 0) {
