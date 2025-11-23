@@ -437,6 +437,14 @@ public class OrderServiceImpl implements OrderService {
                     .orderId(order.getId())
                     .customerEmail(order.getCustomerEmail())
                     .reason(reason)
+                    .customerName(order.getCustomerName())
+                    .orderNumber(order.getOrderNumber())
+                    .eventTitle(order.getEventTitle())
+                    .totalAmount(order.getTotalAmount())
+                    .currency(order.getCurrency() != null ? order.getCurrency() : "VND")
+                    .orderDate(order.getCreatedAt() != null 
+                            ? order.getCreatedAt().atZone(VIETNAM_ZONE).toInstant() 
+                            : LocalDateTime.now().atZone(VIETNAM_ZONE).toInstant())
                     .build();
             if (hasActiveTransaction) {
                 publishEventAfterCommit(ORDER_FAILED_ROUTING_KEY, event);

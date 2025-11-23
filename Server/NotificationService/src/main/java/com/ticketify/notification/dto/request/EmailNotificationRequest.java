@@ -31,6 +31,13 @@ public class EmailNotificationRequest {
     
     private List<AttachmentRequest> attachments;
     
+    /**
+     * Embedded images cho email (CID -> image bytes)
+     * Key: Content-ID (CID) - ví dụ: "qr-code-1"
+     * Value: Image bytes (byte array)
+     */
+    private Map<String, byte[]> embeddedImages;
+    
     @Data
     public static class AttachmentRequest {
         private String type;

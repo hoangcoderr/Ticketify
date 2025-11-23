@@ -172,7 +172,20 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
         try {
             log.info("Attempting to send email to: {} with subject: {}", 
                     notification.getRecipientEmail(), notification.getEmailSubject());
-            mailSenderService.sendHtml(notification.getRecipientEmail(), notification.getEmailSubject(), notification.getEmailHtmlBody());
+            
+            // Sử dụng embedded images nếu có
+            if (request.getEmbeddedImages() != null && !request.getEmbeddedImages().isEmpty()) {
+                log.info("Sending email with {} embedded images", request.getEmbeddedImages().size());
+                mailSenderService.sendHtmlWithEmbeddedImages(
+                        notification.getRecipientEmail(), 
+                        notification.getEmailSubject(), 
+                        notification.getEmailHtmlBody(),
+                        request.getEmbeddedImages()
+                );
+            } else {
+                mailSenderService.sendHtml(notification.getRecipientEmail(), notification.getEmailSubject(), notification.getEmailHtmlBody());
+            }
+            
             notification.setStatus(NotificationStatus.SENT);
             notification.setSentAt(LocalDateTime.now());
             notificationRepository.save(notification);

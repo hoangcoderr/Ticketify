@@ -12,6 +12,13 @@ import org.springframework.stereotype.Component;
 import server.commonevents.events.evencommon.OrderCancelledEvent;
 import server.commonevents.events.evencommon.OrderFailedEvent;
 
+import java.math.BigDecimal;
+import java.text.NumberFormat;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 @Component
@@ -58,27 +65,78 @@ public class OrderEventListener {
      */
     @RabbitListener(queues = RabbitMQConfig.ORDER_FAILED_QUEUE)
     public void handleOrderFailed(OrderFailedEvent event) {
-        log.info("Received OrderFailedEvent for order: {}", event.getOrderId());
+        log.info("Received OrderFailedEvent for order: {}, customer: {}, email: {}",
+                event.getOrderNumber(), event.getCustomerName(), event.getCustomerEmail());
 
         try {
             EmailNotificationRequest request = new EmailNotificationRequest();
             request.setRecipientEmail(event.getCustomerEmail());
             request.setOrderId(event.getOrderId());
+            request.setRecipientName(event.getCustomerName() != null ? event.getCustomerName() : "Khách hàng");
 
-            // request.setUserId(event.getCustomerId());
-            // request.setRecipientName(event.getCustomerName());
+            // Format order date (ngày đặt hàng)
+            DateTimeFormatter orderDateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+                    .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
+            String orderDate = event.getOrderDate() != null
+                    ? orderDateFormatter.format(event.getOrderDate())
+                    : "Chưa xác định";
 
-            request.setVariables(Map.of(
-                    "orderId", event.getOrderId(),
-                    "reason", event.getReason() // "Payment failed" hoặc "Order expired"
-            ));
+            // Format total amount với định dạng tiền tệ
+            String totalAmountFormatted = formatCurrency(
+                    event.getTotalAmount(), 
+                    event.getCurrency() != null ? event.getCurrency() : "VND"
+            );
+
+            // Chuẩn bị variables cho email template
+            Map<String, Object> variables = new HashMap<>();
+            variables.put("customerName", event.getCustomerName() != null ? event.getCustomerName() : "Khách hàng");
+            variables.put("orderNumber", event.getOrderNumber() != null ? event.getOrderNumber() : event.getOrderId());
+            variables.put("eventTitle", event.getEventTitle() != null ? event.getEventTitle() : "Sự kiện");
+            variables.put("orderDate", orderDate);
+            variables.put("totalAmount", totalAmountFormatted);
+            variables.put("failureReason", event.getReason() != null ? event.getReason() : "Không xác định");
+            // Alias cho backward compatibility
+            variables.put("reason", event.getReason() != null ? event.getReason() : "Không xác định");
+            variables.put("orderId", event.getOrderId());
+
+            log.debug("Prepared template variables for order failed email: {}", variables.keySet());
+
+            request.setVariables(variables);
 
             emailNotificationService.sendOrderFailedEmail(request);
 
+            log.info("Order failed email sent successfully to: {} for order: {}",
+                    event.getCustomerEmail(), event.getOrderNumber());
+
         } catch (Exception e) {
             log.error("Lỗi khi xử lý OrderFailedEvent cho {}: {}",
-                    event.getOrderId(), e.getMessage());
+                    event.getOrderId(), e.getMessage(), e);
             throw new RuntimeException("Failed to process OrderFailedEvent", e); // Báo cho RabbitMQ biết
+        }
+    }
+
+    /**
+     * Format số tiền với định dạng tiền tệ
+     */
+    private String formatCurrency(BigDecimal amount, String currency) {
+        if (amount == null) {
+            return "0";
+        }
+
+        try {
+            // Format số với dấu phẩy phân cách hàng nghìn
+            NumberFormat numberFormat = NumberFormat.getNumberInstance(new Locale("vi", "VN"));
+            String formatted = numberFormat.format(amount);
+
+            // Thêm đơn vị tiền tệ
+            if ("VND".equalsIgnoreCase(currency)) {
+                return formatted + " VND";
+            } else {
+                return formatted + " " + currency;
+            }
+        } catch (Exception e) {
+            // Fallback: chỉ format số đơn giản
+            return amount.toString() + " " + currency;
         }
     }
 }

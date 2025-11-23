@@ -21,6 +21,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.Base64;
 
 /**
  * Listener để xử lý các sự kiện liên quan đến payment/refund
@@ -186,24 +187,40 @@ public class PaymentEventListener {
                 if (qrCodeImageBase64 != null && !qrCodeImageBase64.isEmpty() && qrCodeImageBase64.startsWith("data:image/")) {
                     // Sử dụng QR code image từ database (base64 data URI)
                     // Format: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...
+                    int qrLength = qrCodeImageBase64.length();
+                    
+                    // Validate: QR code PNG 320x320 thường có base64 string dài từ 5000-15000+ ký tự
+                    // Nếu quá ngắn (< 2000), có thể có vấn đề
+                    if (qrLength < 2000) {
+                        log.warn("⚠️ QR code image from DATABASE seems too short for ticket: {} (length: {}). Expected 5000-15000+ chars for 320x320 PNG. May be corrupted or incomplete.", 
+                                ticketId, qrLength);
+                    } else if (qrLength > 50000) {
+                        log.warn("⚠️ QR code image from DATABASE seems too long for ticket: {} (length: {}). May be corrupted.", 
+                                ticketId, qrLength);
+                    }
+                    
                     finalQrCodeUrl = qrCodeImageBase64;
-                    log.info("✅ Using QR code image from DATABASE for ticket: {} (base64 data URI, length: {})", 
-                            ticketId, qrCodeImageBase64.length());
+                    log.info("✅ Using QR code image from DATABASE for ticket: {} (base64 data URI, length: {}, prefix: {})", 
+                            ticketId, qrLength,
+                            qrCodeImageBase64.length() > 50 ? qrCodeImageBase64.substring(0, 50) + "..." : qrCodeImageBase64);
                 } else {
                     // Fallback: Nếu không lấy được QR code từ database, dùng external service
-                    log.warn("⚠️ Could not get QR code from DATABASE for ticket: {}, using fallback external service", ticketId);
+                    log.warn("⚠️ Could not get QR code from DATABASE for ticket: {} (value: {}), using fallback external service", 
+                            ticketId, qrCodeImageBase64 != null ? 
+                                (qrCodeImageBase64.length() > 100 ? qrCodeImageBase64.substring(0, 100) + "..." : qrCodeImageBase64) : "null");
                     finalQrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + 
                             java.net.URLEncoder.encode(ticketId, java.nio.charset.StandardCharsets.UTF_8);
                 }
                 
                 ticketInfo.put("qrCodeUrl", finalQrCodeUrl);
                 
-                // Log để verify
-                log.debug("Ticket {} - qrCodeUrl stored: {} (starts with: {})", 
+                // Log để verify - quan trọng để debug
+                log.info("📝 Ticket {} - qrCodeUrl stored: {} chars, type: {}, preview: {}", 
                         ticketId, 
-                        finalQrCodeUrl != null ? finalQrCodeUrl.length() + " chars" : "null",
-                        finalQrCodeUrl != null && finalQrCodeUrl.length() > 20 
-                            ? finalQrCodeUrl.substring(0, 20) 
+                        finalQrCodeUrl != null ? finalQrCodeUrl.length() : 0,
+                        finalQrCodeUrl != null && finalQrCodeUrl.startsWith("data:image/") ? "DATABASE" : "EXTERNAL",
+                        finalQrCodeUrl != null && finalQrCodeUrl.length() > 50 
+                            ? finalQrCodeUrl.substring(0, 50) + "..." 
                             : finalQrCodeUrl);
                 
                 // Tìm ticketTypeName từ order items dựa trên ticketTypeId
@@ -236,13 +253,42 @@ public class PaymentEventListener {
             variables.put("tickets", ticketList);
             variables.put("ticketCount", String.valueOf(tickets.size()));
             
-            // Tạo HTML cho danh sách tickets từ ticketList
-            // ticketList đã chứa QR code image từ DATABASE (base64 data URI)
+            // Convert data URI thành embedded images (CID) cho email
+            // Nhiều email client không hỗ trợ data URI, cần dùng embedded images
+            Map<String, byte[]> embeddedImages = new HashMap<>();
+            for (int i = 0; i < ticketList.size(); i++) {
+                Map<String, Object> ticket = ticketList.get(i);
+                String qrCodeUrl = (String) ticket.get("qrCodeUrl");
+                if (qrCodeUrl != null && qrCodeUrl.startsWith("data:image/")) {
+                    try {
+                        // Extract base64 từ data URI
+                        String base64Data = qrCodeUrl.substring(qrCodeUrl.indexOf(",") + 1);
+                        byte[] imageBytes = Base64.getDecoder().decode(base64Data);
+                        
+                        // Tạo CID cho QR code
+                        String cid = "qr-code-" + (i + 1);
+                        embeddedImages.put(cid, imageBytes);
+                        
+                        // Thay thế data URI bằng CID trong ticket info
+                        ticket.put("qrCodeUrl", "cid:" + cid);
+                        ticket.put("qrCodeCid", cid);
+                        
+                        log.debug("Converted QR code {} to embedded image with CID: {} (size: {} bytes)", 
+                                i + 1, cid, imageBytes.length);
+                    } catch (Exception e) {
+                        log.error("Failed to convert QR code data URI to bytes for ticket {}: {}", 
+                                ticket.get("ticketId"), e.getMessage(), e);
+                        // Giữ nguyên data URI nếu convert thất bại
+                    }
+                }
+            }
+            
+            // Tạo HTML cho danh sách tickets từ ticketList (đã có CID thay vì data URI)
             String ticketsHtml = generateTicketsHtmlFromList(ticketList);
             variables.put("ticketsHtml", ticketsHtml);
             
-            log.info("✅ Added {} tickets to email variables. HTML length: {} characters. QR codes from DATABASE.", 
-                    tickets.size(), ticketsHtml != null ? ticketsHtml.length() : 0);
+            log.info("✅ Added {} tickets to email variables. HTML length: {} characters. Embedded {} QR code images.", 
+                    tickets.size(), ticketsHtml != null ? ticketsHtml.length() : 0, embeddedImages.size());
             
             // Log sample HTML để debug
             if (ticketsHtml != null && ticketsHtml.length() > 0) {
@@ -256,6 +302,7 @@ public class PaymentEventListener {
             }
             
             request.setVariables(variables);
+            request.setEmbeddedImages(embeddedImages);
             
             log.info("Attempting to send payment success email to: {} for order: {} with {} tickets", 
                     customerEmail, event.getOrderNumber(), tickets != null ? tickets.size() : 0);
@@ -448,13 +495,13 @@ public class PaymentEventListener {
                     ticketId != null && ticketId.length() >= 8 ? ticketId.substring(0, 8).toUpperCase() : "N/A");
             String qrCodeUrl = (String) ticket.get("qrCodeUrl");
             
-            // Validate QR code URL
+            // Validate QR code URL - hỗ trợ CID (cid:xxx), data URI, hoặc HTTP URL
             if (qrCodeUrl == null || qrCodeUrl.isEmpty()) {
                 log.warn("⚠️ QR code URL is null or empty for ticket: {}, using fallback", ticketId);
                 qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + ticketId;
-            } else if (!qrCodeUrl.startsWith("data:image/") && !qrCodeUrl.startsWith("http")) {
-                // Nếu không phải data URI hoặc HTTP URL, có thể là base64 JSON payload
-                log.warn("⚠️ QR code URL for ticket {} doesn't start with 'data:image/' or 'http', might be JSON payload. Length: {}", 
+            } else if (!qrCodeUrl.startsWith("cid:") && !qrCodeUrl.startsWith("data:image/") && !qrCodeUrl.startsWith("http")) {
+                // Nếu không phải CID, data URI hoặc HTTP URL, có thể là base64 JSON payload
+                log.warn("⚠️ QR code URL for ticket {} doesn't start with 'cid:', 'data:image/' or 'http', might be JSON payload. Length: {}", 
                         ticketId, qrCodeUrl.length());
                 // Fallback về HTTP URL với ticket ID
                 qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + ticketId;
@@ -462,10 +509,18 @@ public class PaymentEventListener {
             
             String ticketTypeName = (String) ticket.getOrDefault("ticketTypeName", "");
             
-            log.debug("Generating HTML for ticket {}: ID={}, QR source={}, QR length={}", 
-                    i + 1, ticketId, 
-                    qrCodeUrl.startsWith("data:image/") ? "DATABASE" : "EXTERNAL",
-                    qrCodeUrl.length());
+            String qrSource = "UNKNOWN";
+            if (qrCodeUrl.startsWith("cid:")) {
+                qrSource = "EMBEDDED";
+            } else if (qrCodeUrl.startsWith("data:image/")) {
+                qrSource = "DATABASE";
+            } else if (qrCodeUrl.startsWith("http")) {
+                qrSource = "EXTERNAL";
+            }
+            
+            log.debug("Generating HTML for ticket {}: ID={}, QR source={}, QR URL={}", 
+                    i + 1, ticketId, qrSource,
+                    qrCodeUrl.length() > 50 ? qrCodeUrl.substring(0, 50) + "..." : qrCodeUrl);
             
             html.append("<div style=\"border: 2px solid #11998e; border-radius: 8px; padding: 20px; margin: 15px 0; background-color: #f8fff8;\">");
             html.append("<h3 style=\"margin: 0 0 15px 0; color: #11998e; font-size: 18px;\">Vé #").append(i + 1);
@@ -475,23 +530,27 @@ public class PaymentEventListener {
             html.append("</h3>");
             html.append("<div style=\"text-align: center; margin: 20px 0;\">");
             
-            // Escape HTML trong qrCodeUrl để tránh lỗi
-            String escapedQrCodeUrl = qrCodeUrl
-                    .replace("&", "&amp;")
-                    .replace("\"", "&quot;")
-                    .replace("'", "&#39;")
-                    .replace("<", "&lt;")
-                    .replace(">", "&gt;");
-            
             // Log để debug - data URI từ database sẽ rất dài (hàng nghìn ký tự)
-            if (qrCodeUrl.startsWith("data:image/")) {
-                log.debug("✅ Using QR code from DATABASE for ticket {} (base64 data URI)", ticketId);
-            } else if (qrCodeUrl.startsWith("http")) {
+            if (qrCodeUrl != null && qrCodeUrl.startsWith("data:image/")) {
+                log.debug("✅ Using QR code from DATABASE for ticket {} (base64 data URI, length: {})", ticketId, qrCodeUrl.length());
+            } else if (qrCodeUrl != null && qrCodeUrl.startsWith("http")) {
                 log.debug("⚠️ Using fallback external QR code for ticket {}", ticketId);
+            } else {
+                log.warn("⚠️ QR code URL is null or invalid for ticket: {}", ticketId);
             }
             
-            html.append("<img src=\"").append(escapedQrCodeUrl).append("\" alt=\"QR Code Vé ").append(i + 1)
-                .append("\" style=\"width: 200px; height: 200px; display: block; margin: 0 auto; border: 2px solid #11998e; border-radius: 8px; padding: 10px; background-color: #ffffff;\" />");
+            // Data URI không cần escape HTML vì nó đã nằm trong dấu ngoặc kép của attribute
+            // Chỉ cần escape dấu ngoặc kép nếu có (nhưng data URI không có)
+            // Tuy nhiên, để an toàn, chỉ escape dấu ngoặc kép và backslash
+            String safeQrCodeUrl = qrCodeUrl != null ? qrCodeUrl.replace("\"", "&quot;") : "";
+            
+            if (safeQrCodeUrl.isEmpty()) {
+                log.error("❌ QR code URL is empty for ticket: {}. Image will not display.", ticketId);
+                html.append("<p style=\"color: red;\">QR code không khả dụng</p>");
+            } else {
+                html.append("<img src=\"").append(safeQrCodeUrl).append("\" alt=\"QR Code Vé ").append(i + 1)
+                    .append("\" style=\"width: 200px; height: 200px; display: block; margin: 0 auto; border: 2px solid #11998e; border-radius: 8px; padding: 10px; background-color: #ffffff;\" />");
+            }
             html.append("<p style=\"margin: 10px 0 0 0; color: #666; font-size: 13px; font-weight: bold;\">Mã vé: ").append(ticketNumber).append("</p>");
             html.append("</div>");
             html.append("</div>");
