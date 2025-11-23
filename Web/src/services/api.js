@@ -22,12 +22,78 @@ class ApiClient {
     }
     
     const isFormData = options && options.body instanceof FormData;
-    const baseHeaders = {
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...options.headers,
+    
+    // Helper function to sanitize header value to ISO-8859-1 compatible
+    // Headers API only accepts ISO-8859-1 characters (0x00-0xFF)
+    // For safety, we'll only allow ASCII printable characters (0x20-0x7E) plus some control chars
+    const sanitizeHeaderValue = (value) => {
+      if (value == null) return '';
+      const str = String(value);
+      // Remove any characters outside ISO-8859-1 range (0x00-0xFF)
+      // But be more permissive: allow ASCII (0x00-0x7F) and Latin-1 supplement (0x80-0xFF)
+      // However, to be safe with Headers API, we'll only keep ASCII printable + space
+      return str.replace(/[^\x20-\x7E]/g, '');
     };
-    // Only set JSON content-type when not sending FormData
-    const headers = isFormData ? baseHeaders : { 'Content-Type': 'application/json', ...baseHeaders };
+    
+    // Helper to sanitize header name (must be ASCII)
+    const sanitizeHeaderName = (name) => {
+      if (!name) return '';
+      return String(name).replace(/[^\x20-\x7E]/g, '');
+    };
+    
+    // Build headers as plain object first, then convert to Headers
+    // This allows us to validate before creating Headers object
+    const headersObj = {};
+    
+    // Add Authorization header if token exists
+    if (token) {
+      const cleanToken = sanitizeHeaderValue(token);
+      if (cleanToken) {
+        headersObj['Authorization'] = `Bearer ${cleanToken}`;
+      }
+    }
+    
+    // Add Content-Type header if not FormData
+    if (!isFormData) {
+      headersObj['Content-Type'] = 'application/json';
+    }
+    
+    // Add any custom headers from options
+    if (options.headers) {
+      // Handle both Headers object and plain object
+      if (options.headers instanceof Headers) {
+        options.headers.forEach((value, key) => {
+          const cleanKey = sanitizeHeaderName(key);
+          const cleanValue = sanitizeHeaderValue(value);
+          if (cleanKey && cleanValue !== null && cleanValue !== undefined && cleanValue !== '') {
+            headersObj[cleanKey] = cleanValue;
+          }
+        });
+      } else {
+        // Plain object - sanitize both keys and values
+        Object.entries(options.headers).forEach(([key, value]) => {
+          if (value != null) {
+            const cleanKey = sanitizeHeaderName(key);
+            const cleanValue = sanitizeHeaderValue(value);
+            if (cleanKey && cleanValue !== null && cleanValue !== undefined && cleanValue !== '') {
+              headersObj[cleanKey] = cleanValue;
+            }
+          }
+        });
+      }
+    }
+    
+    // Now create Headers object from sanitized plain object
+    const headers = new Headers();
+    Object.entries(headersObj).forEach(([key, value]) => {
+      try {
+        headers.set(key, value);
+      } catch (e) {
+        console.warn(`[API] Failed to set header "${key}":`, e.message);
+        // Skip invalid headers
+      }
+    });
+    
     const config = { ...options, headers };
 
     try {

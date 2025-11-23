@@ -111,10 +111,18 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
             EmailNotificationRequest request, 
             TemplateType templateType) {
         
+        log.debug("Creating notification for template type: {}, recipient: {}", 
+                templateType, request.getRecipientEmail());
+        
         // Find template
         EmailTemplate template = templateRepository
                 .findByTemplateTypeAndIsDefaultTrue(templateType)
-                .orElseThrow(() -> new RuntimeException("Template not found for type: " + templateType));
+                .orElseThrow(() -> {
+                    log.error("Template not found for type: {}. Please ensure template exists in database with is_default=true", templateType);
+                    return new RuntimeException("Template not found for type: " + templateType + ". Please check database configuration.");
+                });
+        
+        log.debug("Found template: {} (ID: {})", template.getTemplateCode(), template.getId());
         
         // Create notification
         EmailNotification notification = new EmailNotification();
@@ -130,8 +138,12 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
         notification.setReminderType(request.getReminderType());
         
         // Render email content with variables
+        log.debug("Rendering template with variables: {}", request.getVariables());
         String subject = renderTemplate(template.getSubjectTemplate(), request.getVariables());
         String htmlBody = renderTemplate(template.getHtmlTemplate(), request.getVariables());
+        
+        log.debug("Rendered subject: {}", subject);
+        log.debug("Rendered HTML body length: {} characters", htmlBody != null ? htmlBody.length() : 0);
         
         notification.setEmailSubject(subject);
         notification.setEmailHtmlBody(htmlBody);
@@ -158,17 +170,22 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
         
         // Try to send email now
         try {
+            log.info("Attempting to send email to: {} with subject: {}", 
+                    notification.getRecipientEmail(), notification.getEmailSubject());
             mailSenderService.sendHtml(notification.getRecipientEmail(), notification.getEmailSubject(), notification.getEmailHtmlBody());
             notification.setStatus(NotificationStatus.SENT);
             notification.setSentAt(LocalDateTime.now());
             notificationRepository.save(notification);
+            log.info("Email sent successfully to: {} (Notification ID: {})", 
+                    notification.getRecipientEmail(), notification.getId());
         } catch (Exception e) {
             notification.setStatus(NotificationStatus.FAILED);
             notification.setErrorCode("MAIL_SEND_ERROR");
             notification.setErrorMessage(e.getMessage());
             notification.setFailedAt(LocalDateTime.now());
             notificationRepository.save(notification);
-            log.error("Failed to send email {}: {}", notification.getId(), e.getMessage());
+            log.error("Failed to send email {} to {}: {}", 
+                    notification.getId(), notification.getRecipientEmail(), e.getMessage(), e);
         }
         
         // Update template usage
@@ -193,15 +210,37 @@ public class EmailNotificationServiceImpl implements EmailNotificationService {
     }
 
     private String renderTemplate(String template, Map<String, Object> variables) {
-        if (template == null || variables == null) {
+        if (template == null) {
+            return "";
+        }
+        
+        if (variables == null || variables.isEmpty()) {
+            log.warn("Template variables is null or empty. Template will not be rendered.");
             return template;
         }
         
         String result = template;
+        int replacedCount = 0;
+        
         for (Map.Entry<String, Object> entry : variables.entrySet()) {
-            String placeholder = "{{" + entry.getKey() + "}}";
-            String value = entry.getValue() != null ? entry.getValue().toString() : "";
-            result = result.replace(placeholder, value);
+            String key = entry.getKey();
+            Object valueObj = entry.getValue();
+            String value = valueObj != null ? valueObj.toString() : "";
+            
+            // Replace all occurrences of {{key}} with value
+            String placeholder = "{{" + key + "}}";
+            if (result.contains(placeholder)) {
+                result = result.replace(placeholder, value);
+                replacedCount++;
+                log.debug("Replaced placeholder {} with value: {}", placeholder, value);
+            }
+        }
+        
+        log.debug("Rendered template: replaced {} placeholders out of {} variables", replacedCount, variables.size());
+        
+        // Log warning if there are still unreplaced placeholders
+        if (result.contains("{{")) {
+            log.warn("Template still contains unreplaced placeholders. Variables provided: {}", variables.keySet());
         }
         
         return result;

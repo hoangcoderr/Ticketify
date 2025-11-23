@@ -233,6 +233,7 @@ public class OrderServiceImpl implements OrderService {
         }
         
         // Set RequestContext với thông tin từ order để WebClient có headers khi gọi TicketService
+        String validatedCustomerEmail = null;
         try {
             RequestContext.setUserId(order.getCustomerUserId());
             RequestContext.setUserEmail(order.getCustomerEmail());
@@ -255,10 +256,13 @@ public class OrderServiceImpl implements OrderService {
                 }
             }
             
+            // Lưu email đã validate để dùng cho OrderCompletedEvent
+            validatedCustomerEmail = customerEmail.trim();
+            
             ReservationGroupConvertRequest convertRequest = new ReservationGroupConvertRequest(
                     order.getId(),
                     order.getCustomerUserId(),
-                    customerEmail.trim(),
+                    validatedCustomerEmail,
                     order.getCustomerName() != null ? order.getCustomerName() : "Customer",
                     order.getCustomerPhone()
             );
@@ -308,13 +312,14 @@ public class OrderServiceImpl implements OrderService {
                 )
                 .collect(Collectors.toList());
 
+        // Sử dụng email đã validate cho OrderCompletedEvent để đảm bảo email hợp lệ khi gửi
         OrderCompletedEvent completedEvent = OrderCompletedEvent.builder()
                 .orderId(order.getId())
                 .eventId(order.getEventId())
                 .orderNumber(order.getOrderNumber())
                 .customerId(order.getCustomerUserId())
                 .customerName(order.getCustomerName())
-                .customerEmail(order.getCustomerEmail())
+                .customerEmail(validatedCustomerEmail != null ? validatedCustomerEmail : order.getCustomerEmail())
                 .customerPhone(order.getCustomerPhone())
                 .eventTitle(order.getEventTitle())
                 .eventDate(order.getEventDate().atZone(VIETNAM_ZONE).toInstant())
@@ -323,8 +328,10 @@ public class OrderServiceImpl implements OrderService {
                 .items(itemDetails)
                 .build();
 
+        log.info("Preparing to publish OrderCompletedEvent for order: {}, email: {}", 
+                order.getId(), validatedCustomerEmail != null ? validatedCustomerEmail : order.getCustomerEmail());
         publishEventAfterCommit(ORDER_COMPLETED_ROUTING_KEY, completedEvent);
-        log.info("Hoàn thành đơn hàng: {}", order.getId());
+        log.info("Hoàn thành đơn hàng: {} - OrderCompletedEvent đã được đăng ký để publish sau khi commit", order.getId());
     }
 
     @Override
@@ -444,11 +451,13 @@ public class OrderServiceImpl implements OrderService {
             @Override
             public void afterCommit() {
                 try {
-                    log.info("Transaction commited. Publishing event [{}]: {}", routingKey, event);
+                    log.info("Transaction commited. Publishing event [{}] to exchange [{}]: {}", 
+                            routingKey, ORDER_EXCHANGE, event);
                     rabbitTemplate.convertAndSend(ORDER_EXCHANGE, routingKey, event);
+                    log.info("✅ Successfully published event [{}] to exchange [{}]", routingKey, ORDER_EXCHANGE);
                 } catch (Exception e) {
-                    log.error("LỖI NGHIÊM TRỌNG: Không thể gửi sự kiện {} sau khi commit: {}",
-                            routingKey, e.getMessage());
+                    log.error("❌ LỖI NGHIÊM TRỌNG: Không thể gửi sự kiện {} sau khi commit: {}",
+                            routingKey, e.getMessage(), e);
                 }
             }
         });
