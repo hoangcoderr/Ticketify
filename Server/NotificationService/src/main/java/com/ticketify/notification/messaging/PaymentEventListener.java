@@ -35,7 +35,15 @@ public class PaymentEventListener {
 
     /**
      * Lắng nghe sự kiện OrderCompletedEvent (từ OrderService sau khi thanh toán thành công)
-     * Gửi email vé điện tử cho khách hàng
+     * Gửi email vé điện tử cho khách hàng với QR code từ DATABASE
+     * 
+     * FLOW:
+     * 1. Nhận OrderCompletedEvent từ OrderService
+     * 2. Đợi 60 giây (1 phút) để tickets và QR codes được tạo xong
+     * 3. Lấy danh sách tickets từ TicketService
+     * 4. Lấy QR code image (base64 data URI) từ DATABASE cho từng ticket
+     * 5. Tạo HTML email với QR codes từ database
+     * 6. Gửi email cho khách hàng
      */
     @RabbitListener(queues = RabbitMQConfig.ORDER_COMPLETED_QUEUE)
     public void handleOrderCompleted(OrderCompletedEvent event) {
@@ -115,20 +123,21 @@ public class PaymentEventListener {
 
             // Lấy danh sách tickets từ TicketService
             // Đợi cho đến khi tickets được tạo xong - KHÔNG gửi email nếu không có tickets
-            log.info("⏳ Waiting for tickets to be created for order: {}", event.getOrderId());
+            log.info("⏳ Waiting for tickets and QR codes to be created for order: {}", event.getOrderId());
             
-            // Đợi 3 giây đầu tiên để tickets có thời gian được tạo và commit
+            // Đợi 60 giây (1 phút) đầu tiên để tickets và QR codes có thời gian được tạo và commit
+            // Vì việc chuyển vé và tạo mã QR sau khi thanh toán có thể mất thời gian
             try {
-                Thread.sleep(3000);
-                log.info("Waited 3 seconds before first attempt to get tickets");
+                Thread.sleep(60000); // 60 seconds = 1 minute
+                log.info("Waited 60 seconds (1 minute) before first attempt to get tickets");
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 log.warn("Interrupted while waiting before getting tickets");
             }
             
             // Retry nhiều lần với thời gian đợi dài hơn
-            // Tổng thời gian tối đa: 3s + (10 × 3s) = 33 giây
-            List<TicketResponse> tickets = getTicketsWithRetry(event.getOrderId(), 10, 3000);
+            // Tổng thời gian tối đa: 60s + (5 × 5s) = 85 giây
+            List<TicketResponse> tickets = getTicketsWithRetry(event.getOrderId(), 5, 5000);
             
             if (tickets == null || tickets.isEmpty()) {
                 log.error("❌ Cannot retrieve tickets for order: {} after all retries. Email will NOT be sent.", event.getOrderNumber());
@@ -156,8 +165,8 @@ public class PaymentEventListener {
                 // Chúng ta sẽ dùng ticketTypeName từ order items
             }
             
-            // Tạo danh sách tickets với QR codes từ TicketService
-            // Mỗi ticket phải có QR code riêng
+            // Tạo danh sách tickets với QR codes từ TicketService DATABASE
+            // Mỗi ticket phải có QR code riêng được lấy từ database (TicketQrCodeEntity)
             List<Map<String, Object>> ticketList = new ArrayList<>();
             int ticketIndex = 0;
             for (TicketResponse ticket : tickets) {
@@ -166,28 +175,26 @@ public class PaymentEventListener {
                 ticketInfo.put("ticketId", ticketId);
                 ticketInfo.put("ticketNumber", ticketId.substring(0, 8).toUpperCase());
                 
-                // Lấy QR code image từ TicketService cho TỪNG ticket riêng biệt
-                // qrCodeUrl trong TicketResponse là base64 JSON payload, không phải image URL
-                // Cần gọi API để lấy QR code image (base64 data URI) cho mỗi ticket
-                log.info("🔍 Getting QR code image for ticket {} ({}/{})", ticketId, ticketIndex + 1, tickets.size());
-                String qrCodeImage = ticketServiceClient.getTicketQrCodeImage(ticketId);
+                // Lấy QR code image từ TicketService DATABASE cho TỪNG ticket riêng biệt
+                // API: GET /api/tickets/{ticketId}/qr-code?withImage=true
+                // Response: TicketInfoResponse { qrImageBase64: "data:image/png;base64,..." }
+                log.info("🔍 Getting QR code image from DATABASE for ticket {} ({}/{})", ticketId, ticketIndex + 1, tickets.size());
+                String qrCodeImageBase64 = ticketServiceClient.getTicketQrCodeImage(ticketId);
                 
-                // Gmail không hỗ trợ data URI trong email HTML, nên cần dùng HTTP URL
-                // Tạo URL để lấy QR code image từ TicketService endpoint
-                // Format: /api/tickets/{ticketId}/qr-code?withImage=true
-                // Hoặc dùng external QR code generator với ticket ID
                 String finalQrCodeUrl;
                 
-                // Option 1: Dùng external QR code generator với ticket ID (đơn giản nhất)
-                // QR code sẽ chứa ticket ID, có thể scan và verify
-                finalQrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + 
-                        java.net.URLEncoder.encode(ticketId, java.nio.charset.StandardCharsets.UTF_8);
-                
-                log.info("✅ Using HTTP URL for QR code image for ticket: {} (Gmail compatible)", ticketId);
-                
-                // Note: Nếu muốn dùng QR code từ TicketService, cần tạo endpoint serve image
-                // Ví dụ: GET /api/tickets/{ticketId}/qr-code-image
-                // Nhưng hiện tại dùng external service đơn giản hơn
+                if (qrCodeImageBase64 != null && !qrCodeImageBase64.isEmpty() && qrCodeImageBase64.startsWith("data:image/")) {
+                    // Sử dụng QR code image từ database (base64 data URI)
+                    // Format: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...
+                    finalQrCodeUrl = qrCodeImageBase64;
+                    log.info("✅ Using QR code image from DATABASE for ticket: {} (base64 data URI, length: {})", 
+                            ticketId, qrCodeImageBase64.length());
+                } else {
+                    // Fallback: Nếu không lấy được QR code từ database, dùng external service
+                    log.warn("⚠️ Could not get QR code from DATABASE for ticket: {}, using fallback external service", ticketId);
+                    finalQrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + 
+                            java.net.URLEncoder.encode(ticketId, java.nio.charset.StandardCharsets.UTF_8);
+                }
                 
                 ticketInfo.put("qrCodeUrl", finalQrCodeUrl);
                 
@@ -216,12 +223,10 @@ public class PaymentEventListener {
                     ticketInfo.put("ticketTypeName", ticketTypeName);
                 }
                 
-                log.info("📝 Added ticket {} to list: ID={}, QR length={}, QR starts with: {}, Type={}", 
-                        ticketIndex + 1, ticketId, 
+                log.info("📝 Added ticket {} to list: ID={}, QR source={}, QR length={}, Type={}", 
+                        ticketIndex + 1, ticketId,
+                        finalQrCodeUrl != null && finalQrCodeUrl.startsWith("data:image/") ? "DATABASE" : "EXTERNAL",
                         finalQrCodeUrl != null ? finalQrCodeUrl.length() : 0,
-                        finalQrCodeUrl != null && finalQrCodeUrl.length() > 50 
-                            ? finalQrCodeUrl.substring(0, 50) + "..." 
-                            : finalQrCodeUrl,
                         ticketTypeName);
                 ticketList.add(ticketInfo);
                 ticketIndex++;
@@ -231,12 +236,12 @@ public class PaymentEventListener {
             variables.put("tickets", ticketList);
             variables.put("ticketCount", String.valueOf(tickets.size()));
             
-            // Tạo HTML cho danh sách tickets từ ticketList (đã có QR code image đúng)
-            // KHÔNG dùng generateTicketsHtml(tickets) vì nó sẽ lấy qrCodeUrl từ TicketResponse (base64 JSON payload)
+            // Tạo HTML cho danh sách tickets từ ticketList
+            // ticketList đã chứa QR code image từ DATABASE (base64 data URI)
             String ticketsHtml = generateTicketsHtmlFromList(ticketList);
             variables.put("ticketsHtml", ticketsHtml);
             
-            log.info("✅ Added {} tickets to email variables. HTML length: {} characters", 
+            log.info("✅ Added {} tickets to email variables. HTML length: {} characters. QR codes from DATABASE.", 
                     tickets.size(), ticketsHtml != null ? ticketsHtml.length() : 0);
             
             // Log sample HTML để debug
@@ -273,6 +278,8 @@ public class PaymentEventListener {
     /**
      * Lắng nghe sự kiện RefundCompletedEvent (từ PaymentService sau khi nhận webhook từ SePay)
      * Gửi email xác nhận hoàn tiền thành công cho khách hàng
+     * 
+     * NOTE: Refund email không cần QR code vì vé đã bị hủy
      */
     @RabbitListener(queues = RabbitMQConfig.REFUND_COMPLETED_QUEUE)
     public void handleRefundCompleted(RefundCompletedEvent event) {
@@ -337,8 +344,10 @@ public class PaymentEventListener {
     
     /**
      * Lấy danh sách tickets với retry mechanism
-     * Vì tickets có thể chưa được tạo xong ngay sau khi OrderCompletedEvent được publish
+     * Vì tickets và QR codes có thể chưa được tạo xong ngay sau khi OrderCompletedEvent được publish
      * Đợi cho đến khi lấy được tickets hoặc hết số lần retry
+     * 
+     * NOTE: Đã có delay 60 giây (1 phút) trước khi gọi method này
      */
     private List<TicketResponse> getTicketsWithRetry(String orderId, int maxRetries, long delayMs) {
         for (int i = 0; i < maxRetries; i++) {
@@ -349,7 +358,7 @@ public class PaymentEventListener {
                     Thread.sleep(delayMs);
                     log.info("🔄 Retrying to get tickets for order: {} (attempt {}/{})", orderId, i + 1, maxRetries);
                 } else {
-                    log.info("🔍 First attempt to get tickets for order: {}", orderId);
+                    log.info("🔍 First attempt to get tickets for order: {} (after 60s initial delay)", orderId);
                 }
                 
                 List<TicketResponse> tickets = ticketServiceClient.getTicketsByOrder(orderId);
@@ -384,13 +393,20 @@ public class PaymentEventListener {
         }
         
         log.error("❌ Could not retrieve tickets for order: {} after {} attempts (total wait time: ~{}s)", 
-                orderId, maxRetries, (maxRetries * delayMs) / 1000);
+                orderId, maxRetries, 60 + (maxRetries * delayMs) / 1000);
         return null;
     }
     
     /**
      * Tạo HTML cho danh sách tickets để hiển thị trong email
+     * 
+     * NOTE: Method này không được sử dụng nữa vì QR code trong TicketResponse.qrCodeUrl
+     * là base64 JSON payload, không phải image. Thay vào đó, sử dụng generateTicketsHtmlFromList
+     * với QR code image được lấy từ TicketService API (getTicketQrCodeImage)
+     * 
+     * @deprecated Use generateTicketsHtmlFromList with QR codes from database instead
      */
+    @Deprecated
     private String generateTicketsHtml(List<TicketResponse> tickets) {
         if (tickets == null || tickets.isEmpty()) {
             return "";
@@ -414,6 +430,8 @@ public class PaymentEventListener {
     
     /**
      * Tạo HTML cho danh sách tickets từ List<Map>
+     * QR code images được lấy từ database (TicketQrCodeEntity) thông qua TicketService API
+     * Format: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...
      */
     private String generateTicketsHtmlFromList(List<Map<String, Object>> ticketList) {
         if (ticketList == null || ticketList.isEmpty()) {
@@ -444,8 +462,10 @@ public class PaymentEventListener {
             
             String ticketTypeName = (String) ticket.getOrDefault("ticketTypeName", "");
             
-            log.debug("Generating HTML for ticket {}: ID={}, QR starts with: {}", 
-                    i + 1, ticketId, qrCodeUrl != null && qrCodeUrl.length() > 50 ? qrCodeUrl.substring(0, 50) : qrCodeUrl);
+            log.debug("Generating HTML for ticket {}: ID={}, QR source={}, QR length={}", 
+                    i + 1, ticketId, 
+                    qrCodeUrl.startsWith("data:image/") ? "DATABASE" : "EXTERNAL",
+                    qrCodeUrl.length());
             
             html.append("<div style=\"border: 2px solid #11998e; border-radius: 8px; padding: 20px; margin: 15px 0; background-color: #f8fff8;\">");
             html.append("<h3 style=\"margin: 0 0 15px 0; color: #11998e; font-size: 18px;\">Vé #").append(i + 1);
@@ -454,8 +474,8 @@ public class PaymentEventListener {
             }
             html.append("</h3>");
             html.append("<div style=\"text-align: center; margin: 20px 0;\">");
+            
             // Escape HTML trong qrCodeUrl để tránh lỗi
-            // Gmail yêu cầu URL phải được encode đúng cách
             String escapedQrCodeUrl = qrCodeUrl
                     .replace("&", "&amp;")
                     .replace("\"", "&quot;")
@@ -463,10 +483,11 @@ public class PaymentEventListener {
                     .replace("<", "&lt;")
                     .replace(">", "&gt;");
             
-            // Đảm bảo URL là HTTP URL (không phải data URI) để Gmail hiển thị được
-            if (!qrCodeUrl.startsWith("http://") && !qrCodeUrl.startsWith("https://")) {
-                log.warn("⚠️ QR code URL for ticket {} is not HTTP URL, might not display in Gmail: {}", 
-                        ticketId, qrCodeUrl.length() > 50 ? qrCodeUrl.substring(0, 50) + "..." : qrCodeUrl);
+            // Log để debug - data URI từ database sẽ rất dài (hàng nghìn ký tự)
+            if (qrCodeUrl.startsWith("data:image/")) {
+                log.debug("✅ Using QR code from DATABASE for ticket {} (base64 data URI)", ticketId);
+            } else if (qrCodeUrl.startsWith("http")) {
+                log.debug("⚠️ Using fallback external QR code for ticket {}", ticketId);
             }
             
             html.append("<img src=\"").append(escapedQrCodeUrl).append("\" alt=\"QR Code Vé ").append(i + 1)
