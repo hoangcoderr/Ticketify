@@ -3,6 +3,7 @@ package spring.ticketservice.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import spring.ticketservice.dto.request.ReservationGroupCancelRequest;
@@ -19,6 +20,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/reservations")
 @RequiredArgsConstructor
+@Slf4j
 public class ReservationGroupController {
 
     private final ReservationGroupService reservationGroupService;
@@ -42,7 +44,10 @@ public class ReservationGroupController {
     @PostMapping("/{groupId}/cancel")
     public ResponseEntity<BaseResponse<Void>> cancel(
             @PathVariable String groupId,
-            @Valid @RequestBody(required = false) ReservationGroupCancelRequest request) {
+            @Valid @RequestBody(required = false) ReservationGroupCancelRequest request,
+            @RequestHeader(value = "X-Internal-API-Key", required = false) String apiKey) {
+        log.info("🔑 Cancel reservation request: groupId={}, hasApiKey={}, reason={}", 
+                groupId, apiKey != null, request != null ? request.getReason() : "none");
         reservationGroupService.cancelReservationGroup(groupId, request);
         return ResponseFactory.ok(null);
     }

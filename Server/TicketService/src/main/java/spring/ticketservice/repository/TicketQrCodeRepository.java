@@ -18,6 +18,5 @@ public interface TicketQrCodeRepository extends JpaRepository<TicketQrCodeEntity
     @Query("UPDATE TicketQrCodeEntity q SET q.isActive = false WHERE q.ticket.id = :ticketId")
     void deactivateByTicketId(@Param("ticketId") String ticketId);
 
-    @Query("SELECT q FROM TicketQrCodeEntity q WHERE q.qrCodeData = :qrCodeData AND q.isActive = true")
-    Optional<TicketQrCodeEntity> findActiveByQrCodeData(@Param("qrCodeData") String qrCodeData);
+
 }

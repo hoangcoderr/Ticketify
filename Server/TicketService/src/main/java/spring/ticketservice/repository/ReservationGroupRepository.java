@@ -15,7 +15,8 @@ import java.util.Optional;
 @Repository
 public interface ReservationGroupRepository extends JpaRepository<ReservationGroupEntity, String> {
 
-    List<ReservationGroupEntity> findByUserIdAndStatus(String userId, ReservationGroupStatus status);
+
+    List<ReservationGroupEntity> findByStatus(ReservationGroupStatus status);
 
     @Query("SELECT g FROM ReservationGroupEntity g WHERE g.userId = :userId " +
             "AND g.status = 'ACTIVE' AND g.expiresAt > :now")

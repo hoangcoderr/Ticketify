@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { getCurrentUser } from "../../services/authService";
-import { User, Settings, Ticket } from "lucide-react";
+import { User, Ticket } from "lucide-react";
 
 function AccountSidebar({ tickets = [] }) {
   const navigate = useNavigate();
@@ -22,18 +22,12 @@ function AccountSidebar({ tickets = [] }) {
       icon: Ticket,
       label: "Vé của tôi",
     },
-    {
-      id: "settings",
-      path: "#",
-      icon: Settings,
-      label: "Cài đặt",
-    },
   ];
 
   const isActive = (path) => location.pathname === path;
 
   const stats = {
-    confirmed: tickets.filter((t) => t.status === "confirmed").length,
+    sold: tickets.filter((t) => t.status === "sold").length,
     total: tickets.length,
   };
 
@@ -97,9 +91,9 @@ function AccountSidebar({ tickets = [] }) {
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-gradient-to-br from-green-500/10 to-green-600/5 rounded-xl p-3 border border-green-500/20">
                 <p className="text-2xl font-bold text-green-400">
-                  {stats.confirmed}
+                  {stats.sold}
                 </p>
-                <p className="text-xs text-gray-400 mt-1">Đã xác nhận</p>
+                <p className="text-xs text-gray-400 mt-1">Đã bán</p>
               </div>
               <div className="bg-gradient-to-br from-green-600/10 to-emerald-600/5 rounded-xl p-3 border border-green-500/20">
                 <p className="text-2xl font-bold text-green-400">

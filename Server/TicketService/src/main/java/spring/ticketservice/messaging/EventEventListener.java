@@ -21,14 +21,12 @@ public class EventEventListener {
                 event.getEventId(), event.getReason());
 
         try {
-            // Bạn cần tạo phương thức này trong TicketService
-            // để xử lý logic tìm và hoàn vé
             ticketService.processRefundForCancelledEvent(event.getEventId());
 
         } catch (Exception e) {
             log.error("Lỗi khi xử lý hoàn vé cho sự kiện bị hủy {}: {}",
                     event.getEventId(), e.getMessage());
-            throw new RuntimeException("Failed to process event cancellation refund", e); // Báo RabbitMQ
+            throw new RuntimeException("Failed to process event cancellation refund", e);
         }
     }
 }

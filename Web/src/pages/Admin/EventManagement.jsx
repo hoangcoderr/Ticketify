@@ -458,9 +458,6 @@ const EventManagement = () => {
                   Sự kiện
                 </th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Tổ chức
-                </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
                   Danh mục
                 </th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -510,9 +507,6 @@ const EventManagement = () => {
                           </p>
                         </div>
                       </div>
-                    </td>
-                    <td className="px-4 py-4 text-sm text-gray-300">
-                      {getOrganizerName(event)}
                     </td>
                     <td className="px-4 py-4 text-sm text-gray-300">
                       {categoryLabel}
@@ -585,9 +579,6 @@ const EventManagement = () => {
                   Sự kiện
                 </th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Tổ chức
-                </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
                   Lịch gần nhất
                 </th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -650,9 +641,6 @@ const EventManagement = () => {
                           </p>
                         </div>
                       </div>
-                    </td>
-                    <td className="px-4 py-4 text-sm text-gray-300">
-                      {getOrganizerName(event)}
                     </td>
                     <td className="px-4 py-4 text-sm text-gray-300">
                       {scheduleLabel}

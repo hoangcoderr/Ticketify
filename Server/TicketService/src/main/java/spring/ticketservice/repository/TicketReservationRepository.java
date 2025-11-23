@@ -20,19 +20,8 @@ public interface TicketReservationRepository extends JpaRepository<TicketReserva
     List<TicketReservationEntity> findByGroupIdAndStatus(String groupId, ReservationStatus status);
 
     @Query("SELECT r FROM TicketReservationEntity r WHERE r.group.id = :groupId " +
-            "AND r.status = 'ACTIVE' AND r.expiresAt > :now")
+            "AND r.status = 'ACTIVE' AND r.expiresAt <= :now")
     List<TicketReservationEntity> findActiveItems(@Param("groupId") String groupId,
                                                   @Param("now") LocalDateTime now);
 
-    @Query("SELECT r FROM TicketReservationEntity r WHERE r.ticketTypeId = :ticketTypeId " +
-            "AND r.status = 'ACTIVE' AND r.expiresAt > :now")
-    List<TicketReservationEntity> findActiveByTicketType(@Param("ticketTypeId") String ticketTypeId,
-                                                         @Param("now") LocalDateTime now);
-
-    Optional<TicketReservationEntity> findByIdAndStatus(String id, ReservationStatus status);
-
-    @Modifying
-    @Query("UPDATE TicketReservationEntity r SET r.status = :status WHERE r.id = :reservationId")
-    int updateStatus(@Param("reservationId") String reservationId,
-                     @Param("status") ReservationStatus status);
 }

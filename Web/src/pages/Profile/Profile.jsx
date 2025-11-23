@@ -207,10 +207,33 @@ function Profile() {
               <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Avatar Section */}
                 <div className="flex flex-col items-center pb-6 border-b border-white/10">
-                  <div className="w-32 h-32 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 flex items-center justify-center text-white text-5xl font-bold shadow-lg">
-                    {currentUser?.fullName?.charAt(0).toUpperCase() || 
-                     currentUser?.email?.charAt(0).toUpperCase() || 
-                     "U"}
+                  <div className="w-32 h-32 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 flex items-center justify-center text-white shadow-lg overflow-hidden relative">
+                    {currentUser?.profilePicture ? (
+                      <img 
+                        src={currentUser.profilePicture} 
+                        alt="Avatar" 
+                        className="w-full h-full object-cover absolute inset-0"
+                        onError={(e) => {
+                          e.target.style.display = 'none';
+                        }}
+                      />
+                    ) : null}
+                    <svg 
+                      xmlns="http://www.w3.org/2000/svg" 
+                      width="80" 
+                      height="80" 
+                      viewBox="0 0 24 24" 
+                      fill="none" 
+                      stroke="currentColor" 
+                      strokeWidth="2" 
+                      strokeLinecap="round" 
+                      strokeLinejoin="round"
+                      style={{ display: currentUser?.profilePicture ? 'none' : 'block' }}
+                    >
+                      <path d="M18 20a6 6 0 0 0-12 0"></path>
+                      <circle cx="12" cy="10" r="4"></circle>
+                      <circle cx="12" cy="12" r="10"></circle>
+                    </svg>
                   </div>
                   <p className="text-sm text-gray-300 mt-4">
                     {currentUser?.fullName || currentUser?.email || ""}

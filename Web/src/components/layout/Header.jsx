@@ -47,6 +47,7 @@ function Header() {
   const [currentUser, setCurrentUser] = useState(null);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
+  const location = window.location;
 
   // Check authentication status on mount
   useEffect(() => {
@@ -127,20 +128,25 @@ function Header() {
             </Link>
 
             <div className="items-center hidden gap-6 lg:flex">
-              {primaryNavLinks.map((link, index) => (
-                <Link
-                  key={link.label}
-                  to={link.to}
-                  className={`flex items-center gap-2 text-sm font-medium transition-colors ${
-                    index === 0
-                      ? "text-white"
-                      : "text-gray-400 hover:text-white"
-                  }`}
-                >
-                  {link.icon}
-                  <span>{link.label}</span>
-                </Link>
-              ))}
+              {primaryNavLinks.map((link) => {
+                const isActive = location.pathname === link.to || 
+                  (link.to.includes('/search?category=') && location.pathname === '/search' && location.search.includes(link.to.split('?')[1]));
+                
+                return (
+                  <Link
+                    key={link.label}
+                    to={link.to}
+                    className={`flex items-center gap-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? "text-white"
+                        : "text-gray-400 hover:text-white"
+                    }`}
+                  >
+                    {link.icon}
+                    <span>{link.label}</span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
 
@@ -175,9 +181,20 @@ function Header() {
             <div className="relative" ref={dropdownRef}>
               <button
                 onClick={toggleDropdown}
-                className="flex items-center justify-center w-10 h-10 text-white transition-colors rounded-full bg-white/10 hover:bg-white/20"
+                className="flex items-center justify-center w-10 h-10 text-white transition-colors rounded-full bg-white/10 hover:bg-white/20 overflow-hidden"
               >
-                <CircleUserRound />
+                {currentUser?.profilePicture ? (
+                  <img 
+                    src={currentUser.profilePicture} 
+                    alt="Avatar" 
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                      e.target.nextSibling.style.display = 'block';
+                    }}
+                  />
+                ) : null}
+                <CircleUserRound style={{ display: currentUser?.profilePicture ? 'none' : 'block' }} />
               </button>
 
               {isDropdownOpen && (

@@ -117,7 +117,7 @@ CREATE TABLE `email_notifications`  (
   `user_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT 'Reference to user_service.users',
   `order_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT 'Reference to order_service.orders',
   `event_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT 'Reference to event_service.events',
-  `payment_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT 'Reference to payment_service.payments',
+  `payment_id` varchar(255) CHARACTER SET utf8mb4 COLLATE ut    f8mb4_general_ci NULL DEFAULT NULL COMMENT 'Reference to payment_service.payments',
   `email_subject` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `email_html_body` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `email_text_body` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL,

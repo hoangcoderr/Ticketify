@@ -58,13 +58,6 @@ const AdminSidebar = ({ mode = "admin" }) => {
         ) : (
           <>
         <Link
-          to="/admin"
-          className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-gray-400 transition-colors hover:bg-white/5 hover:text-white rounded-lg"
-        >
-          <LayoutDashboard className="w-5 h-5" />
-          Dashboard
-        </Link>
-        <Link
           to="/admin/events"
           className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-gray-400 transition-colors hover:bg-white/5 hover:text-white rounded-lg"
         >

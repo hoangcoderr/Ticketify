@@ -205,15 +205,32 @@ public class ReservationGroupServiceImpl implements ReservationGroupService {
                 ticketReservationRepository.findByGroupIdAndStatus(groupId, ReservationStatus.ACTIVE);
 
         for (TicketReservationEntity reservation : activeReservations) {
-            int affected = ticketTypeRepository.releaseReservedTickets(reservation.getTicketTypeId(), reservation.getQuantity());
-            if (affected > 0) {
-                log.debug("Đã trả lại {} vé loại {} khi hủy Reservation {}", 
-                        reservation.getQuantity(), reservation.getTicketTypeId(), reservation.getId());
-            } else {
-                log.warn("Không thể trả lại vé khi hủy Reservation {} - reservedQuantity không đủ", 
-                        reservation.getId());
+            try {
+                // Log trạng thái trước khi cancel
+                var ticketTypeBefore = ticketTypeRepository.findById(reservation.getTicketTypeId());
+                if (ticketTypeBefore.isPresent()) {
+                    var tt = ticketTypeBefore.get();
+                    log.debug("BEFORE cancel Reservation {}: TicketType {} - reserved={}, available={}", 
+                            reservation.getId(), reservation.getTicketTypeId(),
+                            tt.getReservedQuantity(), tt.getAvailableQuantity());
+                }
+                
+                int affected = ticketTypeRepository.releaseReservedTickets(
+                        reservation.getTicketTypeId(), reservation.getQuantity());
+                
+                if (affected > 0) {
+                    log.info("✅ Đã trả lại {} vé loại {} khi hủy Reservation {}", 
+                            reservation.getQuantity(), reservation.getTicketTypeId(), reservation.getId());
+                } else {
+                    log.warn("⚠️ Không update row nào khi hủy Reservation {} - TicketType có thể không tồn tại", 
+                            reservation.getId());
+                }
+                reservation.setStatus(ReservationStatus.CANCELLED);
+            } catch (Exception e) {
+                log.error("❌ Lỗi khi trả vé cho Reservation {}: {}", 
+                        reservation.getId(), e.getMessage(), e);
+                reservation.setStatus(ReservationStatus.CANCELLED);
             }
-            reservation.setStatus(ReservationStatus.CANCELLED);
         }
 
         ticketReservationRepository.saveAll(activeReservations);
@@ -292,10 +309,24 @@ public class ReservationGroupServiceImpl implements ReservationGroupService {
     @Transactional
         public int expireReservations() {
         LocalDateTime now = LocalDateTime.now();
+        log.info("Checking for expired reservations at: {}", now);
+        
+        // Debug: Kiểm tra tất cả ACTIVE reservations
+        List<ReservationGroupEntity> allActive = reservationGroupRepository.findByStatus(ReservationGroupStatus.ACTIVE);
+        log.info("Total ACTIVE reservations: {}", allActive.size());
+        if (!allActive.isEmpty()) {
+            for (ReservationGroupEntity g : allActive) {
+                log.info("  - Reservation {} expires at: {} (now={}, expired={})", 
+                        g.getId(), g.getExpiresAt(), now, g.getExpiresAt().isBefore(now) || g.getExpiresAt().equals(now));
+            }
+        }
         
         // Tìm tất cả ReservationGroup ACTIVE đã hết hạn
         List<ReservationGroupEntity> expiredGroups = reservationGroupRepository.findGroupsToExpire(
                 ReservationGroupStatus.ACTIVE, now);
+        
+        log.info("Found {} expired reservations (status=ACTIVE, expiresAt <= {})",
+                expiredGroups.size(), now);
         
         if (expiredGroups.isEmpty()) {
             return 0;
@@ -310,28 +341,72 @@ public class ReservationGroupServiceImpl implements ReservationGroupService {
                 List<TicketReservationEntity> reservations =
                         ticketReservationRepository.findActiveItems(group.getId(), now);
                 
+                log.info("📦 ReservationGroup {} has {} ACTIVE items to release", 
+                        group.getId(), reservations.size());
+                
+                if (reservations.isEmpty()) {
+                    log.warn("⚠️ No ACTIVE items found for expired group {}. Checking all items...", 
+                            group.getId());
+                    List<TicketReservationEntity> allItems = ticketReservationRepository.findByGroupId(group.getId());
+                    log.info("  Total items in group: {}", allItems.size());
+                    for (TicketReservationEntity item : allItems) {
+                        log.info("    - Item {}: status={}, expiresAt={}", 
+                                item.getId(), item.getStatus(), item.getExpiresAt());
+                    }
+                }
+                
                 // Trả lại vé cho từng reservation item
                 for (TicketReservationEntity reservation : reservations) {
                     try {
+                        // Log trạng thái TRƯỚC khi release
+                        var ticketTypeBefore = ticketTypeRepository.findById(reservation.getTicketTypeId());
+                        if (ticketTypeBefore.isPresent()) {
+                            var tt = ticketTypeBefore.get();
+                            log.info("BEFORE release Reservation {}: TicketType {} - reserved={}, available={}, sold={}, total={}", 
+                                    reservation.getId(),
+                                    reservation.getTicketTypeId(),
+                                    tt.getReservedQuantity(),
+                                    tt.getAvailableQuantity(),
+                                    tt.getSoldQuantity(),
+                                    tt.getTotalQuantity());
+                        } else {
+                            log.error("TicketType {} không tồn tại khi release Reservation {}", 
+                                    reservation.getTicketTypeId(), reservation.getId());
+                        }
+                        
                         int affected = ticketTypeRepository.releaseReservedTickets(
                                 reservation.getTicketTypeId(), 
                                 reservation.getQuantity()
                         );
                         
+                        // Log trạng thái SAU khi release
+                        var ticketTypeAfter = ticketTypeRepository.findById(reservation.getTicketTypeId());
+                        if (ticketTypeAfter.isPresent()) {
+                            var tt = ticketTypeAfter.get();
+                            log.info("AFTER release Reservation {}: TicketType {} - reserved={}, available={}, sold={}, total={}, affected={}", 
+                                    reservation.getId(),
+                                    reservation.getTicketTypeId(),
+                                    tt.getReservedQuantity(),
+                                    tt.getAvailableQuantity(),
+                                    tt.getSoldQuantity(),
+                                    tt.getTotalQuantity(),
+                                    affected);
+                        }
+                        
                         if (affected > 0) {
-                            log.debug("Đã trả lại {} vé loại {} từ Reservation {}", 
+                            log.info("Đã trả lại {} vé loại {} từ Reservation {}",
                                     reservation.getQuantity(), 
                                     reservation.getTicketTypeId(), 
                                     reservation.getId());
                             reservation.setStatus(ReservationStatus.EXPIRED);
                         } else {
-                            log.warn("Không thể trả lại vé cho Reservation {} - reservedQuantity không đủ", 
+                            log.warn("Query không update row nào cho Reservation {} - TicketType có thể không tồn tại",
                                     reservation.getId());
                             reservation.setStatus(ReservationStatus.EXPIRED);
                         }
                     } catch (Exception e) {
-                        log.error("Lỗi khi trả vé cho Reservation {}: {}", 
-                                reservation.getId(), e.getMessage());
+                        log.error("Lỗi khi trả vé cho Reservation {}: {}",
+                                reservation.getId(), e.getMessage(), e);
                         reservation.setStatus(ReservationStatus.EXPIRED);
                     }
                 }

@@ -185,7 +185,7 @@ function AppContent() {
               path="/admin"
               element={
                 <ProtectedRoute requiredRole="admin">
-                  <AdminDashboard />
+                  <EventManagement />
                 </ProtectedRoute>
               }
             />

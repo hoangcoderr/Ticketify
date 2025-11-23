@@ -92,10 +92,10 @@ public class OrderEntity {
     @Column(name = "payment_method", length = 32)
     private PaymentMethod paymentMethod;
 
-    @Column(name = "expires_at")
+    @Column(name = "expires_at", columnDefinition = "TIMESTAMP(6)")
     private LocalDateTime expiresAt;
 
-    @Column(name = "paid_at")
+    @Column(name = "paid_at", columnDefinition = "TIMESTAMP(6)")
     private LocalDateTime paidAt;
 
     // Optimistic locking

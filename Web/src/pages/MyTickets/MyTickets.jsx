@@ -207,18 +207,19 @@ function MyTickets() {
 
   // Map backend TicketStatus to frontend status
   const mapTicketStatus = (status) => {
-    if (!status) return "pending";
+    if (!status) return "sold";
     const statusStr = String(status).toUpperCase();
     switch (statusStr) {
       case "SOLD":
-      case "ACTIVE":
-        return "confirmed";
+        return "sold";
+      case "USED":
+        return "used";
       case "CANCELLED":
-      case "REFUNDED":
         return "cancelled";
-      case "PENDING":
+      case "REFUNDED":
+        return "refunded";
       default:
-        return "pending";
+        return "sold";
     }
   };
 
@@ -242,9 +243,10 @@ function MyTickets() {
 
   const getStatusText = (status) => {
     const statusMap = {
-      confirmed: "Đã xác nhận",
-      pending: "Đang xử lý",
+      sold: "Đã bán",
+      used: "Đã sử dụng",
       cancelled: "Đã hủy",
+      refunded: "Đã hoàn tiền",
     };
     return statusMap[status] || status;
   };
@@ -394,26 +396,26 @@ function MyTickets() {
                   Tất cả ({tickets.length})
                 </button>
                 <button
-                  onClick={() => setActiveTab("confirmed")}
+                  onClick={() => setActiveTab("sold")}
                   className={`px-6 py-2.5 rounded-xl font-medium transition-all ${
-                    activeTab === "confirmed"
+                    activeTab === "sold"
                       ? "bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg shadow-green-500/30"
                       : "text-gray-400 hover:text-white hover:bg-white/5"
                   }`}
                 >
-                  Đã xác nhận (
-                  {tickets.filter((t) => t.status === "confirmed").length})
+                  Đã bán (
+                  {tickets.filter((t) => t.status === "sold").length})
                 </button>
                 <button
-                  onClick={() => setActiveTab("pending")}
+                  onClick={() => setActiveTab("used")}
                   className={`px-6 py-2.5 rounded-xl font-medium transition-all ${
-                    activeTab === "pending"
-                      ? "bg-gradient-to-r from-yellow-500 to-orange-500 text-white shadow-lg shadow-yellow-500/30"
+                    activeTab === "used"
+                      ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/30"
                       : "text-gray-400 hover:text-white hover:bg-white/5"
                   }`}
                 >
-                  Đang xử lý (
-                  {tickets.filter((t) => t.status === "pending").length})
+                  Đã sử dụng (
+                  {tickets.filter((t) => t.status === "used").length})
                 </button>
                 <button
                   onClick={() => setActiveTab("cancelled")}
@@ -425,6 +427,17 @@ function MyTickets() {
                 >
                   Đã hủy (
                   {tickets.filter((t) => t.status === "cancelled").length})
+                </button>
+                <button
+                  onClick={() => setActiveTab("refunded")}
+                  className={`px-6 py-2.5 rounded-xl font-medium transition-all ${
+                    activeTab === "refunded"
+                      ? "bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-500/30"
+                      : "text-gray-400 hover:text-white hover:bg-white/5"
+                  }`}
+                >
+                  Đã hoàn tiền (
+                  {tickets.filter((t) => t.status === "refunded").length})
                 </button>
               </div>
             </div>

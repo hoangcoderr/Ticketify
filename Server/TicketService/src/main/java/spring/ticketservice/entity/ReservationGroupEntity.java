@@ -41,7 +41,7 @@ public class ReservationGroupEntity {
     @Column(name = "reserved_at", nullable = false)
     private LocalDateTime reservedAt;
 
-    @Column(name = "expires_at", nullable = false)
+    @Column(name = "expires_at", nullable = false, columnDefinition = "TIMESTAMP(6)")
     private LocalDateTime expiresAt;
 
     @Column(name = "order_id")

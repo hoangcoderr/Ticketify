@@ -18,8 +18,6 @@ public interface TicketTypeRepository extends JpaRepository<TicketTypeEntity, St
 
     List<TicketTypeEntity> findBySessionId(String sessionId);
 
-    List<TicketTypeEntity> findByEventIdAndSessionId(String eventId, String sessionId);
-
     boolean existsByEventIdAndSessionIdAndTicketName(String eventId, String sessionId, String ticketName);
 
     @Query("SELECT tt FROM TicketTypeEntity tt " +
@@ -38,9 +36,13 @@ public interface TicketTypeRepository extends JpaRepository<TicketTypeEntity, St
     int reserveTickets(@Param("ticketTypeId") String ticketTypeId, @Param("quantity") Integer quantity);
 
     @Modifying
-    @Query("UPDATE TicketTypeEntity tt SET tt.availableQuantity = tt.availableQuantity + :quantity, " +
-            "tt.reservedQuantity = tt.reservedQuantity - :quantity " +
-            "WHERE tt.id = :ticketTypeId AND tt.reservedQuantity >= :quantity")
+    @Query("UPDATE TicketTypeEntity tt SET " +
+            "tt.availableQuantity = tt.availableQuantity + :quantity, " +
+            "tt.reservedQuantity = CASE " +
+            "  WHEN tt.reservedQuantity >= :quantity THEN tt.reservedQuantity - :quantity " +
+            "  ELSE 0 " +
+            "END " +
+            "WHERE tt.id = :ticketTypeId")
     int releaseReservedTickets(@Param("ticketTypeId") String ticketTypeId, @Param("quantity") Integer quantity);
 
     @Modifying

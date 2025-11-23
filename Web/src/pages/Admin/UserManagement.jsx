@@ -235,9 +235,34 @@ const UserManagement = () => {
                           <div
                             className={`flex items-center justify-center w-10 h-10 bg-gradient-to-br ${getAvatarColor(
                               user.email || user.userEmail || ""
-                            )} rounded-full text-white font-semibold text-sm`}
+                            )} rounded-full text-white font-semibold text-sm overflow-hidden relative`}
                           >
-                            {(user.fullName || user.email || user.userEmail || "U").charAt(0).toUpperCase()}
+                            {user.profilePicture ? (
+                              <img 
+                                src={user.profilePicture} 
+                                alt="Avatar" 
+                                className="w-full h-full object-cover absolute inset-0"
+                                onError={(e) => {
+                                  e.target.style.display = 'none';
+                                }}
+                              />
+                            ) : null}
+                            <svg 
+                              xmlns="http://www.w3.org/2000/svg" 
+                              width="24" 
+                              height="24" 
+                              viewBox="0 0 24 24" 
+                              fill="none" 
+                              stroke="currentColor" 
+                              strokeWidth="2" 
+                              strokeLinecap="round" 
+                              strokeLinejoin="round"
+                              style={{ display: user.profilePicture ? 'none' : 'block' }}
+                            >
+                              <path d="M18 20a6 6 0 0 0-12 0"></path>
+                              <circle cx="12" cy="10" r="4"></circle>
+                              <circle cx="12" cy="12" r="10"></circle>
+                            </svg>
                           </div>
                           <div>
                             <p className="text-sm font-medium text-white">
