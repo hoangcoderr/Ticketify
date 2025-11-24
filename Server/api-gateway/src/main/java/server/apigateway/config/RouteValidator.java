@@ -44,7 +44,6 @@ public class RouteValidator {
             "/api/events/**/cancel",
             "/api/events/**/postpone",
             "/api/events/**/complete",
-            "/api/ticket-types/**", // Quản lý TicketType
             "/api/payments/payouts/**/status" // Cập nhật trạng thái payout
     );
 
@@ -60,7 +59,8 @@ public class RouteValidator {
             "/api/users/updateUser/**", // Cập nhật profile
             "/api/tickets/users/**", // Xem vé của tôi
             "/api/payments/payouts/request",
-            "/api/payments/payouts/organizers/**"
+            "/api/payments/payouts/organizers/**",
+            "/api/ticket-types/**" // Quản lý ticket types
     );
 
     // --- KẾT THÚC ĐỊNH NGHĨA ---
