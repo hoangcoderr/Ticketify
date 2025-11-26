@@ -27,7 +27,8 @@ public class RouteValidator {
             "/api/events/locations/**", // Lấy tỉnh/thành
             "/api/events/categories", // Lấy danh mục
             "/api/events/*", // Cho phép xem chi tiết sự kiện (1 segment sau /events)
-            "/api/ticket-types/session/**", // LRes
+            "/api/ticket-types/session/**", // Lấy ticket types theo session
+            "/api/ticket-types/event/**", // Lấy ticket types theo event (public để xem giá vé)
             "/api/payments/sepay/webhook", // Webhook của SePay
             "/uploads/**" // Static files (images, etc.)
     );

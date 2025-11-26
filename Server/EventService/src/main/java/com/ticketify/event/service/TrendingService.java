@@ -1,6 +1,7 @@
 package com.ticketify.event.service;
 
 import com.ticketify.event.repository.EventViewLogRepository;
+import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

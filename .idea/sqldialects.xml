@@ -10,7 +10,6 @@
     <file url="file://$PROJECT_DIR$/Server/SQL/payment_service_database.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/Server/SQL/report_service_database.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/Server/SQL/ticket_service_database.sql" dialect="MySQL" />
-    <file url="file://$PROJECT_DIR$/Server/SQL/update_notification_templates_modern.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/Server/SQL/update_payment_success_template_with_tickets.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/Server/SQL/user_service_database.sql" dialect="MySQL" />
   </component>

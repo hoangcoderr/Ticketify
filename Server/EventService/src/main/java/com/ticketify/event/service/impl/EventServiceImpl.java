@@ -952,7 +952,7 @@ public class EventServiceImpl implements EventService {
 
         // 4. Mapping dữ liệu trả về
         List<EventResponse> events = eventPage.getContent().stream()
-                .map(this::buildEventResponse) // Đảm bảo hàm này tồn tại
+                .map(this::buildEventResponse) 
                 .collect(Collectors.toList());
 
         PaginationResponse pagination = new PaginationResponse(
@@ -1150,8 +1150,16 @@ public class EventServiceImpl implements EventService {
 
         List<String> trendingEventIds = trendingService.getCachedTrendingEventIds();
         if (trendingEventIds == null || trendingEventIds.isEmpty()) {
-            log.debug("Cache rỗng, trả về danh sách rỗng.");
-            return new EventsListResponse(new ArrayList<>(), null);
+            log.debug("Cache rỗng, fallback về sự kiện mới nhất");
+            // Fallback: Lấy 10 sự kiện PUBLISHED mới nhất theo createdAt
+            Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"));
+            Page<EventEntity> fallbackEvents = eventRepository.findByStatus(EventEntity.EventStatus.PUBLISHED, pageable);
+            
+            List<EventResponse> responses = fallbackEvents.getContent().stream()
+                    .map(this::buildEventResponse)
+                    .collect(Collectors.toList());
+            
+            return new EventsListResponse(responses, null);
         }
 
         List<EventEntity> events = eventRepository.findAllById(trendingEventIds);

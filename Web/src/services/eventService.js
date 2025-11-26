@@ -294,15 +294,20 @@ class EventService {
         params: { limit },
       });
 
+      console.log('[getTrendingEvents] Response:', response);
+
       if (response?.status === "100") {
         const events = extractEventsFromResponse(response) || [];
-        return events.length ? events.slice(0, limit) : SEARCH_EVENTS.slice(0, limit);
+        console.log('[getTrendingEvents] Extracted events:', events);
+        // Trả về dữ liệu từ backend, ngay cả khi là array rỗng
+        return events.slice(0, limit);
       }
 
       throw new Error(response?.description || "Không thể tải danh sách Trending!");
     } catch (error) {
       console.error('Error fetching trending events:', error);
-      return SEARCH_EVENTS.slice(0, limit);
+      // Chỉ fallback khi có lỗi thực sự, không phải khi backend trả về empty array
+      return [];
     }
   }
 

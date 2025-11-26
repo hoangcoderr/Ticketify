@@ -1,0 +1,304 @@
+version: '3.8'
+
+# ============================================
+# TICKETIFY - FULL DOCKER COMPOSE
+# Chạy toàn bộ hệ thống trong Docker
+# Sử dụng file .env cho cấu hình
+# ============================================
+
+services:
+  # ============================================
+  # INFRASTRUCTURE SERVICES
+  # ============================================
+  
+  # 1. MySQL Database
+  mysql-db:
+    image: mysql:8.0
+    container_name: mysql-db
+    ports:
+      - "3307:3306"
+    networks:
+      - ticketify-net
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_PASSWORD:-}
+      - MYSQL_ALLOW_EMPTY_PASSWORD=yes
+      - MYSQL_DATABASE=user_service
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./Server/SQL:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  # 2. RabbitMQ
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - ticketify-net
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================
+  # BACKEND SERVICES
+  # ============================================
+
+  # 3. Eureka Server
+  eureka-server:
+    build:
+      context: ./Server/eureka-server
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - ticketify-net
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "--quiet", "http://localhost:8761"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # 4. API Gateway
+  api-gateway:
+    build:
+      context: ./Server/api-gateway
+    container_name: api-gateway
+    ports:
+      - "8000:8000"
+    networks:
+      - ticketify-net
+    environment:
+      - SPRING_APPLICATION_NAME=api-gateway
+      - EUREKA_URL=http://eureka-server:8761/eureka/
+      - EUREKA_INSTANCE_HOSTNAME=api-gateway
+      - SERVER_PORT=8000
+      - JWT_SECRET=${JWT_SECRET}
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # 5. User Service
+  user-service:
+    build:
+      context: ./Server/UserService
+    container_name: user-service
+    ports:
+      - "8080:8080"
+    networks:
+      - ticketify-net
+    environment:
+      - USER_SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/user_service?useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - EUREKA_URL=http://eureka-server:8761/eureka/
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_DURATION=${JWT_DURATION:-3600}
+      - GATEWAY_BASE_URL=http://api-gateway:8000
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # 6. Event Service
+  event-service:
+    build:
+      context: ./Server/EventService
+    container_name: event-service
+    ports:
+      - "8081:8081"
+    networks:
+      - ticketify-net
+    environment:
+      - EVENT_SERVER_PORT=8081
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/event_service?useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - EUREKA_URL=http://eureka-server:8761/eureka/
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
+      - GATEWAY_BASE_URL=http://api-gateway:8000
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # 7. Ticket Service
+  ticket-service:
+    build:
+      context: ./Server/TicketService
+    container_name: ticket-service
+    ports:
+      - "8082:8082"
+    networks:
+      - ticketify-net
+    environment:
+      - TICKET_SERVER_PORT=8082
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/ticket_service?useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - EUREKA_URL=http://eureka-server:8761/eureka/
+      - TICKET_RESERVATION_DEFAULT_HOLD_MINUTES=${TICKET_RESERVATION_DEFAULT_HOLD_MINUTES:-15}
+      - TICKET_QR_TTL_MINUTES=${TICKET_QR_TTL_MINUTES:-15}
+      - TICKET_QR_IMAGE_SIZE=${TICKET_QR_IMAGE_SIZE:-320}
+      - GATEWAY_BASE_URL=http://api-gateway:8000
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # 8. Payment Service
+  payment-service:
+    build:
+      context: ./Server/PaymentService
+    container_name: payment-service
+    ports:
+      - "8083:8083"
+    networks:
+      - ticketify-net
+    environment:
+      - PAYMENT_SERVER_PORT=8083
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/payment_service?useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - EUREKA_URL=http://eureka-server:8761/eureka/
+      - SEPAY_API_KEY=${SEPAY_API_KEY}
+      - SEPAY_WEBHOOK_KEY=${SEPAY_WEBHOOK_KEY}
+      - BANK_ACCOUNT_TYPE=${BANK_ACCOUNT_TYPE:-VA}
+      - BANK_ACCOUNT_NUMBER=${BANK_ACCOUNT_NUMBER}
+      - BANK_VA_ACCOUNT_NUMBER=${BANK_VA_ACCOUNT_NUMBER}
+      - BANK_NAME=${BANK_NAME}
+      - BANK_ACCOUNT_HOLDER=${BANK_ACCOUNT_HOLDER}
+      - BANK_BIN_CODE=${BANK_BIN_CODE}
+      - GATEWAY_BASE_URL=http://api-gateway:8000
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # 9. Order Service
+  order-service:
+    build:
+      context: ./Server/OrderService
+    container_name: order-service
+    ports:
+      - "8084:8084"
+    networks:
+      - ticketify-net
+    environment:
+      - ORDER_SERVER_PORT=8084
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/order_service?useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - EUREKA_URL=http://eureka-server:8761/eureka/
+      - GATEWAY_BASE_URL=http://api-gateway:8000
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # 10. Notification Service
+  notification-service:
+    build:
+      context: ./Server/NotificationService
+    container_name: notification-service
+    ports:
+      - "8085:8085"
+    networks:
+      - ticketify-net
+    environment:
+      - NOTIFICATION_SERVER_PORT=8085
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-db:3306/notification_service?useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - EUREKA_URL=http://eureka-server:8761/eureka/
+      - SPRING_MAIL_HOST=${MAIL_HOST}
+      - SPRING_MAIL_PORT=${MAIL_PORT}
+      - SPRING_MAIL_USERNAME=${MAIL_USERNAME}
+      - SPRING_MAIL_PASSWORD=${MAIL_PASSWORD}
+      - GATEWAY_BASE_URL=http://api-gateway:8000
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ============================================
+  # FRONTEND SERVICE
+  # ============================================
+
+  # 11. Web Frontend
+  web-frontend:
+    build:
+      context: ./Web
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_BASE_URL=${VITE_API_BASE_URL}
+        - VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
+        - VITE_GOOGLE_REDIRECT_URI=${VITE_GOOGLE_REDIRECT_URI}
+    container_name: web-frontend
+    ports:
+      - "3000:80"
+    networks:
+      - ticketify-net
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+
+networks:
+  ticketify-net:
+    driver: bridge
