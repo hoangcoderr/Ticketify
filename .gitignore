@@ -1,0 +1,141 @@
+# ============================================
+# TICKETIFY - .gitignore
+# ============================================
+
+# ============================================
+# 🔐 SENSITIVE FILES - NEVER COMMIT
+# ============================================
+.env
+.env.*
+!.env.example
+*.env
+
+# API Keys & Secrets
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+secrets/
+keys/
+
+# ============================================
+# ☕ JAVA / MAVEN / SPRING BOOT
+# ============================================
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.properties
+
+# Spring Boot specific
+spring-shell.log
+
+# ============================================
+# 🌐 NODE.JS / NPM / VITE / REACT
+# ============================================
+node_modules/
+dist/
+dist-ssr/
+build/
+.vite/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+*.log
+
+# Cache
+.npm
+.eslintcache
+.stylelintcache
+.parcel-cache
+.cache/
+
+# ============================================
+# 🐳 DOCKER
+# ============================================
+# Docker override files (may contain local secrets)
+docker-compose.override.yml
+docker-compose.local.yml
+
+# ============================================
+# 💻 IDEs & EDITORS
+# ============================================
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# VS Code
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json.example
+
+# Eclipse
+.classpath
+.project
+.settings/
+.factorypath
+
+# NetBeans
+nbproject/private/
+nbbuild/
+nbdist/
+.nb-gradle/
+
+# ============================================
+# 🖥️ OPERATING SYSTEM
+# ============================================
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux
+*~
+.directory
+
+# ============================================
+# 📦 MISC
+# ============================================
+
+# Compiled Python files
+__pycache__/
+*.pyc
+
+# Backup files
+*.bak
+*.tmp
+*.swp
+*.swo
+
+# Test coverage
+coverage/
+*.lcov
+.nyc_output/
+htmlcov/
+
+# Dependency lock (keep package-lock.json but ignore yarn.lock if not using yarn)
+# yarn.lock
