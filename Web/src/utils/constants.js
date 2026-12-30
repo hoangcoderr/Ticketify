@@ -194,7 +194,7 @@ export const UI_CONSTANTS = {
 
 // Google OAuth Configuration
 export const GOOGLE_OAUTH_CONFIG = {
-  CLIENT_ID: import.meta.env.VITE_GOOGLE_CLIENT_ID || "170863518585-k1i3jogni4jh3m847c3a6mjdr64inomi.apps.googleusercontent.com",
+  CLIENT_ID: import.meta.env.VITE_GOOGLE_CLIENT_ID,
   REDIRECT_URI: import.meta.env.VITE_GOOGLE_REDIRECT_URI || "http://localhost:3000/auth/google/callback",
   SCOPE: "profile email",
   RESPONSE_TYPE: "code",

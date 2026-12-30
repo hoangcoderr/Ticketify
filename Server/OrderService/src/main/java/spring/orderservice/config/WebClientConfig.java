@@ -82,12 +82,6 @@ public class WebClientConfig {
                         if (userId == null || userId.isEmpty()) {
                             String apiKey = internalServiceConfig.getInternalApiKey();
                             headers.set(InternalServiceConfig.INTERNAL_API_KEY_HEADER, apiKey);
-                            // Log để debug (chỉ log prefix để bảo mật)
-                            String keyPrefix = apiKey != null && apiKey.length() > 10 
-                                    ? apiKey.substring(0, 10) + "..." 
-                                    : "null";
-                            org.slf4j.LoggerFactory.getLogger(WebClientConfig.class)
-                                    .debug("Adding Internal API Key for scheduled task: {}", keyPrefix);
                         }
                     })
                     .build();

@@ -1,10 +1,11 @@
 package server.paymentservice.config;
 
-import lombok.Data;
+import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
+import org.springframework.util.Assert;
+import org.springframework.util.StringUtils;
 
 /**
  * SePay Configuration Properties
@@ -17,11 +18,19 @@ import org.springframework.stereotype.Component;
  */
 @Getter
 @Setter
-@Component
 @ConfigurationProperties(prefix = "sepay")
 public class SePayProperties {
 
     private Webhook webhook = new Webhook();
+
+    @PostConstruct
+    void validateWebhookKey() {
+        String key = webhook.getApiKey();
+        // A missing environment variable can survive binding as a literal placeholder.
+        boolean configured = StringUtils.hasText(key) && !key.startsWith("${");
+        Assert.state(configured || (webhook.isAllowMissingApiKey() && !StringUtils.hasText(key)),
+                "Set SEPAY_WEBHOOK_KEY before starting PaymentService");
+    }
 
     @Getter
     @Setter

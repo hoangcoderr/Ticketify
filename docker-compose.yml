@@ -11,8 +11,8 @@ services:
     networks:
       - ticketify-net
     environment:
-      - RABBITMQ_DEFAULT_USER=guest
-      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USERNAME:?Set RABBITMQ_USERNAME}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
       interval: 5s
@@ -43,8 +43,7 @@ services:
     networks:
       - ticketify-net
     environment:
-      - MYSQL_ROOT_PASSWORD=${DB_PASSWORD:-} # Lấy từ .env (mặc định rỗng)
-      - MYSQL_ALLOW_EMPTY_PASSWORD=yes    # Cho phép password rỗng
+      - MYSQL_ROOT_PASSWORD=${DB_PASSWORD:?Set DB_PASSWORD}
       - MYSQL_DATABASE=user_service # Database mặc định (các DB khác sẽ được tạo từ SQL scripts)
     volumes:
       - mysql_data:/var/lib/mysql # Lưu data DB
@@ -73,7 +72,8 @@ services:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
       - EUREKA_INSTANCE_HOSTNAME=api-gateway # Hostname cho Eureka registration
       - SERVER_PORT=8000
-      # (Thêm cấu hình JWT validation cho Gateway ở đây nếu bạn chuyển Security lên Gateway)
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET}
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY:?Set INTERNAL_API_KEY}
     depends_on: # Gateway cần Eureka khởi động trước
       eureka-server:
         condition: service_healthy

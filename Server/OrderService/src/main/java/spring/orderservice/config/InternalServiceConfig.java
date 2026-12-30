@@ -3,6 +3,7 @@ package spring.orderservice.config;
 import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.Assert;
 
 /**
  * Cấu hình cho internal service authentication
@@ -16,9 +17,13 @@ public class InternalServiceConfig {
      * Internal API key dùng cho scheduled tasks và service-to-service calls
      * Nên được set trong environment variables hoặc application.properties
      */
-    @Value("${internal.api.key:INTERNAL_SERVICE_KEY_CHANGE_IN_PRODUCTION}")
-    private String internalApiKey;
-    
+    private final String internalApiKey;
+
+    public InternalServiceConfig(@Value("${internal.api.key}") String internalApiKey) {
+        Assert.hasText(internalApiKey, "INTERNAL_API_KEY must be set");
+        this.internalApiKey = internalApiKey;
+    }
+
     /**
      * Header name cho internal API key
      */

@@ -2,6 +2,7 @@ package server.apigateway.filter;
 
 import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
@@ -10,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
+import org.springframework.util.Assert;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 import server.apigateway.config.RouteValidator;
@@ -21,8 +23,12 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
 
     private final JwtUtils jwtUtils;
     private final RouteValidator routeValidator;
+    private final String internalApiKey;
 
-    public AuthenticationFilter(JwtUtils jwtUtils, RouteValidator routeValidator) {
+    public AuthenticationFilter(JwtUtils jwtUtils, RouteValidator routeValidator,
+                                @Value("${internal.api.key}") String internalApiKey) {
+        Assert.hasText(internalApiKey, "INTERNAL_API_KEY must be set");
+        this.internalApiKey = internalApiKey;
         this.jwtUtils = jwtUtils;
         this.routeValidator = routeValidator;
     }
@@ -42,19 +48,9 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
         }
 
         // 1.5. Cho phép internal service calls với Internal API Key
-        String internalApiKey = headers.getFirst("X-Internal-API-Key");
-        if (internalApiKey != null && !internalApiKey.isEmpty()) {
-            // Validate internal API key (nên match với config)
-            String expectedKey = System.getenv("INTERNAL_API_KEY");
-            if (expectedKey == null || expectedKey.isEmpty()) {
-                expectedKey = "INTERNAL_SERVICE_KEY_CHANGE_IN_PRODUCTION";
-            }
-            
-            log.debug("Checking internal API key for path: {}", path);
-            log.debug("Received key prefix: {}", internalApiKey.length() > 10 ? internalApiKey.substring(0, 10) + "..." : internalApiKey);
-            log.debug("Expected key prefix: {}", expectedKey.length() > 10 ? expectedKey.substring(0, 10) + "..." : expectedKey);
-            
-            if (internalApiKey.equals(expectedKey)) {
+        String suppliedKey = headers.getFirst("X-Internal-API-Key");
+        if (suppliedKey != null && !suppliedKey.isEmpty()) {
+            if (internalApiKey.equals(suppliedKey)) {
                 log.info("Internal API key validated, allowing access for scheduled task to: {}", path);
                 return chain.filter(exchange);
             } else {
